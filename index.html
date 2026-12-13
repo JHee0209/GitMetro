@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>다음역</title>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>이슈 노선도</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <style>
 :root{--bg:#ECEEF0;--surface:#fff;--ink:#17202B;--muted:#5E6771;--rule:#D3D8DD;--wait:#8E969F;--check:#B57F00;--focus:#0052A4;--r:10px}
@@ -250,7 +250,7 @@ footer code{background:#DFE3E7;border-radius:4px;padding:1px 6px;font-size:12.5p
       <circle cx="430" cy="60" r="7" fill="#fff" stroke="#0052A4" stroke-width="5"/>
       <circle cx="470" cy="110" r="7" fill="#fff" stroke="#EF7C1C" stroke-width="5"/>
     </svg>
-    <h1>다음역</h1>
+    <h1>이슈 노선도</h1>
     <p class="lede">팀 프로젝트의 GitHub 이슈를 지하철 노선도처럼 보여줘요. 누가 무엇을 맡았고, 어떤 이슈가 막혀 있고, 다음에 무엇을 하면 되는지 한눈에 볼 수 있어요.</p>
     <form id="setup-form" class="form" novalidate>
       <label for="repo-input">GitHub 저장소</label>
@@ -275,7 +275,7 @@ footer code{background:#DFE3E7;border-radius:4px;padding:1px 6px;font-size:12.5p
 
 <div id="dash" hidden>
 <header class="bar"><div class="wrap">
-  <a class="brand" href="?change=1" id="brand"><svg viewBox="0 0 26 26" aria-hidden="true"><path d="M2 8h9l4 5h9" stroke="#0052A4" stroke-width="3.5" fill="none" stroke-linecap="round"/><path d="M2 18h9l4-5" stroke="#00A84D" stroke-width="3.5" fill="none" stroke-linecap="round"/><circle cx="14" cy="13" r="4.5" fill="#fff" stroke="#17202B" stroke-width="3"/></svg>다음역</a>
+  <a class="brand" href="?change=1" id="brand"><svg viewBox="0 0 26 26" aria-hidden="true"><path d="M2 8h9l4 5h9" stroke="#0052A4" stroke-width="3.5" fill="none" stroke-linecap="round"/><path d="M2 18h9l4-5" stroke="#00A84D" stroke-width="3.5" fill="none" stroke-linecap="round"/><circle cx="14" cy="13" r="4.5" fill="#fff" stroke="#17202B" stroke-width="3"/></svg>이슈 노선도</a>
   <div class="where"><a id="repo-link" href="#" target="_blank" rel="noopener"></a><span id="dday-wrap" hidden><span id="due-text"></span> 마감 <span class="dday" id="dday"></span></span></div>
   <div class="actions"><button class="btn" type="button" data-guide>이슈 만드는 법</button><button class="btn" id="share" type="button">링크 복사</button><button class="btn" id="change" type="button">저장소 바꾸기</button><button class="btn solid" id="refresh" type="button">GitHub에서 업데이트</button></div>
 </div></header>
@@ -298,7 +298,7 @@ footer code{background:#DFE3E7;border-radius:4px;padding:1px 6px;font-size:12.5p
 </main>
 </div>
 <dialog class="guide" id="guide" aria-labelledby="guide-title"><div class="guide-in">
-  <div class="guide-top"><div><h2 id="guide-title">다음역이 읽을 수 있게 이슈 만들기</h2><p style="color:var(--muted)">AI로 만들 땐 아래 프롬프트 하나만 붙여 넣으면 돼요. 담당자, 선행, 브랜치, PR 규칙이 모두 들어 있어요.</p></div><button class="btn" type="button" id="guide-close">닫기</button></div>
+  <div class="guide-top"><div><h2 id="guide-title">노선도가 읽을 수 있게 이슈 만들기</h2><p style="color:var(--muted)">AI로 만들 땐 아래 프롬프트 하나만 붙여 넣으면 돼요. 담당자, 선행, 브랜치, PR 규칙이 모두 들어 있어요.</p></div><button class="btn" type="button" id="guide-close">닫기</button></div>
   <h3>AI로 이슈 만들기</h3>
   <ol>
     <li>아래 프롬프트를 복사해서 ChatGPT, Claude 같은 AI에 붙여 넣어요.</li>
@@ -306,7 +306,7 @@ footer code{background:#DFE3E7;border-radius:4px;padding:1px 6px;font-size:12.5p
     <li>AI가 준 순서대로 이슈를 만들고, 담당자를 지정해요. 본문은 그대로 붙여 넣으면 돼요.</li>
   </ol>
   <div class="snippet"><pre id="tpl-prompt">아래 작업 내용을 GitHub 이슈로 나눠 줘.
-이 이슈들은 '다음역'이라는 도구로 관리할 거야. 다음역은 이슈의 담당자와 본문의 "## 선행" 목록을 읽어서 누가 무엇을 기다리는지 보여줘. 그래서 아래 규칙을 꼭 지켜 줘.
+이 이슈들은 '이슈 노선도'라는 도구로 관리할 거야. 이슈 노선도는 이슈의 담당자와 본문의 "## 선행" 목록을 읽어서 누가 무엇을 기다리는지 보여줘. 그래서 아래 규칙을 꼭 지켜 줘.
 
 [나누는 규칙]
 1. 이슈 하나는 한 사람이 1~3일 안에 끝낼 수 있는 크기로 나눠.
@@ -847,7 +847,7 @@ function updateDeadline(){
 
 // ---------- 시작 화면 ----------
 function showSetup(){
-  $('setup').hidden=false;$('dash').hidden=true;document.title='다음역';
+  $('setup').hidden=false;$('dash').hidden=true;document.title='이슈 노선도';
   const r=recent();$('repo-input').value=parseRepo(new URLSearchParams(location.search).get('repo')||'')||'';
   $('token-saved').hidden=!getToken();
   $('recent-wrap').hidden=!r.length;const box=$('recent');box.replaceChildren();
@@ -887,7 +887,7 @@ $('refresh').onclick=refresh;
   repo=parseRepo(q.get('repo')||'');due=/^\d{4}-\d{2}-\d{2}$/.test(q.get('due')||'')?q.get('due'):'';
   if(!repo||q.has('change')){showSetup();return}
   $('setup').hidden=true;$('dash').hidden=false;
-  const name=repo.split('/')[1];document.title=name+' 노선도 - 다음역';$('title').textContent=name+' 노선도';
+  const name=repo.split('/')[1];document.title=name+' 이슈 노선도';$('title').textContent=name+' 이슈 노선도';
   const a=$('repo-link');a.href='https://github.com/'+repo+'/issues';a.textContent=repo;
   $('brand').href='?change=1&repo='+encodeURIComponent(repo);
   updateDeadline();

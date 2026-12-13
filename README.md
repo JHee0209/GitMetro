@@ -1,8 +1,8 @@
-# 다음역
+# 이슈 노선도
 
 **사이트:** https://github-issue-route.netlify.app
 
-**예시:** [alley-crm 노선도 보기](https://github-issue-route.netlify.app/?repo=Leave-421/alley-crm)
+**예시:** [alley-crm 이슈 노선도 보기](https://github-issue-route.netlify.app/?repo=Leave-421/alley-crm)
 
 팀 프로젝트의 GitHub 이슈를 지하철 노선도처럼 보여줘요. 누가 무엇을 맡았고, 어떤 이슈가 막혀 있고, 다음에 무엇을 하면 되는지 한눈에 볼 수 있어요. 담당자 한 명이 노선 하나, 이슈 하나가 역 하나예요.
 
