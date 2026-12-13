@@ -30,12 +30,18 @@ h1,h2,h3,h4,p,ul{margin:0}ul{padding:0;list-style:none}a{color:inherit}button,se
 .legend li{display:flex;align-items:center;gap:8px}.legend b{color:var(--ink);font-size:17px;font-weight:700}
 .legend .stn{--line:var(--ink)}
 .lines{background:var(--surface);border-radius:var(--r);padding:10px 0}
-.line-row{display:grid;grid-template-columns:200px minmax(0,1fr) 96px;align-items:center;gap:18px;padding:12px 24px}
+.line-row{display:grid;grid-template-columns:200px minmax(0,1fr) 150px;align-items:center;gap:18px;padding:12px 24px}
 .line-row+.line-row{border-top:1px solid #EEF0F2}
 .who{display:flex;align-items:center;gap:10px;min-width:0;border:0;background:none;padding:6px 8px;margin:-6px -8px;border-radius:8px;text-align:left}.who:hover strong{text-decoration:underline;text-underline-offset:3px}
 .line-row.on{background:color-mix(in srgb,var(--line) 9%,#fff)}.line-row.on .who strong{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:3px}
 .tap{font-size:13px;color:var(--muted);margin:-8px 0 12px}.who strong{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.left{text-align:right;color:var(--muted);font-size:13px;white-space:nowrap}.left b{display:block;color:var(--ink);font-size:24px;line-height:1.1;font-weight:700}
+.left{text-align:right;color:var(--muted);font-size:12.5px;white-space:nowrap}.left b{color:var(--ink);font-size:24px;line-height:1.1;font-weight:700;margin-right:3px}
+.left .mini{height:5px;background:#EEF0F2;border-radius:3px;margin:5px 0 3px;overflow:hidden}.left .mini i{display:block;height:100%;background:var(--line)}
+.totals{display:flex;flex-wrap:wrap;align-items:flex-end;gap:14px 36px;margin-top:26px}
+.totals div{min-width:0}.totals dt{font-size:13px;color:var(--muted);font-weight:600}.totals dd{margin:0;font-size:40px;font-weight:800;letter-spacing:-.03em;line-height:1.1}
+.totals dd small{font-size:15px;font-weight:600;color:var(--muted);margin-left:3px;letter-spacing:0}
+.totals .prog{flex:1;min-width:220px;padding-bottom:8px}.totals .prog p{font-size:13px;color:var(--muted);margin-bottom:6px}.totals .prog p b{color:var(--ink)}
+.totals .track-bar{height:10px;border-radius:5px;background:#D9DDE1;overflow:hidden}.totals .track-bar i{display:block;height:100%;background:var(--ink);border-radius:5px}
 .track{overflow-x:auto;padding:10px 4px;scrollbar-width:thin}
 .track-in{position:relative;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 2px}
 .track-in::before{content:"";position:absolute;left:8px;right:8px;top:50%;height:6px;margin-top:-3px;background:var(--line);border-radius:3px}
@@ -181,6 +187,21 @@ td.self{background:repeating-linear-gradient(45deg,#F4F5F7 0 6px,#ECEEF1 6px 12p
 footer{padding:36px 0 48px;color:var(--muted);font-size:13.5px;max-width:90ch}
 footer code{background:#DFE3E7;border-radius:4px;padding:1px 6px;font-size:12.5px}
 
+/* 이슈 쓰는 법 */
+.guide{width:min(760px,calc(100% - 24px));max-height:calc(100vh - 40px);border:0;border-radius:14px;padding:0;color:var(--ink);background:var(--surface)}
+.guide::backdrop{background:rgba(23,32,43,.5)}
+.guide-in{padding:28px 30px 30px}
+.guide-top{display:flex;align-items:flex-start;gap:12px}.guide-top h2{font-size:26px;font-weight:800;letter-spacing:-.025em}
+.guide-top .btn{margin-left:auto;flex:none}
+.guide h3{font-size:17px;font-weight:800;margin:26px 0 8px}
+.guide p,.guide li{max-width:66ch}.guide ol{padding-left:20px;margin:6px 0 0}.guide li{margin:5px 0}.guide li::marker{font-weight:700}
+.guide code{background:#ECEEF0;border-radius:4px;padding:1px 6px;font-size:13px}
+.snippet{position:relative;margin-top:10px}
+.snippet pre{margin:0;background:#F4F5F7;border:1px solid var(--rule);border-radius:9px;padding:14px 16px;font:13px/1.6 ui-monospace,SFMono-Regular,Consolas,monospace;white-space:pre-wrap;word-break:break-word;max-height:300px;overflow:auto}
+.snippet .btn{position:absolute;top:8px;right:8px;padding:5px 12px;font-size:13px}
+.guide .ok{color:#1D6B33}.guide .no{color:#B3261E}
+.guide-link{display:block;margin-top:14px;border:0;background:none;padding:0;color:var(--muted);text-decoration:underline;text-underline-offset:3px;font-size:14px}
+
 /* 시작 화면 */
 .start{max-width:620px;margin:0 auto;padding:9vh 28px 60px}
 .start svg.hero-map{width:100%;height:auto;display:block;margin-bottom:22px}
@@ -247,6 +268,7 @@ footer code{background:#DFE3E7;border-radius:4px;padding:1px 6px;font-size:12.5p
       <button class="go" type="submit">노선도 열기</button>
       <p id="setup-error" class="form-error" role="alert"></p>
     </form>
+    <button type="button" class="guide-link" data-guide>노선도가 읽을 수 있게 이슈를 쓰는 법 보기</button>
     <div class="recent" id="recent-wrap" hidden><p>최근에 본 저장소</p><div id="recent"></div></div>
   </div>
 </div>
@@ -255,11 +277,12 @@ footer code{background:#DFE3E7;border-radius:4px;padding:1px 6px;font-size:12.5p
 <header class="bar"><div class="wrap">
   <a class="brand" href="?change=1" id="brand"><svg viewBox="0 0 26 26" aria-hidden="true"><path d="M2 8h9l4 5h9" stroke="#0052A4" stroke-width="3.5" fill="none" stroke-linecap="round"/><path d="M2 18h9l4-5" stroke="#00A84D" stroke-width="3.5" fill="none" stroke-linecap="round"/><circle cx="14" cy="13" r="4.5" fill="#fff" stroke="#17202B" stroke-width="3"/></svg>노선도</a>
   <div class="where"><a id="repo-link" href="#" target="_blank" rel="noopener"></a><span id="dday-wrap" hidden><span id="due-text"></span> 마감 <span class="dday" id="dday"></span></span></div>
-  <div class="actions"><button class="btn" id="share" type="button">링크 복사</button><button class="btn" id="change" type="button">저장소 바꾸기</button><button class="btn solid" id="refresh" type="button">새로 불러오기</button></div>
+  <div class="actions"><button class="btn" type="button" data-guide>이슈 쓰는 법</button><button class="btn" id="share" type="button">링크 복사</button><button class="btn" id="change" type="button">저장소 바꾸기</button><button class="btn solid" id="refresh" type="button">새로 불러오기</button></div>
 </div></header>
 <main class="wrap">
   <section class="hero">
     <h1 id="title">노선도</h1>
+    <dl class="totals" id="totals"></dl>
     <p id="lede" class="lede"></p>
     <p id="status" class="status" role="status"></p>
     <ul class="legend" id="legend"></ul>
@@ -271,9 +294,95 @@ footer code{background:#DFE3E7;border-radius:4px;padding:1px 6px;font-size:12.5p
   <section class="block" id="person"><h2>노선 자세히 보기</h2><p class="desc">담당자를 고르면 남은 이슈마다 어떤 선행 이슈가 들어오는지 선으로 이어서 보여줘요. 선행 카드를 누르면 그 이슈를 맡은 사람의 노선으로 갈아타요.</p><div class="tabs" id="tabs" role="group" aria-label="담당자 고르기"></div><div class="panel detail" id="detail"></div></section>
   <section class="block" id="chain"><h2>이 이슈까지 가는 길</h2><p class="desc">고른 이슈를 시작하기 전에 끝나야 하는 이슈를 순서대로 보여줘요.</p><div class="picker"><label for="pick">이슈 고르기</label><select id="pick"></select></div><div class="panel journey" id="chain-body"></div></section>
   <section class="block"><h2>누가 누구를 기다리나</h2><p class="desc">왼쪽 사람이 위쪽 사람의 이슈를 직접 기다리고 있는 개수예요.</p><div class="panel table-wrap"><table aria-label="담당자 사이 대기 관계" id="waits"></table></div></section>
-  <footer>이슈 본문에 <code>### 선행</code> 제목을 달고 그 아래에 <code>- #12</code>처럼 적거나, <code>Depends on #12</code>, <code>Blocked by #12</code>, <code>선행: #12</code>처럼 적으면 선행 관계로 읽어요. 라벨에 <code>in progress</code>나 <code>진행 중</code>이 있으면 진행 중으로, <code>mock ready</code>나 <code>계약 확정</code>이 있으면 목으로 시작 가능으로 봐요.</footer>
+  <footer><button type="button" class="guide-link" data-guide style="margin:0 0 8px;color:var(--ink);font-weight:700">이슈 쓰는 법 · 이슈 템플릿 · AI 프롬프트 보기</button>이슈 본문에 <code>### 선행</code> 제목을 달고 그 아래에 <code>- #12</code>처럼 적거나, <code>Depends on #12</code>, <code>Blocked by #12</code>, <code>선행: #12</code>처럼 적으면 선행 관계로 읽어요. 라벨에 <code>in progress</code>나 <code>진행 중</code>이 있으면 진행 중으로, <code>mock ready</code>나 <code>계약 확정</code>이 있으면 목으로 시작 가능으로 봐요.</footer>
 </main>
 </div>
+<dialog class="guide" id="guide" aria-labelledby="guide-title"><div class="guide-in">
+  <div class="guide-top"><div><h2 id="guide-title">노선도가 읽을 수 있게 이슈 쓰는 법</h2><p class="muted" style="color:var(--muted)">세 가지만 지키면 담당자 노선, 선행 관계, 다음에 할 일이 저절로 그려져요.</p></div><button class="btn" type="button" id="guide-close">닫기</button></div>
+  <h3>꼭 지킬 것</h3>
+  <ol>
+    <li><b>담당자(Assignees)를 지정해요.</b> 노선은 담당자 기준이라, 담당자가 없으면 「미배정」 노선에 모여요.</li>
+    <li><b>본문에 선행 이슈를 번호로 적어요.</b> <code>## 선행</code> 제목 아래에 <code>- #12</code>처럼 적거나, 한 줄로 <code>선행: #12, #15</code> · <code>Depends on #12</code> · <code>Blocked by #12</code>로 적어도 돼요. 선행이 없으면 <code>없음</code>이라고 적어요.</li>
+    <li><b>끝나면 「Close as completed」로 닫아요.</b> <span class="no">「Close as not planned」로 닫으면 해결로 세지 않고</span>, 그 이슈를 기다리던 이슈는 「선행 확인 필요」로 남아요.</li>
+  </ol>
+  <h3>있으면 좋은 것</h3>
+  <ol>
+    <li>작업을 시작하면 <code>in progress</code> 또는 <code>진행 중</code> 라벨을 붙여요. 노선에서 「진행 중」 역으로 보여요.</li>
+    <li>API 계약이 정해져서 선행이 안 끝나도 목(mock)으로 시작할 수 있으면 <code>mock ready</code> 또는 <code>계약 확정</code> 라벨을 붙여요.</li>
+  </ol>
+  <h3>이슈 본문 템플릿</h3>
+  <p>새 이슈 본문에 그대로 붙여 넣고 채우면 돼요.</p>
+  <div class="snippet"><pre id="tpl-body">## 할 일
+- 
+
+## 선행
+- #
+
+## 완료 조건
+- </pre><button class="btn" type="button" data-copy="tpl-body">복사</button></div>
+  <h3>저장소에 이슈 템플릿으로 넣기</h3>
+  <p>저장소에 <code>.github/ISSUE_TEMPLATE/task.md</code> 파일로 넣어 두면, 팀원이 「New issue」를 누를 때마다 이 양식이 자동으로 채워져요.</p>
+  <div class="snippet"><pre id="tpl-file">---
+name: 작업
+about: 선행 이슈와 담당자를 적는 작업 이슈
+title: ''
+labels: ''
+assignees: ''
+---
+
+## 할 일
+- 
+
+## 선행
+&lt;!-- 먼저 끝나야 하는 이슈를 번호로 적어요. 없으면 "없음" --&gt;
+- #
+
+## 완료 조건
+- </pre><button class="btn" type="button" data-copy="tpl-file">복사</button></div>
+  <h3>AI로 이슈를 한꺼번에 만들 때 쓰는 프롬프트</h3>
+  <p>기획서나 할 일 목록을 붙여서 ChatGPT, Claude 같은 AI에 보내면 노선도가 읽을 수 있는 형식으로 나눠 줘요. 이슈 번호는 만들기 전에는 모르니까 순번으로 받은 뒤, 이슈를 순서대로 만들면서 실제 번호로 바꾸면 돼요.</p>
+  <div class="snippet"><pre id="tpl-prompt">아래 작업 내용을 GitHub 이슈로 나눠 줘.
+
+규칙
+- 이슈 하나는 한 사람이 1~3일 안에 끝낼 수 있는 크기로 나눠.
+- 먼저 끝나야 하는 이슈가 앞에 오도록 순서대로 나열하고, 각 이슈에 [1], [2]처럼 순번을 붙여.
+- 각 이슈는 아래 형식을 지켜.
+
+[순번] 제목
+담당자: (GitHub 아이디, 모르면 비워 둬)
+라벨: (있으면)
+본문:
+## 할 일
+- 구체적인 작업
+
+## 선행
+- 먼저 끝나야 하는 이슈의 순번 (예: [1], [3]). 없으면 "없음"
+
+## 완료 조건
+- 끝났다고 판단할 기준
+
+- 선행은 정말 그 이슈가 끝나야 시작할 수 있는 것만 적어. 같이 해도 되는 건 적지 마.
+- 마지막에 순번과 선행만 모은 표를 붙여 줘.
+
+이슈를 순서대로 만든 뒤, 본문의 [순번]을 실제 이슈 번호(#12)로 바꿔서 올릴게.
+
+작업 내용:
+(여기에 기획서나 할 일 목록을 붙여 넣기)</pre><button class="btn" type="button" data-copy="tpl-prompt">복사</button></div>
+  <h3>이미 만든 이슈에 선행을 채울 때</h3>
+  <p>이슈 목록(번호와 제목)을 복사해서 아래 프롬프트와 함께 보내면, 이슈마다 본문에 넣을 선행 줄을 만들어 줘요.</p>
+  <div class="snippet"><pre id="tpl-fill">아래는 GitHub 이슈 목록이야 (#번호 제목).
+각 이슈가 시작되기 전에 반드시 끝나야 하는 이슈를 골라서, 이슈마다 본문에 넣을 내용을 이 형식으로 줘.
+
+#번호 제목
+## 선행
+- #번호
+(없으면 "없음")
+
+정말 먼저 끝나야 하는 것만 적고, 서로 기다리는 순환이 생기지 않게 해 줘.
+
+이슈 목록:
+(여기에 붙여 넣기)</pre><button class="btn" type="button" data-copy="tpl-fill">복사</button></div>
+</div></dialog>
 <div class="tip" id="tip" role="tooltip" hidden></div>
 
 <script>
@@ -343,8 +452,8 @@ function badge(k,small){const b=paint(el('span',k==='?'?'?':k.replace(/[^A-Za-z0
 const byId=()=>new Map(list.map(i=>[i.number,i]));
 const states={work:'진행 중',ready:'바로 시작',mock:'목으로 시작 가능',blocked:'기다리는 중',unknown:'선행 확인 필요',done:'완료',closed:'닫힘'};
 const ORDER=['done','work','mock','ready','unknown','blocked'];
-const code=i=>i.title.match(/^(?:\[[^\]]+\]\s*)?([A-Z]{1,2}\d+[a-z]?)\s*[·:-]/)?.[1]||'#'+i.number;
-const bare=i=>code(i)==='#'+i.number?i.title:(i.title.replace(/^(?:\[[^\]]+\]\s*)?[A-Z]{1,2}\d+[a-z]?\s*[·:-]\s*/,'')||i.title);
+const code=i=>'#'+i.number;
+const bare=i=>i.title.replace(/^\[[^\]]+\]\s*/,'')||i.title;
 const completed=i=>i?.state==='closed'&&i.state_reason!=='not_planned'&&i.state_reason!=='duplicate';
 const labels=i=>(i.labels||[]).map(x=>typeof x==='string'?x:x.name).join(' ');
 const contract=i=>/mock.ready|contract.ready|목으로 시작|계약 확정/i.test(labels(i));
@@ -499,7 +608,7 @@ function renderPerson(focus){
   for(const k of ks){
     const n=open.filter(i=>group(i).includes(k)).length;
     const t=paint(el('button',undefined,'tab'),k);t.type='button';t.setAttribute('aria-pressed',String(k===person));
-    t.append(badge(k,true),el('span',who(k)),el('small',n+'개'));t.onclick=()=>selectPerson(k,null,false);tabs.append(t);
+    const all=list.filter(i=>group(i).includes(k));t.append(badge(k,true),el('span',who(k)),el('small',all.filter(completed).length+'/'+all.length+' 해결'));t.onclick=()=>selectPerson(k,null,false);tabs.append(t);
   }
   markRows();
   const box=$('detail');box.replaceChildren();
@@ -509,7 +618,7 @@ function renderPerson(focus){
   const ph=new Map(mine.map(i=>[i.number,phase(i,m)]));
   const go=mine.filter(i=>['work','ready','mock'].includes(ph.get(i.number))).length,wait=mine.length-go;
   const head=el('div',undefined,'d-head'),txt=el('div');
-  txt.append(el('h3',who(person)+' 노선'),el('p','남은 이슈 '+mine.length+'개 중 '+(go?go+'개는 지금 손댈 수 있고':'지금 손댈 수 있는 이슈는 없고')+(wait?', '+wait+'개는 선행 이슈를 기다려요.':', 기다리는 이슈는 없어요.')));
+  const allMine=list.filter(i=>group(i).includes(person));txt.append(el('h3',who(person)+' 노선'),el('p','전체 '+allMine.length+'개 중 '+done.length+'개 해결, '+mine.length+'개 남았어요. 남은 이슈 중 '+(go?go+'개는 지금 손댈 수 있고':'지금 손댈 수 있는 건 없고')+(wait?', '+wait+'개는 선행 이슈를 기다려요.':', 기다리는 이슈는 없어요.')));
   head.append(badge(person),txt);
   const av=avatars.get(person);if(av){const img=new Image();img.alt='';img.src=av+(av.includes('?')?'&':'?')+'s=88';img.onerror=()=>img.remove();head.append(img)}
   box.append(head);
@@ -642,8 +751,15 @@ function render(){
   const doneAll=list.filter(completed).length,pct=list.length?Math.round(doneAll/list.length*100):0;
   const startable=['work','ready','mock'].reduce((n,s)=>n+count(open,s),0);
   const withDeps=list.some(i=>deps(i).length);
+  const tot=$('totals');tot.replaceChildren();
+  if(list.length){
+    const closedOther=list.filter(i=>i.state==='closed'&&!completed(i)).length;
+    for(const [t,n] of [['전체 이슈',list.length],['해결',doneAll],['남음',open.length]]){const d=el('div'),dd=el('dd');dd.append(String(n),el('small','개'));d.append(el('dt',t),dd);tot.append(d)}
+    const pr=el('div',undefined,'prog'),pp=el('p'),bar=el('div',undefined,'track-bar'),bf=el('i');
+    pp.append('팀 진행률 ',el('b',pct+'%'),closedOther?' (완료가 아닌 이유로 닫힌 이슈 '+closedOther+'개는 해결에서 뺐어요)':'');bf.style.width=pct+'%';bar.append(bf);pr.append(pp,bar);tot.append(pr);
+  }
   $('lede').textContent=!list.length?'아직 불러온 이슈가 없어요.':!open.length?'열린 이슈가 없어요. 이슈 '+list.length+'개가 모두 닫혔어요.':
-    '열린 이슈 '+open.length+'개 중 '+startable+'개는 지금 손댈 수 있어요. 전체 '+list.length+'개 중 '+doneAll+'개를 끝내서 '+pct+'% 왔어요.'+(withDeps?'':' 선행 관계가 적힌 이슈가 없어서, 열린 이슈는 모두 바로 시작할 수 있다고 봤어요.');
+    '남은 이슈 '+open.length+'개 중 '+startable+'개는 지금 바로 손댈 수 있어요.'+(withDeps?'':' 선행 관계가 적힌 이슈가 없어서, 열린 이슈는 모두 바로 시작할 수 있다고 봤어요.');
 
   // 범례 겸 집계
   const legend=$('legend');legend.replaceChildren();
@@ -666,7 +782,9 @@ function render(){
     for(const [i,ph] of ordered)inner.append(station(i,k,ph));
     inner.style.width='min(100%,'+ordered.length*54+'px)';if(ordered.length===1)inner.classList.add('solo');inner.style.minWidth=ordered.length*26+'px';
     if(ordered.length)track.append(inner);else track.append(el('span','역이 없어요','line-empty'));
-    const l=el('div',undefined,'left');l.append(el('b',left),document.createTextNode('개 남음'));
+    const solved=mine.filter(completed).length,l=el('div',undefined,'left'),mini=el('div',undefined,'mini'),mf=el('i');
+    mf.style.width=(mine.length?solved/mine.length*100:0)+'%';mini.append(mf);
+    const top=el('div');top.append(el('b',left),'개 남음');l.append(top,mini,el('div','전체 '+mine.length+'개 중 '+solved+'개 해결'));
     row.append(w,track,l);lines.append(row);
   }
   if(!rows.length)lines.append(el('p','표시할 이슈가 없어요.','empty'));
@@ -694,8 +812,8 @@ function render(){
 
   // 이슈 고르기
   const picker=$('pick');picker.replaceChildren();
-  for(const i of [...list].sort((a,b)=>(b.state==='open')-(a.state==='open')||code(a).localeCompare(code(b),'ko',{numeric:true}))){
-    const c=code(i);const opt=el('option',(c==='#'+i.number?c:c+' (#'+i.number+')')+'  '+i.title+(i.state==='open'?'':'  [닫힘]'));opt.value=i.number;picker.append(opt);
+  for(const i of [...list].sort((a,b)=>(b.state==='open')-(a.state==='open')||a.number-b.number)){
+    const opt=el('option','#'+i.number+'  '+i.title+(i.state==='open'?'':'  [닫힘]'));opt.value=i.number;picker.append(opt);
   }
   if(!m.has(selected))selected=(ranking[0]||open[0]||list[0])?.number;
   if(selected!==undefined)picker.value=String(selected);renderChain();
@@ -747,6 +865,15 @@ $('share').onclick=async()=>{
   const u=new URL(location.href);u.searchParams.delete('change');
   try{await navigator.clipboard.writeText(u.href);$('share').textContent='링크를 복사했어요'}catch{prompt('이 링크를 복사해서 공유하세요',u.href)}
   setTimeout(()=>$('share').textContent='링크 복사',2000);
+};
+const guide=$('guide');
+for(const b of document.querySelectorAll('[data-guide]'))b.onclick=()=>{if(guide.showModal)guide.showModal();else guide.setAttribute('open','')};
+$('guide-close').onclick=()=>guide.close?guide.close():guide.removeAttribute('open');
+guide.addEventListener('click',e=>{if(e.target===guide)guide.close()});
+for(const b of document.querySelectorAll('[data-copy]'))b.onclick=async()=>{
+  const t=$(b.dataset.copy).textContent;
+  try{await navigator.clipboard.writeText(t);b.textContent='복사했어요'}catch{const r=document.createRange();r.selectNodeContents($(b.dataset.copy));getSelection().removeAllRanges();getSelection().addRange(r);b.textContent='선택했어요'}
+  setTimeout(()=>b.textContent='복사',1800);
 };
 $('pick').onchange=event=>selectIssue(Number(event.target.value),false);
 $('refresh').onclick=refresh;
