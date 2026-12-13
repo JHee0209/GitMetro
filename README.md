@@ -1,5 +1,9 @@
 # 노선도
 
+**사이트:** https://github-issue-route.netlify.app
+
+**예시:** [alley-crm 노선도 보기](https://github-issue-route.netlify.app/?repo=Leave-421/alley-crm)
+
 GitHub 저장소의 이슈를 지하철 노선도처럼 보여주는 페이지예요. 담당자 한 명이 노선 하나, 이슈 하나가 역 하나예요. 어디서 막혀 있고 무엇부터 풀어야 하는지 한눈에 볼 수 있어요.
 
 ## 쓰는 법
