@@ -43,6 +43,7 @@ $('refresh').onclick=refresh;
   repo=parseRepo(q.get('repo')||'');due=/^\d{4}-\d{2}-\d{2}$/.test(q.get('due')||'')?q.get('due'):'';
   if(!repo||q.has('change')){showSetup();return}
   $('setup').hidden=true;$('dash').hidden=false;
+  const tpl=$('tpl-prompt');tpl.textContent=tpl.textContent.replace('저장소: (owner/repo)','저장소: '+repo);
   const name=repo.split('/')[1];document.title=name+' 이슈 노선도';$('title').textContent=name+' 이슈 노선도';
   const a=$('repo-link');a.href='https://github.com/'+repo+'/issues';a.textContent=repo;
   $('brand').href='?change=1&repo='+encodeURIComponent(repo);
