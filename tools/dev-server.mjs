@@ -42,7 +42,10 @@ http.createServer(async (req, res) => {
   try {
     const pathname = decodeURIComponent(new URL(req.url, 'http://x').pathname);
     if (pathname.startsWith('/api/')) {
-      const file = path.join(ROOT, pathname.replace(/\/+$/, '') + '.js');
+      let file = path.join(ROOT, pathname.replace(/\/+$/, '') + '.js');
+      // Vercel의 동적 경로처럼: 같은 이름의 파일이 없으면 그 폴더의 [kind].js
+      const dynamic = path.join(path.dirname(file), '[kind].js');
+      if (!existsSync(file) && existsSync(dynamic)) file = dynamic;
       if (!file.startsWith(path.join(ROOT, 'api') + path.sep) || path.basename(file).startsWith('_') || !existsSync(file)) {
         res.writeHead(404, { 'content-type': 'text/plain' }); return res.end('Not Found');
       }
