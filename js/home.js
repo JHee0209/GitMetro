@@ -97,7 +97,7 @@ async function fetchList(url,key,label){
   if(r.status===401){dropAccountLists();auth.loggedIn=false;store.set(AUTHPREF,'none');renderAuth();showAuthResult('session');throw new Error('session')}
   if(r.status===404)throw new Error(url.includes('install')?'연결 정보가 바뀌었어요. 목록을 새로고침해 주세요.':'조직을 찾지 못했어요. 이름을 확인해 주세요.');
   if(!r.ok)throw new Error(r.status===403||r.status===429?'GitHub 조회 한도에 걸렸어요. 잠시 뒤 다시 시도해 주세요.':label+'을(를) 불러오지 못했어요.');
-  const items=await r.json(),meta=r.headers.get('x-gitmetro-orgs')||'';session.set(key,JSON.stringify({at:Date.now(),items,meta}));return {items,meta};
+  const items=await r.json(),meta=r.headers.get('x-issuro-orgs')||'';session.set(key,JSON.stringify({at:Date.now(),items,meta}));return {items,meta};
 }
 // 조직: 공개로 속한 조직 + 내 저장소 목록에 보이는 조직 (비공개 멤버십도 저장소가 보이면 포함)
 function orgList(){
@@ -475,12 +475,12 @@ function exampleData(){
   return {pages:[{etag:'',count:items.length,items:items.map(slim),prs:[{n:20,d:false,t:[14]}]}],branches:[{names:['11-notification']}]};
 }
 function showExample(){
-  repo='example/gitmetro';
+  repo='example/issuro';
   $('setup').hidden=true;$('dash').hidden=false;$('dash').classList.add('is-example');
   document.title='예시 노선도 | IssuRO';$('title').textContent='예시 노선도';
   const a=$('repo-link');a.removeAttribute('href');a.textContent='예시 노선도 · 실제 저장소가 아니에요';
   for(const id of ['refresh','share'])$(id).hidden=true;
-  $('change').textContent='내 저장소로 보기';$('change').onclick=()=>{location.href=window.GITMETRO_HOME||'/'};
+  $('change').textContent='내 저장소로 보기';$('change').onclick=()=>{location.href=window.ISSURO_HOME||'/'};
   updateDeadline();
   const d=exampleData();list=assemble(d.pages,d.branches);capped=false;render();
   setStatus('예시 데이터로 그린 노선도예요. GitHub를 조회하지 않아요.');

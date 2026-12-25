@@ -952,11 +952,16 @@ ol.brief-list li,.brief-list li.go{cursor:pointer}.brief-list li.go:hover span{c
 .dd-org-help{flex:0 0 100%;margin:0 0 2px;font-size:12.5px;line-height:1.5;color:#6B6B7E}
 .dd-pub-title{margin-top:14px;padding-top:12px;border-top:1.5px dashed #EFECF8}
 
-/* 담당자: 프로필+이름이 버튼 하나. 올렸을 때와 고른 뒤의 모양이 같다 (줄 전체는 칠하지 않는다) */
-.who{justify-self:start;max-width:calc(100% + 12px);padding:6px 14px 6px 6px;border-radius:999px;cursor:pointer;transition:background .15s}
-.who strong{transition:color .15s}
-.who:hover,.who:focus-visible,.line-row.on .who{background:color-mix(in srgb,var(--line) 12%,transparent)}
-.who:hover strong,.who:focus-visible strong,.line-row.on .who strong{color:var(--line)}
+/* 담당자: 프로필+이름이 버튼 하나. 올리면 그 줄에 스포트라이트(나머지는 흐리게), 누르면 그 줄이 골라진다 */
+.who{justify-self:start;max-width:calc(100% + 12px);cursor:pointer}
+.who strong{transition:color .15s}.track-svg,.who,.left{transition:opacity .2s}
+.line-row.me{background:#F1EDFF}
+.line-row.on{box-shadow:inset 4px 0 0 var(--line);background:color-mix(in srgb,var(--line) 6%,transparent)}
+.line-row.me.on{background:#EAE4FF}
+.line-row.hl .who strong{color:var(--line)}
+.line-row.hl:not(.on):not(.me){background:color-mix(in srgb,var(--line) 6%,transparent)}
+.lines.focus .line-row:not(.hl) .track-svg{opacity:.32}
+.lines.focus .line-row:not(.hl) .who,.lines.focus .line-row:not(.hl) .left{opacity:.55}
 /* 노선도 제목 옆: 버튼과 마지막으로 불러온 시각을 한곳에 */
 .proj-side{display:flex;flex-direction:column;align-items:flex-end;gap:8px;max-width:100%}
 .proj-side .proj-r .btn{padding:10px 16px;font-size:15px}

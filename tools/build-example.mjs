@@ -20,7 +20,7 @@ const safe = (code) => code.replace(/<\/script/gi, '<\\/script');
 html = html.replace('<link rel="stylesheet" href="css/style.css">', () => `<style>\n${read('css/style.css')}\n</style>`);
 html = html.replace(/<title>[^<]*<\/title>/, '<title>예시 노선도 | IssuRO</title>');
 html = html.replace(/href="\/"/g, `href="${HOME}"`);
-const boot = `<script>window.GITMETRO_EXAMPLE=true;window.GITMETRO_HOME=${JSON.stringify(HOME)};</script>\n`;
+const boot = `<script>window.ISSURO_EXAMPLE=true;window.ISSURO_HOME=${JSON.stringify(HOME)};</script>\n`;
 const body = scripts.map((s) => `<script>\n${safe(read(s))}\n</script>`).join('\n');
 html = html.replace('</body>', () => `${boot}${body}\n</body>`);
 mkdirSync(path.dirname(out), { recursive: true });

@@ -395,6 +395,9 @@ function render(){
     const w=el('button',undefined,'who');w.type='button';const nm=el('span',undefined,'who-text');nm.append(el('strong',who(k)));
     if(me&&k.toLowerCase()===me)nm.append(el('span','나','me-tag'));
     w.append(badge(k),nm);w.onclick=()=>selectPerson(k);row.dataset.k=k;
+    // 스포트라이트: 프로필+이름에 올렸을 때만 그 줄을 또렷하게, 나머지는 흐리게 (줄의 다른 곳에는 반응하지 않는다)
+    const on=()=>{lines.classList.add('focus');row.classList.add('hl')},off=()=>{lines.classList.remove('focus');row.classList.remove('hl')};
+    w.onmouseenter=on;w.onmouseleave=off;w.onfocus=()=>{if(w.matches(':focus-visible'))on()};w.onblur=off;
     const track=el('div',undefined,'track');
     row._ordered=mine.filter(i=>i.state==='open'||completed(i)).map(i=>[i,phase(i,m)]).sort((a,b)=>ORDER.indexOf(a[1])-ORDER.indexOf(b[1])||a[0].number-b[0].number);
     row._k=k;row._hub=hub;row._hubN=hub?reach(hub):0;
@@ -537,7 +540,7 @@ function renderCheck(m,open){
       b.append(badge(owner(i),true),el('b',code(i)),el('span',bare(i),'check-title'),el('span',why,'check-why'));
       b.onclick=()=>selectIssue(i.number);
       const a=el('a','GitHub에서 고치기 ↗','check-link');a.href=i.html_url||('https://github.com/'+repo+'/issues/'+i.number);a.target='_blank';a.rel='noopener';
-      if(repo==='example/gitmetro')a.removeAttribute('href');
+      if(repo==='example/issuro')a.removeAttribute('href');
       li.append(b,a);ul.append(li);
     }
     g.append(ul);body.append(g);

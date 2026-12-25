@@ -51,7 +51,7 @@ $('refresh').onclick=()=>refresh(true);
 
 // 마감일은 저장소마다 이 브라우저에 기억해 둔다 (다음에 같은 저장소를 열면 그대로)
 const DUEKEY='issue-map:due:';
-function saveDue(){if(!repo||repo==='example/gitmetro')return;if(due)store.set(DUEKEY+repo.toLowerCase(),due);else store.del(DUEKEY+repo.toLowerCase())}
+function saveDue(){if(!repo||repo==='example/issuro')return;if(due)store.set(DUEKEY+repo.toLowerCase(),due);else store.del(DUEKEY+repo.toLowerCase())}
 // ---------- 시작 ----------
 (async function boot(){
   const q=new URLSearchParams(location.search);
@@ -78,7 +78,7 @@ function saveDue(){if(!repo||repo==='example/gitmetro')return;if(due)store.set(D
   if(auth.expired&&store.get(AUTHPREF)==='oauth'){store.set(AUTHPREF,'none');notice='session'}
   if(authResult==='ok'&&auth.loggedIn)justLoggedIn=true;
   renderAuth();showAuthResult(notice);
-  if(q.has('example')||window.GITMETRO_EXAMPLE){showExample();return}
+  if(q.has('example')||window.ISSURO_EXAMPLE){showExample();return}
   if(!repo||q.has('change')){showSetup();return}
   $('setup').hidden=true;$('dash').hidden=false;
   const name=repo.split('/')[1];document.title=name+' 노선도 | IssuRO';$('title').textContent=name+' 노선도';

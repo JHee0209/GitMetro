@@ -289,14 +289,14 @@ test('조직 목록 · 조직 저장소: 로그인해야 하고, 공개 저장�
   const old = (await login('alice')).jar;
   const po = await old.get(APP + '/api/github/orgs');
   assert.equal(po.status, 200);
-  assert.equal(po.headers.get('x-gitmetro-orgs'), 'public');
+  assert.equal(po.headers.get('x-issuro-orgs'), 'public');
   assert.deepEqual((await po.json()).map((x) => x.login), ['acme']);
   // read:org를 받은 로그인: 비공개 멤버십 조직까지
   await control({ grantScope: true });
   const { jar } = await login('alice');
   const o = await jar.get(APP + '/api/github/orgs');
   assert.equal(o.status, 200);
-  assert.equal(o.headers.get('x-gitmetro-orgs'), 'all');
+  assert.equal(o.headers.get('x-issuro-orgs'), 'all');
   const orgs = await o.json();
   assert.deepEqual(orgs.map((x) => x.login).sort(), ['acme', 'u-swagger']);
   // 접근 제한이 걸려 /user/orgs에서 빠진 조직도, 공개 멤버십이면 함께 보여 준다
