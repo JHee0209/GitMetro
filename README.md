@@ -1,8 +1,10 @@
 # GitMetro (이슈 노선도)
 
-**사이트:** https://github-issue-route.netlify.app
+**사이트:** https://gitmetro.vercel.app (GitHub 로그인 지원)
 
-**예시:** [alley-crm 이슈 노선도 보기](https://github-issue-route.netlify.app/?repo=Leave-421/alley-crm)
+**예시:** [alley-crm 이슈 노선도 보기](https://gitmetro.vercel.app/?repo=Leave-421/alley-crm)
+
+예전 주소 https://github-issue-route.netlify.app 도 당분간 그대로 열려 있어요 (로그인 없이 동작).
 
 팀 프로젝트의 GitHub 이슈를 지하철 노선도처럼 보여줘요. 누가 무엇을 맡았고, 어떤 이슈가 막혀 있고, 다음에 무엇을 하면 되는지 한눈에 볼 수 있어요. 담당자 한 명이 노선 하나, 이슈 하나가 역 하나예요.
 
@@ -187,8 +189,10 @@ $b = New-Object byte[] 32; [Security.Cryptography.RandomNumberGenerator]::Create
    - **Build Command:** Override를 켜고 비워 두기
    - **Output Directory:** 기본값 (비워 두기)
    - **Install Command:** 기본값
-3. **Environment Variables**에 위 네 값을 넣어요. 대상은 **Production**.
+3. **Environment Variables**에 위 네 값을 넣어요. 대상은 **Production**. 값을 바꾼 뒤에는 **Redeploy**해야 반영돼요.
 4. **Deploy**를 눌러요. 그 뒤로는 연결된 브랜치에 push할 때마다 다시 배포돼요. 직접 다시 배포하려면 Deployments 목록에서 **Redeploy**를 눌러요.
+
+배포 뒤 `https://<운영 주소>/api/auth/me`를 열면 설정 상태를 확인할 수 있어요. `{"enabled":true,...}`면 로그인이 켜진 거고, `{"enabled":false,"setup":"incomplete"}`면 환경변수 중 빠지거나 잘못된 값이 있다는 뜻이에요(`SESSION_SECRET`은 32자 이상, `APP_BASE_URL`은 끝에 경로 없이 `https://…`). 어떤 변수가 문제인지는 Vercel의 Runtime Logs에 변수 이름만 남겨요.
 
 로그인은 `APP_BASE_URL`과 같은 주소에서만 켜져요. Vercel 미리보기 주소(Preview)에서는 callback 주소가 맞지 않아 로그인이 꺼지고, 로그인 없는 기능만 동작해요.
 

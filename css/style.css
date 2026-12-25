@@ -1,4 +1,4 @@
-:root{--bg:#fff;--surface:#fff;--edge:#E3E6EA;--ink:#17202B;--muted:#5E6771;--rule:#D3D8DD;--wait:#8E969F;--check:#B57F00;--focus:#0052A4;--r:10px}
+:root{--bg:#F2F5F9;--surface:#fff;--edge:#DCE3EB;--sign:#13243B;--shadow:0 1px 2px rgba(19,36,59,.06),0 4px 14px rgba(19,36,59,.04);--ink:#17202B;--muted:#5E6771;--rule:#D3D8DD;--wait:#8E969F;--check:#B57F00;--focus:#0052A4;--r:10px}
 *{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 "Pretendard Variable",Pretendard,system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-feature-settings:"tnum";word-break:keep-all}
 h1,h2,h3,h4,p,ul{margin:0}ul{padding:0;list-style:none}a{color:inherit}button,select,input{font:inherit;color:inherit}button{cursor:pointer}button:disabled{opacity:.5;cursor:default}
@@ -28,14 +28,14 @@ h1,h2,h3,h4,p,ul{margin:0}ul{padding:0;list-style:none}a{color:inherit}button,se
 .btn.solid{background:var(--ink);border-color:var(--ink);color:#fff}
 
 /* 첫 화면: 노선 */
-.hero{padding:44px 0 36px}
+.hero{padding:28px 0 36px}
 .sub-brand{font-size:15px;color:var(--muted);font-weight:600;margin-top:6px}
 .hero h1{font-size:clamp(34px,5.2vw,68px);line-height:1.05;font-weight:800;letter-spacing:-.035em;overflow-wrap:anywhere}
 .lede{font-size:18px;line-height:1.55;margin-top:14px;max-width:62ch}
 .status{font-size:13px;color:var(--muted);margin-top:8px}.status.error{color:#B3261E;font-weight:600}
 .legend{display:flex;flex-wrap:wrap;gap:8px 22px;margin:28px 0 18px;font-size:14px;color:var(--muted)}
 .legend li{display:flex;align-items:center;gap:8px}.legend b{color:var(--ink);font-size:17px;font-weight:700}
-.lines{background:var(--surface);border:1px solid var(--edge);border-radius:var(--r);padding:10px 0}
+.lines{background:var(--surface);border:1px solid var(--edge);border-radius:var(--r);box-shadow:var(--shadow);padding:10px 0}
 .line-row{display:grid;grid-template-columns:200px minmax(0,1fr) 150px;align-items:center;gap:18px;padding:12px 24px}
 .line-row+.line-row{border-top:1px solid #EEF0F2}
 .who{display:flex;align-items:center;gap:10px;min-width:0;border:0;background:none;padding:6px 8px;margin:-6px -8px;border-radius:8px;text-align:left}.who:hover strong{text-decoration:underline;text-underline-offset:3px}
@@ -96,10 +96,10 @@ button.stn:hover{transform:scale(1.2)}
 .block{padding:40px 0 8px}
 .block h2{font-size:26px;font-weight:800;letter-spacing:-.025em}
 .block .desc{color:var(--muted);margin:4px 0 18px;max-width:70ch}
-.panel{background:var(--surface);border:1px solid var(--edge);border-radius:var(--r)}
+.panel{background:var(--surface);border:1px solid var(--edge);border-radius:var(--r)box-shadow:var(--shadow);}
 
 /* 환승역 안내 */
-.notice{display:flex;gap:16px;align-items:center;background:var(--surface);border:1px solid var(--edge);border-radius:var(--r);padding:16px 22px;margin-top:14px;border-left:8px solid var(--line)}
+.notice{display:flex;gap:16px;align-items:center;background:var(--surface);border:1px solid var(--edge);border-radius:var(--r);box-shadow:var(--shadow);padding:16px 22px;margin-top:14px;border-left:8px solid var(--line)}
 .notice .xfer{flex:none;width:34px;height:34px;border-radius:50%;border:5px solid var(--ink);background:#fff}
 .notice p{font-size:16px}.notice b{font-weight:700}
 
@@ -203,7 +203,7 @@ button.stn:hover{transform:scale(1.2)}
 
 
 footer{padding:36px 0 48px;color:var(--muted);font-size:13.5px;max-width:90ch}
-footer code{background:#DFE3E7;border-radius:4px;padding:1px 6px;font-size:12.5px}
+footer code{background:#E3E9F0;border-radius:4px;padding:1px 6px;font-size:12.5px}
 
 /* 이슈 쓰는 법 */
 .guide{width:min(760px,calc(100% - 24px));max-height:calc(100vh - 40px);border:0;border-radius:14px;padding:0;color:var(--ink);background:var(--surface)}
@@ -221,10 +221,6 @@ footer code{background:#DFE3E7;border-radius:4px;padding:1px 6px;font-size:12.5p
 .guide-link{display:block;margin-top:14px;border:0;background:none;padding:0;color:var(--muted);text-decoration:underline;text-underline-offset:3px;font-size:14px}
 
 /* 시작 화면 */
-.start{max-width:620px;margin:0 auto;padding:9vh 28px 60px}
-.start svg.hero-map{width:100%;height:auto;display:block;margin-bottom:22px}
-.start h1{font-size:clamp(46px,8vw,76px);font-weight:800;letter-spacing:-.045em;line-height:1}
-.start .lede{margin-top:12px}
 .form{margin-top:30px;background:var(--surface);border:1px solid var(--edge);border-radius:14px;padding:24px}
 .form label{display:block;font-weight:700;margin:16px 0 6px}.form label:first-child{margin-top:0}
 .form input[type=text],.form input[type=password],.form input[type=date]{width:100%;padding:12px 14px;border:1.5px solid var(--rule);border-radius:9px;background:#fff;font-size:16px}
@@ -329,4 +325,101 @@ footer code{background:#DFE3E7;border-radius:4px;padding:1px 6px;font-size:12.5p
   .wait-count{font-size:12px}
   .wait-issues{padding-left:0}
   .wait-issue{max-width:calc(100vw - 110px)}
+}
+
+/* 이번 역 안내판 */
+.sign{position:relative;background:var(--sign);color:#fff;border-radius:16px;padding:28px 32px 26px;overflow:hidden;margin-bottom:6px}
+.sign::after{content:"";position:absolute;right:-60px;top:-60px;width:260px;height:260px;border-radius:50%;border:22px solid rgba(255,255,255,.06);pointer-events:none}
+.sign-kicker{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;color:#A9B8CC}
+.sign-dot{width:14px;height:14px;border-radius:50%;background:#fff;box-shadow:inset 0 0 0 4px #4F8DE0}
+.sign h1{color:#fff;margin-top:4px}
+.sign .totals dt,.sign .totals dd small,.sign .totals .prog p{color:#A9B8CC}.sign .totals .prog p b{color:#fff}
+.sign .totals .track-bar{background:rgba(255,255,255,.16)}.sign .totals .track-bar i{background:#fff}
+.sign .lede{color:#E6ECF4}
+.sign .status{color:#A9B8CC}.sign .status.error{color:#FFB4AB}
+.sign .rate,.sign .rate *{color:#C5D1E0}
+.sign .rate b,.sign .rate strong{color:#fff}
+.sign .rate .btn{background:transparent;color:#fff;border-color:rgba(255,255,255,.35)}
+
+/* 섹션을 잇는 세로 노선: 섹션 하나가 역 하나 */
+.block{position:relative;padding-left:46px}
+.block::before{content:"";position:absolute;left:13px;top:0;bottom:0;width:6px;border-radius:3px;background:var(--sign)}
+.block:last-of-type::before{bottom:auto;height:58px}
+.block h2{position:relative}
+.block h2::before{content:"";position:absolute;left:-40px;top:50%;width:20px;height:20px;margin-top:-10px;border-radius:50%;background:#fff;box-shadow:inset 0 0 0 5px var(--sign)}
+@media(max-width:760px){
+  .sign{padding:22px 18px 20px;border-radius:12px}
+  .block{padding-left:32px}.block::before{left:8px;width:5px}.block h2::before{left:-30.5px;width:18px;height:18px;margin-top:-9px}
+}
+
+/* 첫 화면: 지하철 노선도 랜딩 */
+.landing{min-height:100vh}
+.l-top{max-width:1180px;margin:0 auto;padding:18px 28px;display:flex;align-items:center;justify-content:space-between}
+.l-actions{display:flex;align-items:center;gap:8px}
+.l-logo{display:flex;align-items:center;gap:9px;font-weight:800;font-size:18px;letter-spacing:-.02em}.l-logo svg{width:26px;height:26px}
+.l-hero{max-width:1180px;margin:0 auto;padding:24px 28px 56px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:44px;align-items:start}
+.l-plate{display:inline-flex;align-items:center;gap:10px;background:var(--sign);color:#fff;border-radius:999px;padding:5px 16px 5px 5px;font-weight:700;font-size:14px}
+.l-plate-no{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#fff;color:var(--sign);font-size:11px;font-weight:900;letter-spacing:-.02em}
+.l-copy h1{font-size:clamp(50px,7vw,86px);font-weight:750;letter-spacing:-.04em;line-height:1;margin-top:18px}
+.l-copy .lede{margin-top:16px;max-width:34em}
+.l-copy .form{box-shadow:var(--shadow)}
+.l-map{margin:0;background:#fff;border:1px solid var(--edge);border-radius:18px;box-shadow:var(--shadow);padding:22px 20px 16px;position:sticky;top:20px}
+.l-map .hero-map{width:100%;height:auto;display:block}
+.hero-map .lbl text{font:600 13px "Pretendard Variable",Pretendard,system-ui,sans-serif;fill:#3B4652}
+.hero-map .lbl .xfer-t{font-size:15px;font-weight:800;fill:var(--ink)}.hero-map .lbl .xfer-s{font-size:12px;fill:#6B7480}
+.hero-map .st-done{fill:var(--c);stroke:var(--c);stroke-width:3}
+.hero-map .ck{stroke:#fff;stroke-width:2.6;fill:none}
+.hero-map .st-work{fill:var(--c);stroke:#fff;stroke-width:4;filter:drop-shadow(0 0 0 transparent)}
+.hero-map .st-open{fill:#fff;stroke:var(--c);stroke-width:5}
+.hero-map .st-wait{fill:#F1F2F4;stroke:#8E969F;stroke-width:3;stroke-dasharray:5 4}
+.hero-map .st-xfer{fill:#fff;stroke:var(--ink);stroke-width:8}
+.l-legend{display:flex;flex-wrap:wrap;gap:6px 16px;justify-content:center;margin-top:10px;padding-top:12px;border-top:1px solid #EEF1F4;font-size:12.5px;color:var(--muted)}
+.l-legend span{display:inline-flex;align-items:center;gap:6px}
+.lg{display:inline-block;width:13px;height:13px;border-radius:50%}
+.lg.done{background:#0052A4}.lg.work{background:#0052A4;box-shadow:inset 0 0 0 3px #fff,0 0 0 2px #0052A4}.lg.open{border:3.5px solid #0052A4}.lg.wait{border:2px dashed #8E969F;background:#F1F2F4}.lg.xfer{border:4px solid var(--ink);width:16px;height:16px}
+.l-ride{background:var(--sign);color:#fff}
+.l-ride>*{max-width:1180px;margin-left:auto;margin-right:auto;padding-left:28px;padding-right:28px}
+.l-ride h2{padding-top:44px;font-size:26px;font-weight:800;letter-spacing:-.025em}
+.l-steps{list-style:none;margin-top:0;margin-bottom:0;position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px;padding-top:30px;padding-bottom:52px;counter-reset:st}
+.l-steps li:not(:last-child)::after{content:"";position:absolute;left:14px;top:11px;width:calc(100% + 28px);height:6px;background:#fff;z-index:0}
+.l-dot{z-index:1}
+.l-steps li{position:relative;counter-increment:st}
+.l-dot{position:relative;display:block;width:28px;height:28px;border-radius:50%;background:var(--sign);box-shadow:inset 0 0 0 6px #fff;margin-bottom:14px}
+.l-steps li:last-child .l-dot{background:#fff;box-shadow:0 0 0 6px rgba(255,255,255,.18)}
+.l-steps b{display:block;font-size:18px;margin-bottom:4px}
+.l-steps b::before{content:counter(st)"번째 역";display:block;font-size:12.5px;font-weight:700;color:#8FA3BD;margin-bottom:2px}
+.l-steps p{color:#C9D4E2;font-size:14.5px;max-width:30em}
+.l-foot{max-width:1180px;margin:0 auto;padding:28px 28px 48px;color:var(--muted);font-size:13.5px}
+.l-foot code{background:#E3E9F0;border-radius:4px;padding:1px 6px;font-size:12.5px}
+.l-foot .guide-link{margin-left:6px}
+@media (prefers-reduced-motion:no-preference){
+  .hero-map .lbl,.hero-map .train{opacity:0;animation:pop .4s ease-out 1.4s forwards}
+}
+@media(max-width:900px){
+  .l-hero{grid-template-columns:1fr;gap:28px;padding-top:8px}
+  .l-map{position:static;order:-1;padding:14px 12px 12px}
+  .l-steps{grid-template-columns:1fr;gap:22px}
+  .l-steps li:not(:last-child)::after{left:11px;top:14px;width:6px;height:calc(100% + 22px)}
+  .l-steps li{padding-left:44px}.l-dot{position:absolute;left:0;top:0}
+}
+@media(max-width:760px){.l-top,.l-hero,.l-foot{padding-left:16px;padding-right:16px}.l-ride>*{padding-left:16px;padding-right:16px}}
+.sign .rate-login{color:#fff;border-color:rgba(255,255,255,.4)}.sign .rate-warn{color:#FFD58A}
+
+/* 모바일: 꼭 필요한 것만 */
+@media(max-width:760px){
+  .l-top{padding-top:12px;padding-bottom:12px}
+  .l-top .btn[data-guide]{display:none}
+  .l-legend{display:none}
+  .l-map{order:0;padding:8px 6px 4px;border-radius:14px}
+  .l-copy h1{margin-top:12px}
+  .setup-auth .gh-login,.setup-auth .hint{display:none}.setup-auth:not(:has(.setup-who)){display:none}
+  .l-ride h2{padding-top:32px;font-size:22px}
+  .l-steps{padding-top:22px;padding-bottom:34px;gap:18px}
+  .l-steps p{display:none}
+  .l-steps li:not(:last-child)::after{height:calc(100% + 18px)}
+  .l-foot{padding-top:20px}
+  .actions [data-guide],#change{display:none}
+  .tap,.rate-note,.sign::after{display:none}
+  .sign-kicker{font-size:12px}
+  .totals dd{font-size:32px}
 }

@@ -88,7 +88,7 @@ function authBox(){
 }
 
 function renderAuth(){
-  const slot=$('auth-slot');if(slot){slot.replaceChildren();const b=authBox();if(b)slot.append(b)}
+  for(const id of ['auth-slot','landing-auth']){const slot=$(id);if(slot){slot.replaceChildren();const b=authBox();if(b)slot.append(b)}}
   // 시작 화면
   const s=$('setup-auth');if(s){
     s.replaceChildren();const mode=authMode();

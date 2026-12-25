@@ -79,3 +79,14 @@ test('세션 쿠키: 암호화되고, 위조 · 다른 키로는 읽히지 않�
   assert.match(tx, /SameSite=Lax/);
   assert.equal((await readTx(new Request(O, { headers: { cookie: tx.split(';')[0] } }), cfg)).state, 's');
 });
+
+test('요청 주소: Vercel이 넘겨주는 Host 헤더 기준 · APP_BASE_URL과 같을 때만 로그인', async () => {
+  const { requestOrigin, authActiveFor } = await import('../server/config.js');
+  const req = (url, h = {}) => new Request(url, { headers: h });
+  assert.equal(requestOrigin(req('http://internal:3000/api/auth/me', { 'x-forwarded-host': 'gitmetro.vercel.app', 'x-forwarded-proto': 'https' })), 'https://gitmetro.vercel.app');
+  assert.equal(requestOrigin(req('http://localhost:3100/x')), 'http://localhost:3100');
+  const cfg = { enabled: true, baseOrigin: 'https://gitmetro.vercel.app', missing: [] };
+  assert.equal(authActiveFor(req('https://gitmetro.vercel.app/api/auth/me', { host: 'gitmetro.vercel.app' }), cfg), true);
+  assert.equal(authActiveFor(req('https://gitmetro-git-feature-zoohi.vercel.app/api/auth/me', { host: 'gitmetro-git-feature-zoohi.vercel.app' }), cfg), false);
+  assert.equal(authActiveFor(req('https://gitmetro.vercel.app/'), { ...cfg, enabled: false }), false);
+});

@@ -1,3 +1,4 @@
+import { requestOrigin } from './config.js';
 // 응답 · 쿠키 · 같은 출처 확인 도구
 
 const BASE_HEADERS = {
@@ -60,7 +61,7 @@ export function serializeCookie(name, value, { maxAge, secure, sameSite = 'Lax' 
 // 브라우저가 같은 사이트 페이지에서 보낸 요청인지 확인한다 (CSRF 방어).
 export function isSameOrigin(request) {
   let own;
-  try { own = new URL(request.url).origin; } catch { return false; }
+  own = requestOrigin(request); if (!own) return false;
   const site = request.headers.get('sec-fetch-site');
   if (site) return site === 'same-origin';
   const origin = request.headers.get('origin');

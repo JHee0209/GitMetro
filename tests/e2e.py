@@ -147,7 +147,7 @@ try:
     pg.reload(); loaded(pg)
     check('새로고침 후 로그인 유지 (다시 인증하지 않음)', pg.inner_text('#auth-slot .profile').startswith('@alice') and len(mstate()['authorizeLog']) == n_auth)
     pg.click('#auth-slot .profile'); pg.wait_for_timeout(150)
-    check('프로필 메뉴: 인증 상태 · 조회 한도 · 로그아웃', '로그인으로 조회' in pg.inner_text('.auth-menu') and '로그아웃' in pg.inner_text('.auth-menu') and '5,000회' in pg.inner_text('.auth-menu'), pg.inner_text('.auth-menu'))
+    check('프로필 메뉴: 인증 상태 · 조회 한도 · 로그아웃', '로그인으로 조회' in pg.inner_text('#auth-slot .auth-menu') and '로그아웃' in pg.inner_text('#auth-slot .auth-menu') and '5,000회' in pg.inner_text('#auth-slot .auth-menu'), pg.inner_text('#auth-slot .auth-menu'))
     pg.screenshot(path=OUT + '/2-login-menu-desktop.png'); pg.keyboard.press('Escape')
 
     # 중복 클릭 · 30초 안 다시 누르기 · ETag 304
@@ -165,7 +165,7 @@ try:
 
     # 만료 토큰 자동 갱신 + 두 탭 동시 업데이트
     ctl(accessTtl=60, reset=True)
-    pg.click('#auth-slot .profile'); pg.click('text=로그아웃'); pg.wait_for_timeout(300)
+    pg.click('#auth-slot .profile'); pg.click('#auth-slot .menu-item.danger'); pg.wait_for_timeout(300)
     check('로그아웃: 로그인 버튼으로 돌아오고 데이터는 유지', pg.locator('#auth-slot .gh-login').count() == 1 and pg.locator('.line-row').count() >= 2)
     check('로그아웃: 서버에서 토큰 폐기', mstate()['counts']['revoke'] == 1, mstate()['counts'])
     pg.click('#auth-slot .gh-login'); pg.wait_for_url(re.compile(r'\?repo='), timeout=15000); loaded(pg)
@@ -194,7 +194,7 @@ try:
     pg.evaluate("localStorage.setItem('issue-map:token','pat-ok')")
     pg.click('#auth-slot .gh-login'); pg.wait_for_url(re.compile(r'\?repo='), timeout=15000); loaded(pg)
     check('토큰이 있어도 방금 로그인하면 GitHub 로그인 사용', pg.inner_text('#auth-slot .profile').startswith('@alice'))
-    pg.click('#auth-slot .profile'); pg.click('text=로그아웃'); pg.wait_for_timeout(300)
+    pg.click('#auth-slot .profile'); pg.click('#auth-slot .menu-item.danger'); pg.wait_for_timeout(300)
     check('로그아웃 뒤 개인 토큰 자동 적용 안 함', pg.locator('#auth-slot .gh-login').count() == 1 and pg.locator('#rate >> text=저장된 개인 토큰 쓰기').count() == 1, pg.inner_text('#rate'))
     direct['log'].clear(); pg.evaluate('lastFetchAt=0'); pg.click('#refresh'); loaded(pg)
     check('로그아웃 뒤 요청에 토큰 없음', direct['log'] and all(x['auth'] is None for x in direct['log']), direct['log'][:2])
@@ -206,6 +206,8 @@ try:
     ctx = setup_ctx(br); pg = watch(ctx.new_page())
     pg.goto(APP + '/'); pg.wait_for_selector('#setup:not([hidden])')
     check('시작 화면: GitHub로 로그인 버튼', pg.locator('#setup-auth .gh-login').count() == 1)
+    check('시작 화면: 첫 화면 상단에도 GitHub로 로그인 버튼', pg.locator('#landing-auth .gh-login').is_visible() and pg.locator('#landing-auth .gh-login').bounding_box()['y'] < 120)
+    check('시작 화면: 지하철 노선도 그림 · 이렇게 타요', pg.locator('.l-map .hero-map').is_visible() and pg.locator('.l-steps li').count() == 3)
     pg.screenshot(path=OUT + '/3-setup-desktop.png')
     pg.fill('#repo-input', 't/secret'); pg.click('#token-box summary'); pg.fill('#token-input', 'pat-ok'); pg.click('.go'); loaded(pg)
     check('개인 토큰: 비공개 저장소 조회', '이슈 1개' in pg.text_content('#status') and all(x['auth'] == 'Bearer pat-ok' for x in direct['log'][-2:]), pg.text_content('#status'))
@@ -244,7 +246,7 @@ try:
         pg.screenshot(path=OUT + '/4-mobile-' + ('anon' if label == '비로그인' else 'login') + '.png')
         if label == '로그인':
             pg.click('#auth-slot .profile'); pg.wait_for_timeout(150)
-            box = pg.locator('.auth-menu').bounding_box()
+            box = pg.locator('#auth-slot .auth-menu').bounding_box()
             check('모바일: 프로필 메뉴가 화면 안에', box and box['x'] >= 0 and box['x'] + box['width'] <= 390, box)
             pg.screenshot(path=OUT + '/5-mobile-menu.png')
         ctx.close()
