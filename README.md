@@ -170,6 +170,8 @@ npm test                     # 단위 + API 테스트 (모의 GitHub 서버 사�
 python3 tests/e2e.py         # 브라우저 테스트 (Playwright 필요)
 ```
 
+CI: PR을 올리거나 `main`에 올라오면 GitHub Actions(`.github/workflows/ci.yml`)가 위 두 테스트를 자동으로 돌리고, 결과를 PR 화면에 ✅/❌로 보여 줘요. 모의 GitHub 서버만 쓰므로 비밀키는 필요 없어요. 저장소 **Actions** 탭에서 「Run workflow」로 직접 돌릴 수도 있고, 브라우저 테스트 화면은 실행 결과의 `e2e-shots`에서 내려받을 수 있어요.
+
 ## 환경변수
 
 | 이름 | 용도 |
