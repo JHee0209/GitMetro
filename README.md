@@ -213,7 +213,7 @@ $b = New-Object byte[] 32; [Security.Cryptography.RandomNumberGenerator]::Create
 3. 만든 뒤 화면의 **Client ID**(`Iv…`)를 복사하고, **Generate a new client secret**으로 Client Secret을 만들어 바로 복사해요. **Private key는 만들 필요 없어요** (IssuRO는 사용자 토큰만 써요).
 4. 앱 화면 주소 `https://github.com/apps/<slug>`에서 `<slug>`를 확인해요.
 5. Vercel 환경변수: `GITHUB_CLIENT_ID` · `GITHUB_CLIENT_SECRET`을 GitHub App 값으로 바꾸고 `GITHUB_APP_SLUG=<slug>`를 추가한 뒤 **Redeploy**.
-6. `https://github.com/apps/<slug>/installations/new`에서 내 계정이나 조직에 설치하고 볼 저장소를 골라요.
+6. `https://github.com/apps/<slug>/installations/select_target`에서 내 계정이나 조직을 고르고 볼 저장소를 골라요. 조직 관리자가 아니면 「Request」로 설치를 요청하고, 관리자가 승인하면 그 조직 저장소가 보여요.
 
 GitHub App 사용자 토큰은 **앱과 사용자 둘 다 접근할 수 있는 저장소**만 읽을 수 있어요. 그래서 설치되지 않은 저장소나 내가 권한 없는 저장소는 보이지 않아요. OAuth App 방식에서 바꾸면 이미 로그인한 사람은 다음에 목록을 열 때 한 번 다시 로그인하라는 안내를 봐요.
 

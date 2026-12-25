@@ -326,7 +326,7 @@ test('GitHub App 방식: scope 없이 로그인, 설치한 계정 · 조직의 �
   assert.equal(authorize.searchParams.get('scope'), null, 'GitHub App은 scope를 보내지 않는다');
   const me = await (await jar.get(GHAPP + '/api/auth/me')).json();
   assert.equal(me.mode, 'app');
-  assert.equal(me.install_url, GH + '/apps/issuro-test/installations/new');
+  assert.equal(me.install_url, GH + '/apps/issuro-test/installations/select_target');
   const ins = await (await jar.get(GHAPP + '/api/github/installs')).json();
   assert.deepEqual(ins.map((x) => [x.id, x.account, x.type]), [[11, 'alice', 'user'], [22, 'team', 'org']]);
   assert.deepEqual(Object.keys(ins[0]).sort(), ['account', 'avatar_url', 'id', 'selection', 'type']);

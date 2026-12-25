@@ -146,11 +146,14 @@ async function loadInstalls(force){
 function autoPickInstalled(){
   const just=session.get(JUSTINSTALLED);session.del(JUSTINSTALLED);
   const all=homeInstalls.flatMap(x=>x.repos.map(r=>r.full_name));
+  if(just==='request'){showAuthResult('requested');openDd();return}
   if(just){
-    const ins=homeInstalls.find(x=>String(x.id)===just)||(homeInstalls.length===1?homeInstalls[0]:null);
-    const list=ins?ins.repos.map(r=>r.full_name):all;
+    // 방금 설치한 곳을 정확히 찾았을 때만 그 저장소로 바로 간다 (다른 계정 저장소로 잘못 넘어가지 않게)
+    const ins=homeInstalls.find(x=>String(x.id)===just);
+    const list=ins?ins.repos.map(r=>r.full_name):[];
     if(list.length===1){setPicked(list[0]);goRepo(list[0],$('ticket').querySelector('.go-btn'));return}
-    if(list.length){setPicked(list[0]);openDd();return}
+    if(list.length)setPicked(list[0]);
+    openDd();return;
   }
   if(!picked&&all.length===1)setPicked(all[0]);
 }
@@ -182,6 +185,7 @@ function drawInstalls(list,q,match,none){
   const foot=el('div',undefined,'dd-app-foot');
   foot.append(installButton('+ 저장소 추가 · 다른 조직에 연결','dd-install'));
   const rf=el('button','목록 새로고침','dd-retry dd-refresh');rf.type='button';rf.onclick=()=>loadInstalls(true);foot.append(rf);
+  foot.prepend(el('p','조직 저장소가 안 보이면 그 조직에도 연결해 주세요. 관리자는 바로 설치하고, 멤버는 설치를 요청할 수 있어요.','dd-org-help'));
   list.append(foot);
 }
 

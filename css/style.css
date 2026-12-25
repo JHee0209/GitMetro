@@ -960,3 +960,6 @@ ol.brief-list li,.brief-list li.go{cursor:pointer}.brief-list li.go:hover span{c
 @media(max-width:760px){
   .row1 .field{flex:none;height:42px}
 }
+
+.dd-app-foot{flex-wrap:wrap}
+.dd-org-help{flex:0 0 100%;margin:0 0 2px;font-size:12.5px;line-height:1.5;color:#6B6B7E}

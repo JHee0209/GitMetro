@@ -61,7 +61,8 @@ function saveDue(){if(!repo||repo==='example/gitmetro')return;if(due)store.set(D
   if(q.has('installation_id')||q.has('setup_action')){
     justInstalled=true;
     // 방금 설치한 곳의 저장소를 로그인 뒤 바로 고르기 위해 이 탭에 잠시 기억해 둔다
-    const iid=q.get('installation_id')||'';session.set(JUSTINSTALLED,/^\d{1,12}$/.test(iid)?iid:'any');
+    // 조직 멤버가 설치를 '요청'만 하고 돌아오면 installation_id 없이 setup_action=request로 온다
+    const iid=q.get('installation_id')||'';session.set(JUSTINSTALLED,q.get('setup_action')==='request'?'request':/^\d{1,12}$/.test(iid)?iid:'any');
     q.delete('installation_id');q.delete('setup_action');q.delete('code');q.delete('state');
     history.replaceState(null,'',location.pathname+(q.toString()?'?'+q:''));
     try{for(const k of Object.keys(sessionStorage))if(k.startsWith('issue-map:installs:'))sessionStorage.removeItem(k)}catch{}

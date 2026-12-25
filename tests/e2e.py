@@ -338,7 +338,7 @@ try:
     check('App 방식: 내가 속하지 않은 설치는 안 보인다', 'other' not in txt and 'secret' not in txt)
     check('App 방식: 비공개 저장소 표시', pg.locator('.dd-item:has-text("priv") .dd-private').count() == 1)
     href = pg.get_attribute('.dd-app-foot .dd-install', 'href') or ''
-    check('App 방식: 「저장소 추가 · 다른 조직에 연결」은 GitHub 설치 화면으로', href == GH + '/apps/issuro-e2e/installations/new', href)
+    check('App 방식: 「저장소 추가 · 다른 조직에 연결」은 GitHub 설치 화면으로', href == GH + '/apps/issuro-e2e/installations/select_target', href)
     check('App 방식: 내 저장소/조직 저장소 탭은 숨김, 주소 직접 입력은 남김', not pg.is_visible('.dd-src') and pg.is_visible('#dd-manual'))
     pg.screenshot(path=OUT + '/9-app-dropdown.png')
     pg.click('.dd-item:has-text("priv")'); pg.click('#ticket .go-btn'); loaded(pg)
@@ -362,6 +362,8 @@ try:
     pg.evaluate("for(const k of Object.keys(sessionStorage))if(k.startsWith('issue-map:installs:'))sessionStorage.removeItem(k)")
     pg.goto(APPX + '/?installation_id=11&setup_action=update'); pg.wait_for_selector('#dd-pop:not([hidden]) .dd-item', timeout=15000)
     check('App 방식: 고른 저장소가 여러 개면 첫 저장소를 골라 두고 목록을 연다', pg.locator('.dd-item.on').count() == 1, pg.inner_text('#dd-list')[:120])
+    pg.goto(APPX + '/?setup_action=request'); pg.wait_for_selector('#dd-pop:not([hidden]) .dd-item', timeout=15000); pg.wait_for_timeout(300)
+    check('App 방식: 조직에 설치를 요청만 하고 돌아오면 내 저장소로 넘어가지 않고 요청 안내를 보여 준다', '?repo=' not in pg.url and '설치를 요청' in pg.inner_text('#auth-notice'), pg.url)
     ctx.close()
     ctl(installs=[])
 
