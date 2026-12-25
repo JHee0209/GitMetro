@@ -35,6 +35,7 @@ for(const b of document.querySelectorAll('[data-copy]'))b.onclick=async()=>{
 // 마감일 고치기: 주소의 due 값만 바꾸고 다시 불러오지 않는다
 function setDue(v){
   due=/^\d{4}-\d{2}-\d{2}$/.test(v||'')?v:'';
+  saveDue();
   const q=new URLSearchParams(location.search);if(due)q.set('due',due);else q.delete('due');
   history.replaceState(null,'',location.pathname+'?'+q.toString());updateDeadline();
   $('due-pop').hidden=true;$('due-btn').setAttribute('aria-expanded','false');
@@ -48,6 +49,9 @@ document.addEventListener('click',()=>{if(!$('due-pop').hidden){$('due-pop').hid
 $('pick').onchange=event=>selectIssue(Number(event.target.value),false);
 $('refresh').onclick=()=>refresh(true);
 
+// 마감일은 저장소마다 이 브라우저에 기억해 둔다 (다음에 같은 저장소를 열면 그대로)
+const DUEKEY='issue-map:due:';
+function saveDue(){if(!repo||repo==='example/gitmetro')return;if(due)store.set(DUEKEY+repo.toLowerCase(),due);else store.del(DUEKEY+repo.toLowerCase())}
 // ---------- 시작 ----------
 (async function boot(){
   const q=new URLSearchParams(location.search);
@@ -66,6 +70,8 @@ $('refresh').onclick=()=>refresh(true);
   $('setup').hidden=true;$('dash').hidden=false;
   const name=repo.split('/')[1];document.title=name+' 노선도 | GitMetro';$('title').textContent=name+' 노선도';
   const a=$('repo-link');a.href='https://github.com/'+repo+'/issues';a.textContent=repo.replace('/',' / ');a.title='GitHub에서 이슈 보기';
+  if(!due){const d=store.get(DUEKEY+repo.toLowerCase())||'';if(/^\d{4}-\d{2}-\d{2}$/.test(d)){due=d;const u=new URLSearchParams(location.search);u.set('due',d);history.replaceState(null,'',location.pathname+'?'+u.toString())}}
+  else saveDue();
   updateDeadline();renderRate();
   const cached=readCache();
   if(cached){

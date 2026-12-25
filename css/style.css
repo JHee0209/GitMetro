@@ -47,6 +47,7 @@ h1,h2,h3,h4,p,ul{margin:0}ul{padding:0;list-style:none}a{color:inherit}button,se
 .due-btn:hover{background:#E2DAFF}
 .due-btn .due-date{font-size:13px;font-weight:600;color:#7B6AE6;display:none}
 .due-btn:hover .due-date,.due-btn:focus-visible .due-date{display:inline}
+.due-pen{width:15px;height:15px;opacity:.55}.due-pen path{fill:none;stroke:currentColor;stroke-width:1.4;stroke-linejoin:round}.due-btn:hover .due-pen{opacity:1}
 .due-btn.soon{background:#FFF0E5;color:#C2410C}.due-btn.over{background:#FDE8E8;color:#B3261E}
 .due-btn.empty{background:none;box-shadow:inset 0 0 0 1.5px dashed var(--rule);border:1.5px dashed #C9C0F0;color:#6E5CF0;font-size:14px;font-weight:700;padding:5px 14px}
 .due-pop{position:absolute;z-index:20;top:calc(100% + 8px);left:0;width:260px;background:var(--surface);border:1px solid var(--edge);border-radius:14px;box-shadow:0 18px 40px -12px rgba(40,24,140,.25);padding:14px;display:flex;flex-direction:column;gap:8px}
@@ -370,6 +371,27 @@ footer code{background:#ECE8FB;border-radius:4px;padding:1px 6px;font-size:12.5p
 }
 
 
+/* 이슈 정리 체크 */
+.check{margin-top:16px;background:var(--surface);border:1.5px solid var(--edge);border-radius:18px;box-shadow:var(--shadow);overflow:hidden}
+.check-head{display:flex;align-items:center;gap:14px;width:100%;border:0;background:none;text-align:left;padding:16px 22px}
+.check-ico{flex:none;display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:#FFF1E2;color:#C2410C;font-weight:900}
+.check-head.ok .check-ico{background:#E7F7EE;color:#1E9E5A}
+.check-txt{display:flex;flex-direction:column;min-width:0}.check-txt b{font-size:16px}
+.check-sum{font-size:13.5px;color:var(--muted)}
+.check-more{margin-left:auto;flex:none;font-size:13.5px;font-weight:700;color:var(--primary)}
+.check-head:hover .check-more{text-decoration:underline}
+.check-body{border-top:1.5px solid var(--soft);padding:6px 22px 18px}
+.check-group{padding-top:14px}
+.check-group h3{font-size:15px;font-weight:800}
+.check-help{font-size:13px;color:var(--muted);margin:2px 0 8px}
+.check-group ul{display:grid;gap:6px}
+.check-group li{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.check-item{flex:1;min-width:0;display:flex;align-items:center;gap:8px;flex-wrap:wrap;text-align:left;border:1.5px solid var(--rule);border-left:5px solid var(--line);background:#fff;border-radius:10px;padding:8px 12px}
+.check-item:hover{border-color:var(--line)}
+.check-title{font-weight:600}.check-why{flex-basis:100%;font-size:13px;color:#8A5A00}
+.check-link{flex:none;font-size:13px;color:var(--muted)}
+.check-link:not([href]){display:none}
+
 /* 헤더 프로필 · 로그인 */
 .auth-box{position:relative;display:inline-flex}
 .gh-login{display:inline-flex;align-items:center;gap:7px;text-decoration:none;color:var(--ink)}
@@ -456,7 +478,8 @@ footer code{background:#ECE8FB;border-radius:4px;padding:1px 6px;font-size:12.5p
 .field .ico{width:26px;height:26px;color:#5A5A6E}
 .field input{flex:1;min-width:0;border:0;outline:0;background:none;font-size:19px;font-weight:450;color:var(--ink)}
 .field input::placeholder{color:#6B6B7E}
-.row2{display:flex;align-items:center;gap:16px;margin-top:20px}
+.row1{display:flex;align-items:center;gap:12px}.row1 .field{flex:1;min-width:0}.row1 .go-btn{width:240px}
+.row2{display:flex;align-items:center;gap:16px;margin-top:20px}.row2.one .go-btn{width:100%}
 .due-field{position:relative;display:flex;align-items:center;gap:4px;margin-right:auto;min-width:0}
 .due-add{display:inline-flex;align-items:center;gap:14px;border:0;background:none;padding:8px 10px;margin-left:-6px;border-radius:10px;font-size:20px;font-weight:600;color:#3A3A4C}
 .due-add .ico{width:30px;height:30px;color:#4A4A5C}
@@ -475,7 +498,7 @@ footer code{background:#ECE8FB;border-radius:4px;padding:1px 6px;font-size:12.5p
 @keyframes depart{0%{transform:translateX(0);opacity:1}80%{transform:translateX(10px);opacity:0}100%{transform:translateX(0);opacity:0}}
 .form-error{color:#C0262D;font-weight:600;font-size:14px;margin:8px 2px 0}
 .form-error:empty{display:none}
-.or-wrap{margin-top:14px}
+.or-wrap{margin-top:18px}
 .or{display:flex;align-items:center;gap:22px;font-size:17px;color:#55556A;font-weight:500}
 .or::before,.or::after{content:"";flex:1;height:1.5px;background:#D9D5E8}
 .gh-out{display:flex;align-items:center;justify-content:center;gap:16px;height:56px;margin-top:10px;border:1.5px solid #CFCADF;border-radius:12px;background:#fff;color:var(--ink);text-decoration:none;font-size:20px;font-weight:700;letter-spacing:-.015em;transition:border-color .15s,background .15s}
@@ -532,7 +555,7 @@ footer code{background:#ECE8FB;border-radius:4px;padding:1px 6px;font-size:12.5p
 .dd-manual-row input:focus{border-color:#5035F5}
 .dd-manual-row button{border:0;background:#EEE9FF;color:var(--primary);font-weight:700;border-radius:10px;padding:0 16px}
 .pass .row2{margin-top:auto;padding-top:20px}
-.pass .go-btn{width:306px}
+.pass .go-btn{width:100%}
 .pass .due-add{font-size:21px}
 /* 발급 · 복귀 연출 */
 @media (prefers-reduced-motion:no-preference){
@@ -613,7 +636,7 @@ footer code{background:#ECE8FB;border-radius:4px;padding:1px 6px;font-size:12.5p
 .h-foot .guide-link{display:inline;margin:0 0 0 6px}
 @media(max-width:1000px){
   .h-top{width:calc(100% - 40px)}
-  .go-btn,.pass .go-btn{width:auto;padding:0 26px}
+  .go-btn{width:auto;padding:0 26px}
 }
 @media(max-width:760px){
   .h-top{width:calc(100% - 32px);height:64px}.h-logo{font-size:21px}.h-logo svg{width:34px;height:34px}
@@ -625,7 +648,8 @@ footer code{background:#ECE8FB;border-radius:4px;padding:1px 6px;font-size:12.5p
   .field{height:52px;padding:0 14px}.field input{font-size:16px}
   .row2{flex-wrap:wrap;gap:10px;margin-top:14px}
   .due-add{font-size:17px}
-  .go-btn,.pass .go-btn{width:100%;height:52px;font-size:18px}
+  .go-btn,.pass .go-btn,.row1 .go-btn{width:100%;height:52px;font-size:18px}
+  .row1{flex-direction:column;align-items:stretch}
   .or{font-size:15px}.gh-out{font-size:16px;height:52px;gap:10px}.gh-ico{width:24px;height:24px}
   .pass{flex-direction:column;min-height:0}
   .t-stub{flex:none;border-radius:20px 20px 0 0;flex-direction:row;justify-content:space-between;gap:12px;padding:16px 20px;

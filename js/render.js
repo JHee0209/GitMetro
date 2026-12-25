@@ -27,6 +27,7 @@ function showTip(e){
   tip.replaceChildren(st,el('strong',(d.code||'')+' '+(d.title||'')));
   if(d.who)tip.append(el('small',d.who));
   if(d.deps)tip.append(el('small',d.deps));
+  if(d.wait)tip.append(el('small',d.wait,'tip-wait'));
   tip.hidden=false;
   const w=tip.offsetWidth/2,x=Math.min(Math.max(r.left+r.width/2,w+8),innerWidth-w-8);
   const above=r.top>tip.offsetHeight+24;
@@ -44,6 +45,8 @@ function station(i,k,ph,interactive=true){
   }else s.setAttribute('aria-hidden','true');
   return s;
 }
+// 진행 중으로 본 근거를 짧게: PR #12 / 브랜치 / 라벨
+const shortWhy=i=>{const w=workWhy(i);return w.startsWith('PR')?w.replace(' 열림',''):w.startsWith('브랜치')?'브랜치':w?'라벨':''};
 // ---------- 담당자별 노선 SVG ----------
 const SVGNS='http://www.w3.org/2000/svg';
 const svgEl=(tag,attrs,parent)=>{const n=document.createElementNS(SVGNS,tag);for(const[k,v]of Object.entries(attrs||{}))n.setAttribute(k,v);if(parent)parent.append(n);return n};
@@ -94,10 +97,13 @@ function drawTracks(fromRender){
       const {i,ph}=p,isHub=row._hub===i.number;
       const g=svgEl('g',{class:'stn st '+ph+(isHub?' hub':''),transform:'translate('+p.x+' '+p.y+')',tabindex:'0',role:'button','aria-label':code(i)+' '+i.title+', '+states[ph]+(isHub?', 다른 이슈가 가장 많이 기다리는 이슈':'')},svg);
       const pend=deps(i).filter(n=>!completed(MAP.get(n)));
-      g.dataset.code=code(i);g.dataset.title=bare(i);g.dataset.ph=isHub?'hub':ph;g.dataset.who=row._k==='?'?'담당자 없음':'@'+row._k;
-      g.dataset.state=states[ph]+(ph==='work'?' · '+workWhy(i):'')+(isHub?' · 다른 이슈가 가장 많이 기다려요':'');
-      g.dataset.deps=deps(i).length?(pend.length?'선행 이슈 '+deps(i).length+'개 중 '+pend.length+'개 남음: '+pend.map(n=>MAP.get(n)?code(MAP.get(n)):'#'+n).join(', '):'선행 이슈 '+deps(i).length+'개 모두 완료'):'';
-      if(isHub)g.dataset.hub='1';
+      g.dataset.code=code(i);g.dataset.title=bare(i);g.dataset.ph=isHub?'hub':ph;
+      // 말풍선은 짧게: 상태 / 번호 · 제목 / 담당자 · 근거 / 선행 / 기다리는 이슈 수
+      g.dataset.state=states[ph];
+      g.dataset.who=(row._k==='?'?'담당자 없음':'@'+row._k)+(ph==='work'&&shortWhy(i)?' · '+shortWhy(i):'');
+      const missing=deps(i).filter(n=>!MAP.get(n)),waiting=pend.filter(n=>MAP.get(n));
+      g.dataset.deps=missing.length?'선행 '+missing.map(n=>'#'+n).join(', ')+' 번호를 못 찾았어요':waiting.length?'선행 '+waiting.map(n=>'#'+n).join(', ')+' 기다리는 중':deps(i).length?'선행 모두 끝남':'';
+      if(isHub){g.dataset.hub='1';g.dataset.wait='이 이슈를 '+row._hubN+'개가 기다려요'}
       if(animate){g.style.animationDelay=Math.round(p.x/W*700+150)+'ms';g.classList.add('pop')}
       const prev=prevPhase.get(i.number);if(prev&&prev!==ph)g.classList.add('changed');
       newPhase.set(i.number,ph);
@@ -379,7 +385,7 @@ function render(){
     w.onmouseenter=()=>{lines.classList.add('focus');row.classList.add('hl')};w.onmouseleave=()=>{lines.classList.remove('focus');row.classList.remove('hl')};
     const track=el('div',undefined,'track');
     row._ordered=mine.filter(i=>i.state==='open'||completed(i)).map(i=>[i,phase(i,m)]).sort((a,b)=>ORDER.indexOf(a[1])-ORDER.indexOf(b[1])||a[0].number-b[0].number);
-    row._k=k;row._hub=hub;
+    row._k=k;row._hub=hub;row._hubN=hub?reach(hub):0;
     if(!row._ordered.length)track.append(el('span','역이 없어요','line-empty'));
     const solved=mine.filter(completed).length,l=el('div',undefined,'left'),mini=el('div',undefined,'mini'),mf=el('i');
     mf.style.width=(mine.length?solved/mine.length*100:0)+'%';mini.append(mf);
@@ -389,6 +395,7 @@ function render(){
   if(!rows.length)lines.append(el('p','표시할 이슈가 없어요.','empty'));
   drawTracks(true);
 
+  renderCheck(m,open);
   $('notice').hidden=!ranking.length;
   if(ranking.length){
     const top=ranking[0];paint($('notice'),owner(top));const t=$('notice-text');t.replaceChildren();
@@ -469,7 +476,59 @@ function updateDeadline(){
   const today=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
   const days=Math.round((Date.parse(due)-Date.parse(today))/86400000);
   const md=due.slice(5).replace('-','월 ').replace(/^0/,'').replace(/월 0/,'월 ')+'일 마감';
-  b.append(el('span',days===0?'D-Day':days>0?'D-'+days:'D+'+Math.abs(days),'dday'),el('span',md,'due-date'));
+  b.append(el('span',days===0?'D-Day':days>0?'D-'+days:'D+'+Math.abs(days),'dday'),el('span',md,'due-date'),svgIcon('M11.3 2.3l2.4 2.4-7.9 7.9-3.1.7.7-3.1zM10 3.6l2.4 2.4','due-pen'));
   if(days<0)b.classList.add('over');else if(days<=3)b.classList.add('soon');
   b.title=md+' · 눌러서 고치기';b.setAttribute('aria-label',md+', 마감일 고치기');
+}
+
+// ---------- 이슈 정리 체크: 노선도가 정확하려면 확인할 것 ----------
+let checkOpen=false;
+function issueCycles(open){
+  // 열린 이슈끼리 선행이 서로 물고 도는 묶음 (Tarjan SCC)
+  const byN=new Map(open.map(i=>[i.number,i])),idx=new Map(),low=new Map(),on=new Set(),stack=[],out=[];let k=0;
+  function visit(n){
+    idx.set(n,k);low.set(n,k);k++;stack.push(n);on.add(n);
+    for(const d of deps(byN.get(n)))if(byN.has(d)){if(!idx.has(d)){visit(d);low.set(n,Math.min(low.get(n),low.get(d)))}else if(on.has(d))low.set(n,Math.min(low.get(n),idx.get(d)))}
+    if(low.get(n)===idx.get(n)){const g=[];let x;do{x=stack.pop();on.delete(x);g.push(x)}while(x!==n);if(g.length>1)out.push(g.sort((a,b)=>a-b))}
+  }
+  for(const i of open)if(!idx.has(i.number))visit(i.number);
+  return out;
+}
+function renderCheck(m,open){
+  const box=$('check');if(!box)return;
+  const missing=open.map(i=>[i,deps(i).filter(n=>!m.get(n))]).filter(([,x])=>x.length);
+  const cycles=issueCycles(open);
+  const nobody=open.filter(i=>!assignees(i).length);
+  const early=open.filter(i=>phase(i,m)==='work'&&deps(i).some(n=>m.get(n)&&!completed(m.get(n))));
+  const groups=[
+    ['선행 번호를 못 찾은 이슈',missing.map(([i,x])=>[i,'선행으로 적은 번호('+x.map(n=>'#'+n).join(', ')+')를 이 저장소에서 찾지 못했어요']),'오타, PR 번호, 다른 저장소의 이슈, 지워진 이슈일 수 있어요. 고치기 전까지는 기다리는 중으로 그려요.'+(capped?' 이슈가 많아 일부만 불러온 경우에도 이렇게 보일 수 있어요.':''),'번호 오류'],
+    ['서로 기다리는 이슈',cycles.map(g=>[m.get(g[0]),g.map(n=>'#'+n).join(' ↔ ')+': 서로를 선행으로 적었어요']),'서로 끝나기를 기다려서 누구도 시작할 수 없어요. 한쪽의 선행을 지워 주세요.','서로 기다림'],
+    ['담당자가 없는 이슈',nobody.map(i=>[i,'담당자가 지정되지 않았어요']),'노선도에서는 「미배정」 줄에 모여요.','담당자 없음'],
+    ['선행이 안 끝났는데 진행 중인 이슈',early.map(i=>[i,'아직 열린 선행: '+deps(i).filter(n=>m.get(n)&&!completed(m.get(n))).map(n=>'#'+n).join(', ')]),'먼저 시작해도 되는지 확인해 보세요. 목(mock)으로 시작했다면 contract ready 라벨을 붙이면 돼요.','선행 전 진행'],
+  ].filter(g=>g[1].length);
+  const total=groups.reduce((n,g)=>n+g[1].length,0);
+  box.hidden=!list.length;box.replaceChildren();
+  const head=el('button',undefined,'check-head'+(total?'':' ok'));head.type='button';head.setAttribute('aria-expanded',String(checkOpen&&!!total));
+  const ico=el('span',total?'!':'✓','check-ico');
+  const txt=el('span',undefined,'check-txt');
+  txt.append(el('b',total?'정리하면 좋은 이슈 '+total+'개':'이슈가 깔끔하게 적혀 있어요'),el('span',total?groups.map(g=>g[3]+' '+g[1].length).join(' · '):'선행 번호 · 담당자 · 순환 관계에 문제가 없어요.','check-sum'));
+  head.append(ico,txt);if(total)head.append(el('span',checkOpen?'접기':'자세히','check-more'));
+  box.append(head);
+  if(!total)return;
+  const body=el('div',undefined,'check-body');body.hidden=!checkOpen;
+  for(const [title,items,help] of groups){
+    const g=el('section',undefined,'check-group');g.append(el('h3',title+' '+items.length),el('p',help,'check-help'));
+    const ul=el('ul');
+    for(const [i,why] of items){
+      const li=el('li'),b=paint(el('button',undefined,'check-item'),owner(i));b.type='button';
+      b.append(badge(owner(i),true),el('b',code(i)),el('span',bare(i),'check-title'),el('span',why,'check-why'));
+      b.onclick=()=>selectIssue(i.number);
+      const a=el('a','GitHub에서 고치기 ↗','check-link');a.href=i.html_url||('https://github.com/'+repo+'/issues/'+i.number);a.target='_blank';a.rel='noopener';
+      if(repo==='example/gitmetro')a.removeAttribute('href');
+      li.append(b,a);ul.append(li);
+    }
+    g.append(ul);body.append(g);
+  }
+  box.append(body);
+  head.onclick=()=>{checkOpen=!checkOpen;body.hidden=!checkOpen;head.setAttribute('aria-expanded',String(checkOpen));head.querySelector('.check-more').textContent=checkOpen?'접기':'자세히'};
 }

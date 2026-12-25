@@ -1,7 +1,7 @@
 // 홈: 저장소 입력 카드 / 로그인 승차권, 마감일, 저장소 목록, 하단 예시 노선도, 예시 보기
 'use strict';
 
-let justLoggedIn=false,homeDue=curDue(),picked='',homeRepos=[],homeReposState='idle',homeShownTicket=null;
+let justLoggedIn=false,picked='',homeRepos=[],homeReposState='idle',homeShownTicket=null;
 const REPOS='issue-map:repos:',REPOS_TTL=10*60*1000,PICKED='issue-map:picked:';
 const reduceMotion=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -16,7 +16,6 @@ function renderHome(){
   for(const x of r.slice(0,6)){const b=el('button',x);b.type='button';b.onclick=()=>{$('repo-input').value=x;$('repo-input').focus()};box.append(b)}
   $('recent-wrap').hidden=logged||!r.length;
   $('token-box').hidden=logged;
-  syncDue();
   requestAnimationFrame(placeTip);if(document.fonts)document.fonts.ready.then(()=>placeTip());
   if(logged){
     if(homeShownTicket!==auth.login){
@@ -43,33 +42,14 @@ function fillTicket(){
 }
 $('t-logout').onclick=()=>logout();
 
-// ---------- 마감일 (두 카드가 같은 값을 쓴다) ----------
-const fmtDue=d=>d.replace(/^(\d{4})-(\d{2})-(\d{2})$/,(_,y,m,dd)=>y+'. '+m+'. '+dd+'.');
-function syncDue(){
-  for(const p of ['a','t']){
-    $(p+'-due-text').textContent=homeDue?fmtDue(homeDue):'마감일 추가';
-    $(p+'-due').classList.toggle('has',!!homeDue);$(p+'-due-x').hidden=!homeDue;$(p+'-due-input').value=homeDue;
-    $(p+'-due-btn').setAttribute('aria-label',homeDue?'마감일 '+fmtDue(homeDue)+', 바꾸기':'마감일 추가');
-  }
-}
-for(const p of ['a','t']){
-  const input=$(p+'-due-input');
-  $(p+'-due-btn').onclick=()=>{
-    input.value=homeDue;
-    try{if(input.showPicker){input.showPicker();return}}catch{}
-    $(p+'-due').classList.add('manual');input.tabIndex=0;input.focus();
-  };
-  input.onchange=()=>{homeDue=/^\d{4}-\d{2}-\d{2}$/.test(input.value)?input.value:'';$(p+'-due').classList.remove('manual');input.tabIndex=-1;syncDue()};
-  $(p+'-due-x').onclick=()=>{homeDue='';syncDue();$(p+'-due-btn').focus()};
-}
-
 // ---------- 노선도 보기 ----------
 let going=false;
 function goRepo(r,btn){
   if(going)return;going=true;
   if(btn){btn.classList.add('loading');btn.disabled=true;btn.querySelector('.go-text').textContent='불러오는 중…'}
   addRecent(r);
-  openRepo(r,homeDue);
+  // 마감일은 노선도 화면에서 정한다. 저장소마다 이 브라우저에 기억해 둔 값을 노선도가 다시 불러온다.
+  openRepo(r,curDue());
 }
 $('ticket').onsubmit=e=>{
   e.preventDefault();
@@ -292,13 +272,16 @@ function exampleData(){
     I(7,'인증 미들웨어','jiwoo','closed',dep(2)),
     I(8,'공통 API 클라이언트','minsu','open',dep(7),['in progress']),
     I(9,'검색 기능','dohyun','open',dep(8)),
-    I(10,'검색 결과 화면','seoyeon','open',dep(8,9)),
+    I(10,'검색 결과 화면','seoyeon','open',dep(8,9),['in progress']),
     I(11,'알림 설정','dohyun','open',dep(8)),
     I(12,'결제 연동','minsu','open',dep(8),['contract ready']),
     I(13,'정산 리포트','jiwoo','open',dep(12)),
     I(14,'관리자 대시보드','dohyun','open'),
     I(15,'배포 파이프라인','minsu','open',dep(99)),
     I(16,'모니터링 알림','jiwoo','open'),
+    I(17,'접근성 점검',null,'open'),
+    I(18,'알림 템플릿','dohyun','open',dep(19)),
+    I(19,'알림 문구 정리','seoyeon','open',dep(18)),
   ];
   return {pages:[{etag:'',count:items.length,items:items.map(slim),prs:[{n:20,d:false,t:[14]}]}],branches:[{names:['11-notification']}]};
 }
