@@ -322,21 +322,47 @@ function render(){
   if(!m.has(selected))selected=(ranking[0]||open[0]||list[0])?.number;
   if(selected!==undefined)picker.value=String(selected);renderChain();
 
-  // 누가 누구를 기다리나
-  const table=$('waits');table.replaceChildren();
-  const keys=people.filter(k=>open.some(i=>group(i).includes(k))).slice(0,12);
-  if(keys.length<2){const c=table.insertRow().insertCell();c.textContent='담당자가 두 명 이상이면 보여줘요.';c.style.cssText='background:none;width:auto;color:var(--muted);font-weight:400;text-align:left';return}
-  const head=table.createTHead().insertRow();head.append(el('th','기다리는 사람 ↓','corner'));
-  for(const k of keys){const th=el('th');th.title=who(k);th.append(badge(k));head.append(th)}
-  const tbody=table.createTBody();
-  for(const from of keys){
-    const row=tbody.insertRow(),th=el('th'),sp=el('span');sp.append(badge(from),who(from));th.append(sp);row.append(th);
-    for(const to of keys){
-      const n=open.filter(i=>group(i).includes(from)&&deps(i).some(d=>m.get(d)?.state==='open'&&group(m.get(d)).includes(to))).length;
-      const cell=paint(row.insertCell(),to);cell.textContent=n;
-      if(from===to)cell.className='self';else if(n)cell.className='waiting';
-      cell.title=who(from)+' → '+who(to)+': '+n+'개';
+  // 누가 누구를 기다리나: 기다리는 관계만 화살표로 보여 준다 (기다리는 사람 → 기다려지는 사람)
+  const box=$('waits');box.replaceChildren();
+  const pairs=new Map();let selfWaits=0;
+  for(const i of open)for(const d of deps(i)){
+    const dep=m.get(d);if(!dep||dep.state!=='open')continue;
+    for(const from of group(i))for(const to of group(dep)){
+      if(from===to){selfWaits++;continue}
+      const key=from+'\u0000'+to;if(!pairs.has(key))pairs.set(key,{from,to,items:[]});
+      pairs.get(key).items.push([i,dep]);
     }
+  }
+  const waitRows=[...pairs.values()].sort((a,b)=>b.items.length-a.items.length||a.from.localeCompare(b.from));
+  if(!waitRows.length){
+    box.append(el('p',list.length?'지금은 다른 사람의 이슈를 기다리는 이슈가 없어요. 모두 각자 진행할 수 있어요.':'이슈를 불러오면 누가 누구를 기다리는지 보여줘요.','wait-empty'));
+    if(selfWaits)box.append(el('p','자기 이슈끼리 순서가 있는 경우 '+selfWaits+'개는 「노선 자세히 보기」에서 볼 수 있어요.','wait-foot'));
+  }else{
+    // 다른 사람이 가장 많이 기다리는 사람
+    const blocked=new Map();
+    for(const r of waitRows){const set=blocked.get(r.to)||new Set();r.items.forEach(([,dep])=>set.add(dep.number));blocked.set(r.to,set)}
+    const top=[...blocked].sort((a,b)=>b[1].size-a[1].size).slice(0,3);
+    const sum=el('div',undefined,'wait-sum');sum.append(el('p','다른 사람이 끝나기를 기다리는 이슈가 많은 사람','wait-sum-title'));
+    const tl=el('div',undefined,'wait-top');
+    for(const [k,set] of top){const t=paint(el('button',undefined,'wait-pill'),k);t.type='button';t.append(badge(k,true),el('b',who(k)),el('span','이슈 '+set.size+'개'));t.onclick=()=>selectPerson(k);tl.append(t)}
+    sum.append(tl);box.append(sum);
+    const ul=el('ul',undefined,'wait-list');
+    for(const r of waitRows){
+      const li=paint(el('li',undefined,'wait-row'),r.to);
+      const a=el('button',undefined,'wait-who');a.type='button';a.append(badge(r.from),el('span',who(r.from)));a.onclick=()=>selectPerson(r.from);
+      const arrow=el('div',undefined,'wait-arrow');arrow.append(el('span',r.items.length+'개 기다려요','wait-count'));
+      const b=el('button',undefined,'wait-who to');b.type='button';b.append(badge(r.to),el('span',who(r.to)));b.onclick=()=>selectPerson(r.to);
+      const det=el('div',undefined,'wait-issues');
+      for(const [i,dep] of r.items){
+        const line=el('p',undefined,'wait-pair');
+        const x=el('button',code(i)+' '+bare(i),'wait-issue');x.type='button';x.title=i.title;x.onclick=()=>selectIssue(i.number);
+        const y=el('button',code(dep)+' '+bare(dep),'wait-issue');y.type='button';y.title=dep.title;y.onclick=()=>selectIssue(dep.number);
+        line.append(x,el('span','→','wait-mini'),y);det.append(line);
+      }
+      li.append(a,arrow,b,det);ul.append(li);
+    }
+    box.append(ul);
+    if(selfWaits)box.append(el('p','자기 이슈끼리 순서가 있는 경우 '+selfWaits+'개는 「노선 자세히 보기」에서 볼 수 있어요.','wait-foot'));
   }
 }
 function updateDeadline(){

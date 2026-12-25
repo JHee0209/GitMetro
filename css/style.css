@@ -172,16 +172,6 @@ button.stn:hover{transform:scale(1.25)}
 .after{border-top:1px solid #EEF0F2;padding-top:14px;margin-top:4px}
 .after p{margin-bottom:6px}
 
-/* 누가 누구를 기다리나 */
-.table-wrap{overflow-x:auto;padding:14px}
-table{border-spacing:4px;text-align:center}
-th{font-weight:600;font-size:13px;padding:4px 8px;white-space:nowrap}
-thead th .badge,tbody th .badge{margin:0 auto}
-tbody th{text-align:left}tbody th span{display:inline-flex;align-items:center;gap:8px}
-td{width:56px;height:44px;border-radius:6px;background:#F4F5F7;font-weight:600;color:#9AA1A9}
-td.waiting{background:color-mix(in srgb,var(--line) 22%,#fff);color:var(--ink);font-weight:800;box-shadow:inset 0 0 0 2px var(--line)}
-td.self{background:repeating-linear-gradient(45deg,#F4F5F7 0 6px,#ECEEF1 6px 12px)}
-.corner{font-size:12px;color:var(--muted);text-align:left}
 
 footer{padding:36px 0 48px;color:var(--muted);font-size:13.5px;max-width:90ch}
 footer code{background:#DFE3E7;border-radius:4px;padding:1px 6px;font-size:12.5px}
@@ -274,4 +264,35 @@ footer code{background:#DFE3E7;border-radius:4px;padding:1px 6px;font-size:12.5p
 @media(max-width:760px){
   .profile{max-width:180px}
   .auth-menu{left:0;right:auto;width:min(300px,calc(100vw - 32px))}
+}
+
+/* 누가 누구를 기다리나 */
+.waits{padding:18px 22px}
+.wait-empty{font-size:15px;padding:6px 0}
+.wait-foot{font-size:13px;color:var(--muted);margin-top:12px}
+.wait-sum{padding-bottom:14px;margin-bottom:6px;border-bottom:1px solid #EEF0F2}
+.wait-sum-title{font-size:13px;font-weight:700;color:var(--muted);margin-bottom:8px}
+.wait-top{display:flex;flex-wrap:wrap;gap:8px}
+.wait-pill{display:inline-flex;align-items:center;gap:7px;border:1.5px solid var(--line);background:color-mix(in srgb,var(--line) 8%,#fff);border-radius:999px;padding:3px 12px 3px 3px;font-size:14px}
+.wait-pill>span:last-child{color:var(--muted)}
+.wait-list{display:flex;flex-direction:column;max-width:880px}
+.wait-row{display:grid;grid-template-columns:minmax(0,max-content) minmax(110px,1fr) minmax(0,max-content);align-items:center;column-gap:14px;padding:14px 0}
+.wait-row+.wait-row{border-top:1px solid #EEF0F2}
+.wait-who{display:flex;align-items:center;gap:8px;border:0;background:none;padding:4px 6px;margin:-4px -6px;border-radius:8px;font-weight:700;min-width:0}
+.wait-who span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wait-who:hover{background:#F3F4F6}
+.wait-arrow{position:relative;height:6px;background:var(--line);border-radius:3px;margin-right:10px}
+.wait-arrow::after{content:"";position:absolute;right:-10px;top:50%;transform:translateY(-50%);border-left:12px solid var(--line);border-top:9px solid transparent;border-bottom:9px solid transparent}
+.wait-count{position:absolute;left:50%;bottom:9px;transform:translateX(-50%);white-space:nowrap;font-size:13px;font-weight:700;background:var(--surface);padding:0 6px;color:var(--ink)}
+.wait-issues{grid-column:1/-1;display:flex;flex-direction:column;gap:4px;margin-top:10px;padding-left:38px}
+.wait-pair{display:flex;align-items:center;flex-wrap:wrap;gap:6px;font-size:13.5px}
+.wait-issue{border:1px solid var(--rule);background:#fff;border-radius:6px;padding:2px 8px;font-size:13px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left}
+.wait-issue:hover{border-color:var(--ink)}
+.wait-mini{color:var(--muted);font-weight:700}
+@media(max-width:760px){
+  .waits{padding:16px 14px}
+  .wait-row{grid-template-columns:minmax(0,1fr) 56px minmax(0,1fr);column-gap:8px}
+  .wait-count{font-size:12px}
+  .wait-issues{padding-left:0}
+  .wait-issue{max-width:calc(100vw - 110px)}
 }

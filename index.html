@@ -67,7 +67,7 @@
   <section class="block"><h2>먼저 풀어야 할 이슈</h2><p class="desc">뒤에서 기다리는 이슈가 많은 순서예요. 누르면 아래 「이 이슈까지 가는 길」에서 순서를 보여줘요.</p><div class="panel ranks" id="ranks"></div></section>
   <section class="block" id="person"><h2>노선 자세히 보기</h2><p class="desc">담당자를 고르면 남은 이슈마다 어떤 선행 이슈가 들어오는지 선으로 이어서 보여줘요. 선행 카드를 누르면 그 이슈를 맡은 사람의 노선으로 갈아타요.</p><div class="tabs" id="tabs" role="group" aria-label="담당자 고르기"></div><div class="panel detail" id="detail"></div></section>
   <section class="block" id="chain"><h2>이 이슈까지 가는 길</h2><p class="desc">고른 이슈를 시작하기 전에 끝나야 하는 이슈를 순서대로 보여줘요.</p><div class="picker"><label for="pick">이슈 고르기</label><select id="pick"></select></div><div class="panel journey" id="chain-body"></div></section>
-  <section class="block"><h2>누가 누구를 기다리나</h2><p class="desc">왼쪽 사람이 위쪽 사람의 이슈를 직접 기다리고 있는 개수예요.</p><div class="panel table-wrap"><table aria-label="담당자 사이 대기 관계" id="waits"></table></div></section>
+  <section class="block"><h2>누가 누구를 기다리나</h2><p class="desc">화살표 왼쪽 사람이 오른쪽 사람의 이슈가 끝나기를 기다리고 있어요. 오른쪽 사람이 그 이슈를 끝내야 왼쪽 사람이 시작할 수 있어요. 아래 이슈를 누르면 「이 이슈까지 가는 길」에서 자세히 보여줘요.</p><div class="panel waits" id="waits"></div></section>
   <footer><button type="button" class="guide-link" data-guide style="margin:0 0 8px;color:var(--ink);font-weight:700">이슈 만드는 법과 AI 프롬프트 보기</button>이슈 본문에 <code>### 선행</code> 제목을 달고 그 아래에 <code>- #12</code>처럼 적거나, <code>Depends on #12</code>, <code>Blocked by #12</code>, <code>선행: #12</code>처럼 적으면 선행 관계로 읽어요. 이슈 번호가 들어간 브랜치가 있거나, <code>Closes #12</code>가 적힌 PR이 열려 있거나, <code>in progress</code> 라벨이 있으면 진행 중으로 봐요.</footer>
 </main>
 </div>
