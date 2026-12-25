@@ -19,7 +19,7 @@ function loginHref(){return '/api/auth/login?return='+encodeURIComponent('/'+loc
 function loginLink(text,cls){const a=el('a',undefined,cls||'btn gh-login');a.href=loginHref();a.append(svgIcon(GH_MARK,'gh-mark'),el('span',text||'GitHub로 로그인'));return a}
 
 // 로그인 기능이 있는 서버(Vercel)인지, 로그인했는지 확인한다.
-// 이 기능이 없는 곳(Netlify 등)에서는 한 번 확인한 뒤 하루 동안 다시 묻지 않는다.
+// 이 기능이 없는 곳(정적 파일만 올린 곳)에서는 한 번 확인한 뒤 하루 동안 다시 묻지 않는다.
 async function initAuth(force){
   auth={available:false,loggedIn:false,login:'',avatar:'',expired:false};
   // 예시 페이지만 따로 올린 곳(포트폴리오 등)에서는 로그인 서버가 없으니 묻지 않는다

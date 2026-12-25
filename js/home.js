@@ -11,7 +11,7 @@ function renderHome(){
   const logged=authMode()==='oauth'&&auth.loggedIn;
   $('setup-form').hidden=logged;$('ticket').hidden=!logged;
   $('or-wrap').hidden=logged||!auth.available;
-  // 로그인을 쓸 수 있는 곳(Vercel)에서는 GitHub 로그인 하나만 보여 준다. 로그인이 없는 곳(Netlify 등)은 주소 입력을 그대로 둔다.
+  // 로그인을 쓸 수 있는 곳(Vercel)에서는 GitHub 로그인 하나만 보여 준다. 로그인이 없는 곳(정적 파일만 올린 곳)은 주소 입력을 그대로 둔다.
   const loginOnly=!logged&&auth.available;
   $('setup-form').classList.toggle('login-only',loginOnly);
   $('gh-login').href=loginHref();

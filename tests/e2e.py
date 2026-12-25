@@ -1,5 +1,5 @@
 # 브라우저 테스트 (Playwright, Chromium). 실행: python3 tests/e2e.py
-# 3100: 로그인 켜진 Vercel 흉내 / 3101: 환경변수 없는 Vercel 흉내 / 3102: Netlify처럼 정적 파일만
+# 3100: 로그인 켜진 Vercel 흉내 / 3101: 환경변수 없는 Vercel 흉내 / 3102: 정적 파일만 (로그인 서버 없음)
 import json, os, re, subprocess, sys, time, urllib.request
 from urllib.parse import urlparse, parse_qs
 from playwright.sync_api import sync_playwright
@@ -89,18 +89,18 @@ try:
     check('CSP 적용 상태에서 화면 · 로그인 버튼 정상, CSP 위반 없음', not csp and pg.locator('.line-row').count() >= 2, csp[:2])
     ctx.close()
 
-    # ===== Netlify처럼: /api가 없다 =====
+    # ===== 정적 파일만: /api가 없다 =====
     ctx = setup_ctx(br); pg = watch(ctx.new_page())
     pg.goto(STATIC + '/?repo=t/r&due=2026-12-31'); loaded(pg)
     me_calls = [u for u in pg._reqs if '/api/auth/me' in u]
-    check('Netlify: 로그인 서버 확인은 한 번만 시도', len(me_calls) == 1, me_calls)
-    check('Netlify: 로그인 버튼 없음', pg.locator('.gh-login').count() == 0)
-    check('Netlify: 노선도 정상', pg.locator('.line-row').count() >= 2 and '이슈 6개' in pg.text_content('#status'), pg.text_content('#status'))
-    check('Netlify: 조회 한도 표시(응답 헤더 값)', re.search(r'남은 GitHub 조회\s*\d+ / 60회', pg.inner_text('#rate')) and '초기화 예정' in pg.inner_text('#rate'), pg.inner_text('#rate'))
-    check('Netlify: 같은 네트워크 안내 + 개인 토큰 안내', '같은 네트워크' in pg.inner_text('#rate') and '개인 토큰' in pg.inner_text('#rate'))
+    check('정적 호스팅: 로그인 서버 확인은 한 번만 시도', len(me_calls) == 1, me_calls)
+    check('정적 호스팅: 로그인 버튼 없음', pg.locator('.gh-login').count() == 0)
+    check('정적 호스팅: 노선도 정상', pg.locator('.line-row').count() >= 2 and '이슈 6개' in pg.text_content('#status'), pg.text_content('#status'))
+    check('정적 호스팅: 조회 한도 표시(응답 헤더 값)', re.search(r'남은 GitHub 조회\s*\d+ / 60회', pg.inner_text('#rate')) and '초기화 예정' in pg.inner_text('#rate'), pg.inner_text('#rate'))
+    check('정적 호스팅: 같은 네트워크 안내 + 개인 토큰 안내', '같은 네트워크' in pg.inner_text('#rate') and '개인 토큰' in pg.inner_text('#rate'))
     pg._reqs.clear(); pg.reload(); loaded(pg)
-    check('Netlify: 새로고침 뒤 /api 요청 반복 없음', not [u for u in pg._reqs if '/api/' in u], [u for u in pg._reqs if '/api/' in u])
-    check('Netlify: 404 외 오류 없음', all('404' in e for e in pg._errs), pg._errs)
+    check('정적 호스팅: 새로고침 뒤 /api 요청 반복 없음', not [u for u in pg._reqs if '/api/' in u], [u for u in pg._reqs if '/api/' in u])
+    check('정적 호스팅: 404 외 오류 없음', all('404' in e for e in pg._errs), pg._errs)
     ctx.close()
 
     # ===== 환경변수 없는 Vercel =====
@@ -250,7 +250,7 @@ try:
     check('말풍선은 짧게 (4줄 이하)', ex.locator('#tip > *').count() <= 5, ex.inner_text('#tip'))
     ex.close()
     pg.goto(STATIC + '/'); pg.wait_for_selector('#setup:not([hidden])')
-    check('로그인이 없는 곳(Netlify)에서는 주소 입력 · 개인 토큰 그대로', pg.locator('#repo-input').is_visible() and pg.locator('#token-box').is_visible() and pg.get_attribute('#repo-input', 'placeholder').startswith('GitHub 저장소 주소를 넣어'))
+    check('로그인이 없는 곳(정적 호스팅)에서는 주소 입력 · 개인 토큰 그대로', pg.locator('#repo-input').is_visible() and pg.locator('#token-box').is_visible() and pg.get_attribute('#repo-input', 'placeholder').startswith('GitHub 저장소 주소를 넣어'))
     pg.fill('#repo-input', 't/secret'); pg.click('#token-box summary'); pg.fill('#token-input', 'pat-ok'); pg.click('#setup-form .go-btn'); loaded(pg)
     check('개인 토큰: 비공개 저장소 조회', '이슈 1개' in pg.text_content('#status') and all(x['auth'] == 'Bearer pat-ok' for x in direct['log'][-2:]), pg.text_content('#status'))
     check('개인 토큰: 인증 방식 표시', '개인 토큰' in pg.inner_text('#auth-slot'))
