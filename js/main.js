@@ -89,7 +89,7 @@ function saveDue(){if(!repo||repo==='example/gitmetro')return;if(due)store.set(D
   const cached=readCache();
   if(cached){
     list=assemble(cached.pages,cached.branches||[]);last=cached.last||'';capped=!!cached.capped;render();
-    setStatus(last+'에 불러온 내용이에요. 최신으로 보려면 「업데이트」를 눌러 주세요.');
+    setStatus(last+'에 불러온 내용이에요.');
     if(!(Date.now()-cached.at<30*60000))refresh();
   }else{render();refresh()}
 })();
