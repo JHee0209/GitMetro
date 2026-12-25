@@ -258,10 +258,11 @@ function renderPerson(focus){
     const p=ph.get(i.number),row=el('div',undefined,'xrow');row.dataset.n=i.number;
     const feeds=el('div',undefined,'feeds');
     const ds=[...deps(i)].sort((a,b)=>completed(m.get(a))-completed(m.get(b))||a-b);
-    // 같은 노선에 이미 역으로 있는 내 이슈는 선행 카드로 또 그리지 않는다
-    const own=ds.filter(n=>inLine.has(n)),outer=ds.filter(n=>!inLine.has(n));
+    // 선행이 같은 노선의 바로 위 역이면 노선이 그대로 이어지니 카드로 또 그리지 않는다.
+    // 사이에 다른 역이 끼어 있으면 그 역까지 끝내야 하는 것처럼 보이지 않게 카드로 보여 준다.
+    const prevN=rows[rows.indexOf(i)-1]?.number,own=ds.filter(n=>n===prevN),outer=ds.filter(n=>n!==prevN);
     if(!ds.length)feeds.append(el('span','선행 이슈 없음','nofeed'));
-    else if(!outer.length)feeds.append(el('span','같은 노선의 '+own.map(n=>'#'+n).join(', ')+' 다음','nofeed'));
+    else if(!outer.length)feeds.append(el('span','바로 위 '+own.map(n=>'#'+n).join(', ')+' 다음','nofeed'));
     for(const n of outer)feeds.append(feedCard(n,m));
     const hub=el('div',undefined,'hub');hub.append(station(i,person,p));
     const dest=el('div',undefined,'dest'),card=el('div',undefined,'dcard');
