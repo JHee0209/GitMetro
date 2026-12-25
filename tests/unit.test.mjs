@@ -91,3 +91,21 @@ test('요청 주소: Vercel이 넘겨주는 Host 헤더 기준 · APP_BASE_URL�
   assert.equal(authActiveFor(req('https://gitmetro-git-feature-zoohi.vercel.app/api/auth/me', { host: 'gitmetro-git-feature-zoohi.vercel.app' }), cfg), false);
   assert.equal(authActiveFor(req('https://gitmetro.vercel.app/'), { ...cfg, enabled: false }), false);
 });
+
+test('도메인 변경: APP_BASE_URL만 바꾸면 콜백 주소 · 로그인 허용 주소가 함께 바뀐다', async () => {
+  const { getConfig, authActiveFor } = await import('../server/config.js');
+  const keep = { ...process.env };
+  try {
+    Object.assign(process.env, { GITHUB_CLIENT_ID: 'id', GITHUB_CLIENT_SECRET: 'secret', SESSION_SECRET: 'x'.repeat(32), APP_BASE_URL: 'https://issuro.vercel.app/' });
+    const cfg = getConfig();
+    assert.equal(cfg.enabled, true);
+    assert.equal(cfg.callbackUrl, 'https://issuro.vercel.app/api/auth/callback');
+    assert.equal(cfg.secure, true);
+    const req = (host) => new Request('https://' + host + '/api/auth/me', { headers: { host } });
+    assert.equal(authActiveFor(req('issuro.vercel.app'), cfg), true);
+    assert.equal(authActiveFor(req('gitmetro.vercel.app'), cfg), false, '예전 주소에서는 콜백이 맞지 않으니 로그인을 끈다');
+  } finally {
+    for (const k of Object.keys(process.env)) if (!(k in keep)) delete process.env[k];
+    Object.assign(process.env, keep);
+  }
+});

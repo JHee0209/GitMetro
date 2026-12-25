@@ -1,4 +1,4 @@
-/* GitMetro 디자인 토큰 */
+/* IssuRO 디자인 토큰 */
 :root{
   --bg:#F8F7FF;--surface:#fff;--ink:#11111B;--muted:#626275;--rule:#E2DDF8;--edge:#E6E1F8;--soft:#F0EDFB;
   --primary:#5035F5;--primary-hover:#4024DB;--primary-light:#EEE9FF;--grid:#DCD4FF;
@@ -697,7 +697,7 @@ footer code{background:#ECE8FB;border-radius:4px;padding:1px 6px;font-size:12.5p
 .h-map{flex:1 1 0;min-height:110px;margin-top:clamp(8px,1.6vh,20px)}
 .map-svg{position:absolute;inset:0;width:100%;height:100%;aspect-ratio:auto}
 .h-foot{padding:clamp(6px,1.2vh,14px) 20px clamp(10px,1.8vh,22px)}
-/* 승차권의 GitMetro 로고 */
+/* 승차권의 IssuRO 로고 */
 .t-gm{display:grid;place-items:center;border-radius:50%;background:#fff}
 /* 저장소 가져올 곳: 내 저장소 / 조직 저장소 */
 .dd-src{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:#F3F0FD;border-radius:10px;padding:4px;margin-bottom:8px}
@@ -910,3 +910,9 @@ ol.brief-list li,.brief-list li.go{cursor:pointer}.brief-list li.go:hover span{c
   .xrow .feeds{transform:translateY(-26px)}
   .xrow .feeds:has(.nofeed:only-child){transform:none}
 }
+
+/* IssuRO 브랜드 이름: Issu는 기존 글자색, RO는 브랜드 보라 (승차권 위에서는 흰색 + 민트) */
+.brand-name{white-space:nowrap}
+.brand-accent{color:#5835ED}
+.t-brand .brand-name{color:#FFFFFF}
+.t-brand .brand-accent{color:#9DFFDE}

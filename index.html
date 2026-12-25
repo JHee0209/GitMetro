@@ -1,5 +1,13 @@
 <!doctype html>
-<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>GitMetro</title>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>IssuRO — GitHub 이슈 노선도</title>
+<meta name="description" content="GitHub 이슈를 지하철 노선도처럼 시각화하여 담당자별 진행 상황과 선행 이슈, 프로젝트의 병목 지점을 한눈에 확인할 수 있는 서비스입니다.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="IssuRO">
+<meta property="og:title" content="IssuRO — GitHub 이슈 노선도">
+<meta property="og:description" content="GitHub 이슈를 지하철 노선도처럼 시각화하여 담당자별 진행 상황과 선행 이슈, 프로젝트의 병목 지점을 한눈에 확인할 수 있는 서비스입니다.">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="IssuRO — GitHub 이슈 노선도">
+<meta name="twitter:description" content="GitHub 이슈를 지하철 노선도처럼 시각화하여 담당자별 진행 상황과 선행 이슈, 프로젝트의 병목 지점을 한눈에 확인할 수 있는 서비스입니다.">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="stylesheet" href="css/style.css">
 <script defer src="js/common.js"></script>
@@ -14,7 +22,7 @@
 
 <div id="setup" hidden>
 <div class="home">
-  <header class="h-top"><a class="h-logo" href="/" aria-label="GitMetro 홈"><svg viewBox="0 0 26 26" aria-hidden="true"><path d="M2 8h9l4 5h9" stroke="#0052A4" stroke-width="3.5" fill="none" stroke-linecap="round"/><path d="M2 18h9l4-5" stroke="#00A84D" stroke-width="3.5" fill="none" stroke-linecap="round"/><circle cx="14" cy="13" r="4.5" fill="#fff" stroke="#17202B" stroke-width="3"/></svg><span>GitMetro</span></a>
+  <header class="h-top"><a class="h-logo" href="/" aria-label="IssuRO 홈"><svg viewBox="0 0 26 26" aria-hidden="true"><path d="M2 8h9l4 5h9" stroke="#0052A4" stroke-width="3.5" fill="none" stroke-linecap="round"/><path d="M2 18h9l4-5" stroke="#00A84D" stroke-width="3.5" fill="none" stroke-linecap="round"/><circle cx="14" cy="13" r="4.5" fill="#fff" stroke="#17202B" stroke-width="3"/></svg><span class="brand-name">Issu<span class="brand-accent">RO</span></span></a>
     <nav class="h-nav"><button type="button" class="h-link" data-guide>이슈 만드는 법</button></nav>
   </header>
 
@@ -28,17 +36,17 @@
         <div class="row1"><label class="field"><svg class="ico ico-link" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" transform="rotate(-45 12 12)"><path d="M10.2 8.2H5.6a3.8 3.8 0 0 0 0 7.6h4.6M13.8 8.2h4.6a3.8 3.8 0 0 1 0 7.6h-4.6M8.6 12h6.8"/></g></svg><span class="sr">GitHub 저장소</span><input type="text" id="repo-input" placeholder="GitHub 저장소 주소를 넣어 주세요 (예: owner/repo)" autocomplete="off" spellcheck="false" required></label><button class="go-btn" type="submit"><span class="go-text">노선도 보기</span><span class="go-arrow" aria-hidden="true">→</span></button></div>
         <p id="setup-error" class="form-error" role="alert"></p>
         <div class="or-wrap lo" id="or-wrap" hidden><div class="pass lo-pass"><div class="t-stub" aria-hidden="true">
-          <div class="t-brand"><span class="t-gm"><svg viewBox="0 0 26 26" aria-hidden="true"><path d="M2 8h9l4 5h9" stroke="#0052A4" stroke-width="3.5" fill="none" stroke-linecap="round"/><path d="M2 18h9l4-5" stroke="#00A84D" stroke-width="3.5" fill="none" stroke-linecap="round"/><circle cx="14" cy="13" r="4.5" fill="#fff" stroke="#17202B" stroke-width="3"/></svg></span>GitMetro</div>
+          <div class="t-brand"><span class="t-gm"><svg viewBox="0 0 26 26" aria-hidden="true"><path d="M2 8h9l4 5h9" stroke="#0052A4" stroke-width="3.5" fill="none" stroke-linecap="round"/><path d="M2 18h9l4-5" stroke="#00A84D" stroke-width="3.5" fill="none" stroke-linecap="round"/><circle cx="14" cy="13" r="4.5" fill="#fff" stroke="#17202B" stroke-width="3"/></svg></span><span class="brand-name">Issu<span class="brand-accent">RO</span></span></div>
           <svg class="t-train" viewBox="0 0 64 64"><rect x="12" y="6" width="40" height="40" rx="10" fill="none" stroke="#fff" stroke-width="5"/><path d="M14 26h36" stroke="#fff" stroke-width="5"/><rect x="18" y="12" width="28" height="10" rx="3" fill="#fff" opacity=".25"/><circle cx="22" cy="35" r="3.6" fill="#fff"/><circle cx="42" cy="35" r="3.6" fill="#fff"/><path d="M20 48l-6 9M44 48l6 9M17 55h30" stroke="#fff" stroke-width="5" stroke-linecap="round"/></svg>
           <div class="t-barcode"></div>
         </div>
-        <div class="t-perf" aria-hidden="true"></div><div class="t-main"><div class="lo-head"><span class="lo-av" aria-hidden="true"><svg class="lo-av-ico" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg></span><div class="lo-txt"><b>GitMetro 승차권</b><small>GitHub 계정으로 바로 발급돼요</small></div></div><a class="gh-out lo-btn" id="gh-login" href="/api/auth/login"><svg class="gh-ico" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg><span class="on-web">GitHub로 로그인하고 내 저장소 선택</span><span class="on-mob">GitHub로 로그인</span></a><ol class="lo-route" aria-label="시작하는 순서"><li class="on"><i></i>로그인</li><li><i></i>저장소 고르기</li><li><i></i>노선도 보기</li></ol></div></div></div>
+        <div class="t-perf" aria-hidden="true"></div><div class="t-main"><div class="lo-head"><span class="lo-av" aria-hidden="true"><svg class="lo-av-ico" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg></span><div class="lo-txt"><b><span class="brand-name">Issu<span class="brand-accent">RO</span></span> 승차권</b><small>GitHub 계정으로 바로 발급돼요</small></div></div><a class="gh-out lo-btn" id="gh-login" href="/api/auth/login"><svg class="gh-ico" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg><span class="on-web">GitHub로 로그인하고 내 저장소 선택</span><span class="on-mob">GitHub로 로그인</span></a><ol class="lo-route" aria-label="시작하는 순서"><li class="on"><i></i>로그인</li><li><i></i>저장소 고르기</li><li><i></i>노선도 보기</li></ol></div></div></div>
       </form>
 
       <!-- 로그인: 개인 승차권 -->
       <form id="ticket" class="pass" novalidate hidden>
         <div class="t-stub" aria-hidden="true">
-          <div class="t-brand"><span class="t-gm"><svg viewBox="0 0 26 26" aria-hidden="true"><path d="M2 8h9l4 5h9" stroke="#0052A4" stroke-width="3.5" fill="none" stroke-linecap="round"/><path d="M2 18h9l4-5" stroke="#00A84D" stroke-width="3.5" fill="none" stroke-linecap="round"/><circle cx="14" cy="13" r="4.5" fill="#fff" stroke="#17202B" stroke-width="3"/></svg></span>GitMetro</div>
+          <div class="t-brand"><span class="t-gm"><svg viewBox="0 0 26 26" aria-hidden="true"><path d="M2 8h9l4 5h9" stroke="#0052A4" stroke-width="3.5" fill="none" stroke-linecap="round"/><path d="M2 18h9l4-5" stroke="#00A84D" stroke-width="3.5" fill="none" stroke-linecap="round"/><circle cx="14" cy="13" r="4.5" fill="#fff" stroke="#17202B" stroke-width="3"/></svg></span><span class="brand-name">Issu<span class="brand-accent">RO</span></span></div>
           <svg class="t-train" viewBox="0 0 64 64"><rect x="12" y="6" width="40" height="40" rx="10" fill="none" stroke="#fff" stroke-width="5"/><path d="M14 26h36" stroke="#fff" stroke-width="5"/><rect x="18" y="12" width="28" height="10" rx="3" fill="#fff" opacity=".25"/><circle cx="22" cy="35" r="3.6" fill="#fff"/><circle cx="42" cy="35" r="3.6" fill="#fff"/><path d="M20 48l-6 9M44 48l6 9M17 55h30" stroke="#fff" stroke-width="5" stroke-linecap="round"/></svg>
           <div class="t-barcode"></div>
         </div>
@@ -74,7 +82,7 @@
     </div>
   </main>
 
-  <section class="h-map" id="hmap" aria-label="GitMetro 노선도 예시 그림">
+  <section class="h-map" id="hmap" aria-label="IssuRO 노선도 예시 그림">
     <svg class="map-svg" id="map-svg" viewBox="0 0 1585 400" preserveAspectRatio="xMidYMid meet" role="img" aria-label="세 노선이 한 이슈에서 만나는 예시 노선도">
       <defs><linearGradient id="mc" gradientUnits="userSpaceOnUse" x1="880" y1="0" x2="950" y2="0"><stop offset="0" stop-color="#50D68A"/><stop offset="1" stop-color="#FF7A83"/></linearGradient></defs>
       <g class="lines">
@@ -95,7 +103,7 @@
 
 <div id="dash" hidden>
 <header class="bar"><div class="wrap">
-  <a class="brand" href="/" id="brand"><svg viewBox="0 0 26 26" aria-hidden="true"><path d="M2 8h9l4 5h9" stroke="#0052A4" stroke-width="3.5" fill="none" stroke-linecap="round"/><path d="M2 18h9l4-5" stroke="#00A84D" stroke-width="3.5" fill="none" stroke-linecap="round"/><circle cx="14" cy="13" r="4.5" fill="#fff" stroke="#17202B" stroke-width="3"/></svg>GitMetro</a>
+  <a class="brand" href="/" id="brand"><svg viewBox="0 0 26 26" aria-hidden="true"><path d="M2 8h9l4 5h9" stroke="#0052A4" stroke-width="3.5" fill="none" stroke-linecap="round"/><path d="M2 18h9l4-5" stroke="#00A84D" stroke-width="3.5" fill="none" stroke-linecap="round"/><circle cx="14" cy="13" r="4.5" fill="#fff" stroke="#17202B" stroke-width="3"/></svg><span class="brand-name">Issu<span class="brand-accent">RO</span></span></a>
   <div class="actions"><button class="h-link" type="button" data-guide>이슈 만드는 법</button><span class="h-sep" aria-hidden="true"></span><button class="h-link" id="share" type="button"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="share-t">링크 복사</span></button><span class="h-sep" aria-hidden="true"></span><span class="auth-slot" id="auth-slot"></span></div>
 </div></header>
 <main class="wrap">
@@ -132,11 +140,11 @@
     <li>Claude, Codex 같은 AI와 기획을 확정해요.</li>
     <li>그 대화에 아래 프롬프트를 붙여 넣어요. AI가 저장소와 모르는 것을 물어보면 답해 주세요.</li>
     <li>AI가 보여주는 이슈 목록을 확인하고 좋다고 하면, AI가 순서대로 이슈를 만들고 실제 번호를 선행에 채워요.</li>
-    <li>이슈가 다 만들어지면 GitMetro에서 그 저장소를 불러와요.</li>
+    <li>이슈가 다 만들어지면 IssuRO에서 그 저장소를 불러와요.</li>
   </ol>
   <p class="hint">GitHub에 접근할 수 없는 AI는 이슈 제목과 본문만 써 줘요. 그때는 순서대로 직접 만들고 순번을 실제 번호로 바꾸면 돼요.</p>
   <div class="snippet"><pre id="tpl-prompt">지금까지 이야기해서 확정한 기획을 바탕으로 GitHub 이슈를 만들어 줘. 아래는 이슈를 만들 때 지킬 지침이야.
-이 이슈들은 'GitMetro'라는 이슈 노선도 도구로 관리할 거야. GitMetro는 이슈의 담당자와 본문의 "## 선행" 목록을 읽어서 누가 무엇을 기다리는지 보여줘. 그래서 아래 지침을 꼭 지켜 줘.
+이 이슈들은 'IssuRO'(이슈로)라는 이슈 노선도 도구로 관리할 거야. IssuRO는 이슈의 담당자와 본문의 "## 선행" 목록을 읽어서 누가 무엇을 기다리는지 보여줘. 그래서 아래 지침을 꼭 지켜 줘.
 
 [먼저 확인할 것]
 - 저장소: 이 대화에서 어느 GitHub 저장소에 만들지 확인해. 알 수 없으면 나한테 물어봐.

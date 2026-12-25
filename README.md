@@ -1,6 +1,8 @@
-# GitMetro (이슈 노선도)
+# IssuRO (이슈로)
 
-**사이트:** https://gitmetro.vercel.app (GitHub 로그인 지원)
+GitHub 이슈를 지하철 노선도처럼 보여 주는 서비스예요. 이름은 Issue + Route + 路(길 로)에서 왔어요. (예전 이름: GitMetro)
+
+**사이트:** https://gitmetro.vercel.app (GitHub 로그인 지원 · 새 주소로 옮기면 이 줄을 바꿔 주세요)
 
 **예시:** [alley-crm 이슈 노선도 보기](https://gitmetro.vercel.app/?repo=Leave-421/alley-crm)
 
@@ -112,7 +114,7 @@ GitHub 로그인은 저장소 권한을 요청하지 않아서(`read:org`만 요
 3. Repository permissions에서 모두 **Read-only**로: **Issues**(필수), **Contents**(이슈 번호가 들어간 브랜치로 진행 중 판단), **Pull requests**(PR의 `Closes #12`로 진행 중 판단). Metadata: Read-only는 자동으로 켜져요. 쓰기 권한은 하나도 필요 없어요.
 4. 만든 토큰(`github_pat_…`)을 첫 화면의 「비공개 저장소는 개인 토큰으로 열기」에 넣고 저장소 주소와 함께 열기
 
-토큰은 이 브라우저에만 보관하고(「기억하기」를 안 고르면 탭을 닫을 때 지워짐) `api.github.com`에만 보내요. GitMetro 서버로는 보내지 않아요. 조직 저장소는 조직이 fine-grained 토큰을 허용해야 해요.
+토큰은 이 브라우저에만 보관하고(「기억하기」를 안 고르면 탭을 닫을 때 지워짐) `api.github.com`에만 보내요. IssuRO 서버로는 보내지 않아요. 조직 저장소는 조직이 fine-grained 토큰을 허용해야 해요.
 
 GitHub 로그인과 개인 토큰이 둘 다 있으면 마지막으로 고른 쪽을 써요. 지금 쓰는 방식은 상단(프로필 또는 「개인 토큰」)에 표시돼요. GitHub에서 로그아웃해도 저장된 개인 토큰을 저절로 쓰지 않고, 「저장된 개인 토큰 쓰기」를 눌러야 써요.
 
@@ -191,9 +193,9 @@ $b = New-Object byte[] 32; [Security.Cryptography.RandomNumberGenerator]::Create
 
 1. https://github.com/settings/developers → **OAuth Apps** → **New OAuth App**
 2. 입력값
-   - **Application name:** GitMetro (원하는 이름)
-   - **Homepage URL:** 서비스 주소 (예: `https://gitmetro.vercel.app`)
-   - **Authorization callback URL:** 서비스 주소 + `/api/auth/callback` (예: `https://gitmetro.vercel.app/api/auth/callback`)
+   - **Application name:** IssuRO (원하는 이름)
+   - **Homepage URL:** 서비스 주소 (예: `https://<프로젝트 이름>.vercel.app`)
+   - **Authorization callback URL:** 서비스 주소 + `/api/auth/callback` (예: `https://<프로젝트 이름>.vercel.app/api/auth/callback`)
    - **Enable Device Flow:** 끔
 3. 만든 뒤 화면의 **Client ID**를 복사해요.
 4. **Generate a new client secret**을 눌러 Client Secret을 만들고 바로 복사해요. 이 값은 한 번만 보여요.
@@ -205,7 +207,7 @@ OAuth App에는 권한(scope)을 설정하는 곳이 없어요. 이 앱은 로�
 
 1. https://vercel.com/new → **Import Git Repository**에서 이 저장소를 골라요. 기존 프로젝트가 아니라 **새 프로젝트**로 만들어요.
 2. 설정
-   - **Project Name:** 원하는 이름 (예: `gitmetro`)
+   - **Project Name:** 원하는 이름 (예: `issuro`)
    - **Framework Preset:** Other
    - **Root Directory:** `./`
    - **Build Command:** Override를 켜고 비워 두기
@@ -217,6 +219,26 @@ OAuth App에는 권한(scope)을 설정하는 곳이 없어요. 이 앱은 로�
 배포 뒤 `https://<운영 주소>/api/auth/me`를 열면 설정 상태를 확인할 수 있어요. `{"enabled":true,...}`면 로그인이 켜진 거고, `{"enabled":false,"setup":"incomplete"}`면 환경변수 중 빠지거나 잘못된 값이 있다는 뜻이에요(`SESSION_SECRET`은 32자 이상, `APP_BASE_URL`은 끝에 경로 없이 `https://…`). 어떤 변수가 문제인지는 Vercel의 Runtime Logs에 변수 이름만 남겨요.
 
 로그인은 `APP_BASE_URL`과 같은 주소에서만 켜져요. Vercel 미리보기 주소(Preview)에서는 callback 주소가 맞지 않아 로그인이 꺼지고, 로그인 없는 기능만 동작해요.
+
+## 서비스 주소 바꾸기
+
+코드에는 운영 주소가 들어 있지 않아요. 로그인 콜백 주소와 로그인을 켤 주소는 모두 `APP_BASE_URL` 하나에서 정해져요.
+
+1. Vercel 프로젝트 → Settings → Domains에서 새 주소를 추가해요.
+2. Vercel 환경변수 `APP_BASE_URL`을 새 주소로 바꿔요 (끝에 `/` 없이, 예: `https://<새 주소>`). 변수 이름은 그대로예요.
+3. GitHub OAuth App의 **Homepage URL**과 **Authorization callback URL**을 새 주소 기준으로 바꿔요. 콜백 경로는 그대로 `/api/auth/callback`이에요.
+4. 다시 배포(Redeploy)해요.
+
+- 로그인은 `APP_BASE_URL`과 같은 주소에서만 켜져요. 예전 주소로 들어오면 로그인 없이 공개 저장소만 볼 수 있어서, Vercel에서 예전 주소를 새 주소로 넘기는(Redirect) 설정을 해 두면 좋아요.
+- 로그인 쿠키와 브라우저 저장값(최근 저장소, 마감일 등)은 주소마다 따로라서, 새 주소에서는 한 번 다시 로그인해야 하고 저장값은 비어 있어요.
+
+## 예시 노선도 페이지 만들기
+
+```bash
+node tools/build-example.mjs [출력 경로] --home=https://<서비스 주소>/
+```
+
+예시 데이터로 그린 노선도를 HTML 파일 하나로 만들어요 (GitHub 조회 · 로그인 서버 없음). 로고와 「내 저장소로 보기」는 `--home`(없으면 환경변수 `APP_BASE_URL`) 주소로 이동해요. 기본 출력 위치는 `dist/issuro-example.html`이고, `dist/`는 git에서 빠져 있어요.
 
 ## Netlify와 함께 운영할 때
 

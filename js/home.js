@@ -373,7 +373,7 @@ function exampleData(){
 function showExample(){
   repo='example/gitmetro';
   $('setup').hidden=true;$('dash').hidden=false;$('dash').classList.add('is-example');
-  document.title='예시 노선도 | GitMetro';$('title').textContent='예시 노선도';
+  document.title='예시 노선도 | IssuRO';$('title').textContent='예시 노선도';
   const a=$('repo-link');a.removeAttribute('href');a.textContent='예시 노선도 · 실제 저장소가 아니에요';
   for(const id of ['refresh','share'])$(id).hidden=true;
   $('change').textContent='내 저장소로 보기';$('change').onclick=()=>{location.href=window.GITMETRO_HOME||'/'};
