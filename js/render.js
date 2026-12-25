@@ -259,14 +259,6 @@ function renderPerson(focus){
     card.append(top,el('div',bare(i),'nm'));
     const loop=(cycleOf.get(i.number)||[]).filter(n=>n!==i.number);
     const pend=ds.filter(n=>!completed(m.get(n))),ul=opensAfter(i.number,next,m).filter(d=>!loop.includes(d.number));
-    const why=el('p',undefined,'why');
-    if(p==='work')why.append('진행 중으로 본 이유: ',el('b',workWhy(i)),'. ');
-    if(!ds.length)why.append(p==='work'?'적힌 선행 이슈는 없어요.':'적힌 선행 이슈가 없어서 바로 시작할 수 있어요.');
-    else if(!pend.length)why.append(p==='work'?'선행 '+ds.length+'개는 모두 끝났어요.':'선행 '+ds.length+'개가 모두 끝나서 바로 시작할 수 있어요.');
-    else if(p==='mock')why.append(el('b','선행 '+pend.length+'개'),'가 안 끝났지만 계약이 있어 목으로 먼저 시작할 수 있어요.');
-    else why.append(el('b','선행 '+ds.length+'개'),' 중 '+pend.length+'개가 아직 안 끝났어요.');
-    if(!ul.length&&reach(i.number)&&!loop.length)why.append(' 끝내면 ',el('b',reach(i.number)+'개'),' 이슈의 남은 선행이 줄어요.');
-    card.append(why);
     if(pend.length){const w=el('div',undefined,'rel wait');w.append(el('span','먼저 끝나야 하는 이슈','rl'));for(const n of pend)w.append(m.get(n)?jump(m.get(n)):missChip(n));card.append(w)}
     if(ul.length){const w=el('div',undefined,'rel open');w.append(el('span','이 이슈가 끝나면 시작할 수 있는 이슈','rl'));for(const d of ul)w.append(jump(d));card.append(w)}
     if(loop.length){const w=el('p',undefined,'loop-warn');w.append(el('b','서로 기다리고 있어요. '),code(i)+'와(과) '+loop.map(n=>'#'+n).join(', ')+'이(가) 서로를 선행으로 적어서 둘 다 시작할 수 없어요. 「이슈 정리 자세히」에서 한쪽의 선행을 지워 주세요.');card.append(w)}
