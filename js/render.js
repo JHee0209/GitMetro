@@ -370,6 +370,8 @@ function render(){
 
   // 범례 겸 집계: 네 가지 상태만. '목으로 시작 가능'은 바로 시작에, '선행 확인 필요'는 기다리는 중에 함께 센다 (말풍선에는 원래 상태를 보여 줌)
   const legend=$('legend');legend.replaceChildren();
+  // 숫자는 팀 전체 합계라는 걸 앞에 밝힌다 (담당자별 숫자가 아님)
+  {const t=el('li',undefined,'lg-all');t.append(el('span','전체'));t.title='팀 전체 이슈 기준 숫자예요';legend.append(t)}
   for(const [s,n,tipText] of [['done',doneAll,'이슈가 닫혔어요'],['work',count(open,'work'),'브랜치 · 열린 PR · 진행 중 라벨이 있어요'],['ready',count(open,'ready')+count(open,'mock'),'선행 이슈가 없거나 모두 끝났어요'+(count(open,'mock')?' (목으로 먼저 시작할 수 있는 이슈 포함)':'')],['blocked',count(open,'blocked')+count(open,'unknown'),'끝나지 않은 선행 이슈가 있어요'+(count(open,'unknown')?' (선행 번호를 확인해야 하는 이슈 포함)':'')]]){
     const li=el('li');li.title=tipText;li.append(legendIcon(s),el('span',states[s]),el('b',String(n)));legend.append(li);
   }

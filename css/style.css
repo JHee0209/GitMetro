@@ -884,3 +884,5 @@ ol.brief-list li,.brief-list li.go{cursor:pointer}.brief-list li.go:hover span{c
   .xrow:first-child:has(.feed) .hub::before{top:0}
   .dest{padding-top:8px}
 }
+.legend .lg-all{font-size:13px;font-weight:800;color:var(--muted);padding-right:14px;margin-right:-10px;border-right:1.5px solid var(--rule)}
+@media(max-width:760px){.legend .lg-all{font-size:12px;padding-right:10px;margin-right:-6px}}
