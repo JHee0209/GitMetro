@@ -34,7 +34,14 @@ function computePeople(){
     for(const k of assignees(i)){const s=stat.get(k)||{open:0,total:0};s.total++;if(i.state==='open')s.open++;stat.set(k,s)}
   }
   people=[...stat.keys()].sort((a,b)=>stat.get(b).open-stat.get(a).open||stat.get(b).total-stat.get(a).total||a.localeCompare(b));
-  palette={'?':'#8E969F'};people.forEach((k,n)=>palette[k]=COLORS[n%COLORS.length]);
+  // 같은 사람은 늘 같은 색: 아이디로 자리를 정하고, 겹치면 다음 빈 색으로 (사람 수가 색보다 많으면 다시 처음부터)
+  palette={'?':'#A3A0B5'};const used=new Set();
+  for(const k of [...people].sort()){
+    let h=0;for(const c of k.toLowerCase())h=(h*31+c.charCodeAt(0))>>>0;
+    const size=people.length<=7?7:COLORS.length;  // 7명까지는 서로 잘 구분되는 기본 7색만
+    let n=h%size;if(used.size<size)while(used.has(n))n=(n+1)%size;
+    used.add(n);palette[k]=COLORS[n];
+  }
 }
 
 // ---------- 상태 ----------

@@ -116,6 +116,18 @@ export function createMock({ port = 3200 } = {}) {
       st.counts.revoke++;
       res.writeHead(204); return res.end();
     }
+    if (p === '/user/repos') {
+      const u = tokenUser(req);
+      if (!u) return send(res, 401, { message: 'Bad credentials' });
+      st.counts.api++;
+      st.apiLog.push({ user: u, kind: 'user-repos', page: url.searchParams.get('page'), q: url.search, inm: req.headers['if-none-match'] || null });
+      // 실제 GitHub처럼: scope 없는 토큰에는 공개 저장소만
+      const list = [...repos.entries()].filter(([, r]) => !r.private && (!r.members || r.members.includes(u)))
+        .map(([name, r], i) => ({ full_name: name, private: false, description: r.description || null, pushed_at: new Date(Date.now() - i * 3600e3).toISOString(), open_issues_count: r.issues.length, has_issues: true, archived: false, fork: false }));
+      const etag = etagOf(list);
+      if (req.headers['if-none-match'] === etag) { st.counts.api304++; res.writeHead(304, { etag, ...rateHeaders(u, false) }); return res.end(); }
+      return send(res, 200, list, { etag, ...rateHeaders(u, true) });
+    }
     const m = p.match(/^\/repos\/([^/]+)\/([^/]+)\/(issues|branches)$/);
     if (m) {
       const u = tokenUser(req);

@@ -1,7 +1,7 @@
-// 로그인 사용자의 GitHub 조회를 대신한다. 정해진 두 가지 조회(이슈 · 브랜치)만 허용한다.
+// 로그인 사용자의 GitHub 조회를 대신한다. 정해진 세 가지 조회(이슈 · 브랜치 · 내 저장소 목록)만 허용한다.
 import { getConfig, authActiveFor } from './config.js';
 import { json, notModified, methodNotAllowed, isSameOrigin } from './http.js';
-import { repoQuery, validEtag } from './validate.js';
+import { repoQuery, pageQuery, validEtag } from './validate.js';
 import {
   readSession, sessionCookie, clearSessionCookie, hasSessionCookie,
   accessUsable, accessAlive, canRefresh,
@@ -11,6 +11,8 @@ import { refreshTokens, tokenFields, apiHeaders } from './github.js';
 const KINDS = {
   issues: { maxPage: 20, query: (p) => `state=all&per_page=100&page=${p}` },
   branches: { maxPage: 3, query: (p) => `per_page=100&page=${p}` },
+  // 내가 소유했거나 협업자 · 조직 멤버인 저장소. 권한(scope)을 요청하지 않으므로 GitHub가 공개 저장소만 돌려준다.
+  repos: { maxPage: 3, user: true, query: (p) => `affiliation=owner,collaborator,organization_member&sort=pushed&per_page=100&page=${p}` },
 };
 const PASS_HEADERS = ['etag', 'x-ratelimit-limit', 'x-ratelimit-remaining', 'x-ratelimit-reset', 'x-ratelimit-used', 'x-ratelimit-resource', 'retry-after'];
 const BODY_LIMIT = 30000;
@@ -35,6 +37,17 @@ function slimIssues(list) {
     ...(i.draft ? { draft: true } : {}),
   }));
 }
+const slimRepos = (list) => list
+  .filter((r) => typeof r?.full_name === 'string' && !r.private)
+  .map((r) => ({
+    full_name: r.full_name,
+    description: typeof r.description === 'string' ? r.description.slice(0, 140) : '',
+    pushed_at: typeof r.pushed_at === 'string' ? r.pushed_at : null,
+    open_issues: Number.isFinite(r.open_issues_count) ? r.open_issues_count : 0,
+    has_issues: r.has_issues !== false,
+    archived: !!r.archived,
+    fork: !!r.fork,
+  }));
 const slimBranches = (list) => list.map((b) => ({ name: b?.name })).filter((b) => typeof b.name === 'string');
 
 async function callGitHub(cfg, url, token, etag) {
@@ -70,7 +83,7 @@ export async function handleRepoList(request, kind) {
   if (!isSameOrigin(request)) return json({ code: 'forbidden_origin' }, 403);
 
   const url = new URL(request.url);
-  const q = repoQuery(url.searchParams, spec.maxPage);
+  const q = spec.user ? pageQuery(url.searchParams, spec.maxPage) : repoQuery(url.searchParams, spec.maxPage);
   if (!q) return json({ code: 'bad_request', message: '저장소 이름이나 페이지 번호가 올바르지 않아요.' }, 400);
   const isRetry = request.headers.get('x-auth-retry') === '1';
 
@@ -107,7 +120,9 @@ export async function handleRepoList(request, kind) {
     }
   }
 
-  const target = `${cfg.githubApi}/repos/${encodeURIComponent(q.owner)}/${encodeURIComponent(q.repo)}/${kind}?${spec.query(q.page)}`;
+  const target = spec.user
+    ? `${cfg.githubApi}/user/repos?${spec.query(q.page)}`
+    : `${cfg.githubApi}/repos/${encodeURIComponent(q.owner)}/${encodeURIComponent(q.repo)}/${kind}?${spec.query(q.page)}`;
   const inm = request.headers.get('if-none-match');
   const etag = validEtag(inm) ? inm : null;
 
@@ -128,7 +143,8 @@ export async function handleRepoList(request, kind) {
     let data;
     try { data = await gh.json(); } catch { data = null; }
     if (!Array.isArray(data)) return json({ code: 'upstream_error', message: 'GitHub 응답을 읽지 못했어요.' }, 502, headers);
-    return json(kind === 'issues' ? slimIssues(data) : slimBranches(data), 200, headers);
+    const slim = kind === 'issues' ? slimIssues : kind === 'repos' ? slimRepos : slimBranches;
+    return json(slim(data), 200, headers);
   }
   if (gh.status === 403 || gh.status === 429) {
     const remaining = gh.headers.get('x-ratelimit-remaining');

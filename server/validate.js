@@ -22,6 +22,15 @@ export function repoQuery(searchParams, maxPage) {
   return { owner, repo, page };
 }
 
+// 저장소와 상관없는 목록(내 저장소)용: 페이지 번호만 확인한다.
+export function pageQuery(searchParams, maxPage) {
+  const pageRaw = searchParams.get('page') || '1';
+  if (!/^\d{1,3}$/.test(pageRaw)) return null;
+  const page = Number(pageRaw);
+  if (page < 1 || page > maxPage) return null;
+  return { page };
+}
+
 export function validEtag(value) {
   return typeof value === 'string' && ETAG_RE.test(value);
 }

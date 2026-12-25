@@ -117,7 +117,7 @@ async function refresh(manual){
   if(manual===true&&Date.now()-lastFetchAt<30000){
     setStatus('방금 불러왔어요. '+waitKo(30000-(Date.now()-lastFetchAt))+' 뒤에 다시 불러올 수 있어요.');return;
   }
-  loading=true;$('refresh').disabled=true;$('refresh').textContent='업데이트 중…';setStatus(repo+'의 이슈와 담당자를 불러오고 있어요.');
+  loading=true;$('refresh').disabled=true;$('refresh').classList.add('spin');$('refresh').querySelector('span').textContent='업데이트 중…';setStatus(repo+'의 이슈와 담당자를 불러오고 있어요.');
   try{
     const prev=readCache(),pages=[],branches=[];let page=1,cut=false;
     while(true){
@@ -158,5 +158,5 @@ async function refresh(manual){
       if(e instanceof GhError&&e.kind==='session'){auth.loggedIn=false;auth.expired=true;store.set(AUTHPREF,'none');renderAuth()}
       setStatus('불러오지 못했어요. '+(e instanceof GhError?e.message:e instanceof TypeError?'인터넷 연결을 확인해 주세요.':'잠시 뒤 다시 시도해 주세요.')+(last?' 지금 보이는 건 '+last+'에 불러온 내용이에요.':''),true);
     }
-  }finally{loading=false;$('refresh').disabled=false;$('refresh').textContent='GitHub에서 업데이트';renderRate()}
+  }finally{loading=false;$('refresh').disabled=false;$('refresh').classList.remove('spin');$('refresh').querySelector('span').textContent='GitHub에서 업데이트';renderRate()}
 }

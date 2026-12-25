@@ -93,16 +93,17 @@ function renderAuth(){
   const s=$('setup-auth');if(s){
     s.replaceChildren();const mode=authMode();
     if(auth.available&&mode==='none'){
-      s.append(loginLink('GitHub로 로그인','gh-primary'),el('p','내 계정의 조회 한도(시간당 5,000회)로 불러와요.','hint'),el('p','또는 로그인 없이 저장소 열기','or'));
+      s.append(loginLink('GitHub로 로그인','gh-primary'),el('p','로그인하면 내 저장소를 골라서 바로 열 수 있어요.','hint'),el('p','또는 공개 저장소 주소로 열기','or'));
     }else if(mode==='oauth'){
       const p=el('p',undefined,'setup-who');
       if(auth.avatar){const img=new Image();img.alt='';img.src=auth.avatar+(auth.avatar.includes('?')?'&':'?')+'s=48';img.width=24;img.height=24;img.onerror=()=>img.remove();p.append(img)}
-      p.append(el('b','@'+auth.login),' 계정으로 로그인했어요.');s.append(p);
+      p.append(el('b','@'+auth.login),el('span','어느 저장소를 열까요?','setup-ask'));s.append(p);
     }else if(mode==='token'){
       s.append(el('p','저장된 개인 토큰으로 불러와요.','setup-who'));
     }
     s.hidden=!s.childNodes.length;
   }
+  if(typeof renderHome==='function'&&$('setup')&&!$('setup').hidden)renderHome();
 }
 
 // 조회 한도 안내 (마지막으로 받은 GitHub 응답 기준)
