@@ -6,94 +6,112 @@
 <script defer src="js/auth.js"></script>
 <script defer src="js/deps.js"></script>
 <script defer src="js/github.js"></script>
-<script defer src="js/picker.js"></script>
+<script defer src="js/home.js"></script>
 <script defer src="js/render.js"></script>
 <script defer src="js/main.js"></script>
 </head><body>
 
 <div id="setup" hidden>
-<div class="landing">
-  <header class="l-top"><span class="l-logo"><svg viewBox="0 0 26 26" aria-hidden="true"><path d="M2 8h9l4 5h9" stroke="#0052A4" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M2 18h9l4-5" stroke="#00A84D" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="15" cy="13" r="3.5" fill="#fff" stroke="#17202B" stroke-width="2.5"/></svg>GitMetro</span><div class="l-actions"><button type="button" class="btn" data-guide>이슈 만드는 법</button><span class="auth-slot" id="landing-auth"></span></div></header>
+<div class="home">
+  <header class="h-top"><a class="h-logo" href="/" aria-label="GitMetro 홈"><svg viewBox="0 0 26 26" aria-hidden="true"><path d="M2 8h9l4 5h9" stroke="#0052A4" stroke-width="3.5" fill="none" stroke-linecap="round"/><path d="M2 18h9l4-5" stroke="#00A84D" stroke-width="3.5" fill="none" stroke-linecap="round"/><circle cx="14" cy="13" r="4.5" fill="#fff" stroke="#17202B" stroke-width="3"/></svg><span>GitMetro</span></a>
+    <nav class="h-nav"><button type="button" class="h-link" data-guide>이슈 만드는 법</button><a class="h-link" href="/?example=1">예시 보기 <span aria-hidden="true">↗</span></a></nav>
+  </header>
 
-  <section class="l-hero">
-    <svg class="l-strip" viewBox="0 0 1200 150" preserveAspectRatio="xMidYMid meet" aria-hidden="true" fill="none" stroke-linecap="round" stroke-linejoin="round">
-      <path class="ln" style="--len:1260" d="M0 40 H470 Q520 40 545 65 L575 95 Q600 120 650 120 H1200" stroke="#0052A4" stroke-width="10"/>
-      <path class="ln" style="--len:1240" d="M0 120 H470 Q520 120 545 95 L575 65 Q600 40 650 40 H1200" stroke="#00A84D" stroke-width="10"/>
-      <path class="ln" style="--len:1220" d="M0 80 H1200" stroke="#EF7C1C" stroke-width="10"/>
-      <g class="sts">
-        <circle cx="120" cy="40" r="9" class="st-done" style="--c:#0052A4"/><circle cx="300" cy="40" r="9" class="st-done" style="--c:#0052A4"/>
-        <circle cx="210" cy="120" r="9" class="st-done" style="--c:#00A84D"/><circle cx="390" cy="120" r="11" class="st-work" style="--c:#00A84D"/>
-        <circle cx="160" cy="80" r="9" class="st-done" style="--c:#EF7C1C"/><circle cx="340" cy="80" r="9" class="st-open" style="--c:#EF7C1C"/>
-        <circle cx="560" cy="80" r="20" class="st-xfer"/>
-        <circle cx="780" cy="40" r="9" class="st-open" style="--c:#00A84D"/><circle cx="960" cy="40" r="9" class="st-wait"/>
-        <circle cx="860" cy="120" r="9" class="st-open" style="--c:#0052A4"/><circle cx="1060" cy="120" r="9" class="st-wait"/>
-        <circle cx="720" cy="80" r="9" class="st-open" style="--c:#EF7C1C"/><circle cx="1100" cy="80" r="9" class="st-wait"/>
-      </g>
-    </svg>
-    <div class="l-center">
-      <h1>GitMetro</h1>
-      <p class="lede">GitHub 이슈를 지하철 노선도로 봐요.</p>
-      <div class="gate" id="gate">
-        <div class="setup-auth" id="setup-auth" hidden></div>
-        <div class="repo-pick" id="picker" hidden>
-          <label class="picker-search"><span class="sr">내 저장소 검색</span><input type="search" id="picker-q" placeholder="내 저장소 검색" autocomplete="off" spellcheck="false"></label>
-          <ul class="picker-list" id="picker-list" aria-label="내 저장소"></ul>
-          <p class="picker-note" id="picker-note"></p>
-          <button type="button" class="picker-other" id="picker-other" aria-expanded="false">다른 저장소 주소로 열기</button>
+  <main class="h-main">
+    <h1 class="h-title"><span>우리 팀의 이슈를 </span><em>노선도</em><span>로</span></h1>
+    <p class="h-sub">담당자별 진행 상황과 막힌 이슈를 한눈에 확인하세요.</p>
+
+    <div class="h-stage" id="stage">
+      <!-- 비로그인: 저장소 입력 카드 -->
+      <form id="setup-form" class="h-card" novalidate>
+        <label class="field"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.5H5.5a1.5 1.5 0 0 0-1.5 1.5v14a1.5 1.5 0 0 0 1.5 1.5H7M17 3.5h1.5A1.5 1.5 0 0 1 20 5v14a1.5 1.5 0 0 1-1.5 1.5H17M9.5 3.5h5M9.5 20.5h5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span class="sr">GitHub 저장소</span><input type="text" id="repo-input" placeholder="공개 저장소 주소 또는 owner/repo" autocomplete="off" spellcheck="false" required></label>
+        <div class="row2"><div class="due-field" id="a-due"><button type="button" class="due-add" id="a-due-btn"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M3.5 10h17M8 3v4M16 3v4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span id="a-due-text">마감일 추가</span></button><button type="button" class="due-x" id="a-due-x" aria-label="마감일 지우기" hidden>×</button><input type="date" class="due-native" id="a-due-input" tabindex="-1" aria-label="마감일"></div><button class="go-btn" type="submit"><span class="go-text">노선도 보기</span><span class="go-arrow" aria-hidden="true">→</span></button></div>
+        <p id="setup-error" class="form-error" role="alert"></p>
+        <div class="or-wrap" id="or-wrap" hidden><p class="or">또는</p><a class="gh-out" id="gh-login" href="/api/auth/login"><svg class="gh-ico" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg><span>GitHub로 로그인하고 내 저장소 선택</span></a></div>
+      </form>
+
+      <!-- 로그인: 개인 승차권 -->
+      <form id="ticket" class="pass" novalidate hidden>
+        <div class="t-stub" aria-hidden="true">
+          <div class="t-brand"><span class="t-gm">GM</span>GitMetro</div>
+          <svg class="t-train" viewBox="0 0 64 64"><rect x="12" y="6" width="40" height="40" rx="10" fill="none" stroke="#fff" stroke-width="5"/><path d="M14 26h36" stroke="#fff" stroke-width="5"/><rect x="18" y="12" width="28" height="10" rx="3" fill="#fff" opacity=".25"/><circle cx="22" cy="35" r="3.6" fill="#fff"/><circle cx="42" cy="35" r="3.6" fill="#fff"/><path d="M20 48l-6 9M44 48l6 9M17 55h30" stroke="#fff" stroke-width="5" stroke-linecap="round"/></svg>
+          <div class="t-barcode"></div>
         </div>
-        <form id="setup-form" class="form" novalidate>
-          <label for="repo-input" class="form-label">공개 저장소 주소</label>
-          <div class="repo-row"><input type="text" id="repo-input" placeholder="owner/repo 또는 github.com 주소" autocomplete="off" spellcheck="false" required><button class="go" type="submit">열기</button></div>
-          <p id="setup-error" class="form-error" role="alert"></p>
-          <details id="token-box">
-          <summary>비공개 저장소는 개인 토큰으로 열기</summary>
-          <label for="token-input">GitHub 토큰 <small class="opt">선택</small></label>
-          <input type="password" id="token-input" placeholder="github_pat_… 또는 ghp_…" autocomplete="off" spellcheck="false">
-          <span class="hint">GitHub → Settings → Developer settings → Fine-grained tokens에서 볼 저장소만 고르고 Issues · Contents · Pull requests를 <b>읽기 전용</b>으로 켠 토큰을 넣어요. 토큰은 이 브라우저에만 보관하고 api.github.com에만 보내요.</span>
-          <label class="check"><input type="checkbox" id="remember"> 이 브라우저에 토큰 기억하기</label>
-          <p id="token-saved" class="hint" hidden>저장된 토큰이 있어요. <button type="button" class="btn" id="token-clear">토큰 지우기</button></p>
-          </details>
-        </form>
-      </div>
-      <div class="recent" id="recent-wrap" hidden><p>최근에 본 저장소</p><div id="recent"></div></div>
+        <div class="t-perf" aria-hidden="true"></div>
+        <div class="t-main">
+          <div class="t-user"><span class="t-avatar" id="t-avatar"></span><b id="t-login"></b><button type="button" class="t-logout" id="t-logout">로그아웃</button></div>
+          <div class="dd" id="dd">
+            <button type="button" class="dd-btn" id="dd-btn" aria-haspopup="listbox" aria-expanded="false"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.5H5.5a1.5 1.5 0 0 0-1.5 1.5v14a1.5 1.5 0 0 0 1.5 1.5H7M17 3.5h1.5A1.5 1.5 0 0 1 20 5v14a1.5 1.5 0 0 1-1.5 1.5H17M9.5 3.5h5M9.5 20.5h5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span class="dd-val" id="dd-val">저장소를 선택하세요</span><svg class="dd-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+            <div class="dd-pop" id="dd-pop" hidden>
+              <input type="search" class="dd-q" id="dd-q" placeholder="저장소 검색" autocomplete="off" spellcheck="false" aria-label="저장소 검색">
+              <div class="dd-list" id="dd-list" role="listbox" aria-label="내 저장소"></div>
+              <div class="dd-manual"><p>목록에 없는 공개 저장소</p><div class="dd-manual-row"><input type="text" id="dd-manual" placeholder="owner/repo 또는 GitHub 주소" autocomplete="off" spellcheck="false" aria-label="저장소 주소 직접 입력"><button type="button" id="dd-manual-go">선택</button></div></div>
+            </div>
+          </div>
+          <div class="row2"><div class="due-field" id="t-due"><button type="button" class="due-add" id="t-due-btn"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M3.5 10h17M8 3v4M16 3v4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span id="t-due-text">마감일 추가</span></button><button type="button" class="due-x" id="t-due-x" aria-label="마감일 지우기" hidden>×</button><input type="date" class="due-native" id="t-due-input" tabindex="-1" aria-label="마감일"></div><button class="go-btn" type="submit"><span class="go-text">노선도 보기</span><span class="go-arrow" aria-hidden="true">→</span></button></div>
+          <p id="ticket-error" class="form-error" role="alert"></p>
+        </div>
+      </form>
     </div>
+
+    <div class="h-extra">
+      <div class="recent" id="recent-wrap" hidden><span>최근에 본 저장소</span><div id="recent"></div></div>
+      <details id="token-box" class="adv">
+      <summary>고급 설정: 비공개 저장소는 개인 토큰으로 열기</summary>
+      <label for="token-input">GitHub 토큰 <small class="opt">선택</small></label>
+      <input type="password" id="token-input" placeholder="github_pat_… 또는 ghp_…" autocomplete="off" spellcheck="false">
+      <span class="hint">GitHub → Settings → Developer settings → Fine-grained tokens에서 볼 저장소만 고르고 Issues · Contents · Pull requests를 <b>읽기 전용</b>으로 켠 토큰을 넣어요. 토큰은 이 브라우저에만 보관하고 api.github.com에만 보내요.</span>
+      <label class="check"><input type="checkbox" id="remember"> 이 브라우저에 토큰 기억하기</label>
+      <p id="token-saved" class="hint" hidden>저장된 토큰이 있어요. <button type="button" class="btn" id="token-clear">토큰 지우기</button></p>
+      </details>
+    </div>
+  </main>
+
+  <section class="h-map" id="hmap" aria-label="GitMetro 노선도 예시 그림">
+    <svg class="map-svg" id="map-svg" viewBox="0 0 1585 400" preserveAspectRatio="xMidYMid slice" role="img" aria-label="세 노선이 환승역에서 만나는 예시 노선도">
+      <defs><linearGradient id="mc" gradientUnits="userSpaceOnUse" x1="880" y1="0" x2="950" y2="0"><stop offset="0" stop-color="#50D68A"/><stop offset="1" stop-color="#FF7A83"/></linearGradient></defs>
+      <g class="lines">
+        <path class="ln ln-coral" data-line="coral" d="M-40 243 H90 C150 243 180 310 250 310 H520 C575 310 595 242 632 242"/>
+        <path class="ln ln-mint" data-line="mint" d="M-40 276 H150 C210 276 230 166 300 166 H530 C590 166 600 242 632 242 C672 242 690 312 742 312 H880 C930 312 950 268 1000 268 H1180 C1230 268 1240 320 1290 320 H1640" stroke="url(#mc)"/>
+        <path class="ln ln-mint2" data-line="mint" d="M1180 268 C1205 268 1215 288 1245 288 H1420 C1475 288 1490 135 1545 135 H1640"/>
+        <path class="ln ln-indigo" id="indigo-path" data-line="indigo" d="M-60 162 H190 C235 162 245 226 290 226 H560 C595 226 605 242 632 242 C680 242 692 202 742 202 H1250 C1282 202 1290 222 1316 222 C1348 222 1362 184 1400 184 H1660"/>
+      </g>
+      <g class="sts" id="map-sts"></g>
+      <g class="trn" id="map-train" transform="translate(1210 200)"><rect x="-26" y="-25" width="52" height="50" rx="11" fill="#5035F5"/><g fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round"><rect x="-13" y="-15" width="26" height="22" rx="5"/><path d="M-13 -3h26M-9 13l-5 7M9 13l5 7"/></g><circle cx="-6" cy="3" r="2" fill="#fff"/><circle cx="6" cy="3" r="2" fill="#fff"/></g>
+    </svg>
+    <div class="map-tip" id="map-tip" role="status" aria-live="polite"><span class="mt-state" id="mt-state">진행 중</span><b id="mt-name">#9 검색 기능</b></div>
+    <button type="button" class="map-pause" id="map-pause" aria-pressed="false">움직임 멈추기</button>
   </section>
 
-  <section class="l-ride">
-    <h2>이렇게 타요</h2>
-    <ol class="l-steps">
-      <li><span class="l-dot"></span><b>저장소를 넣어요</b><p>owner/repo나 GitHub 주소만 넣으면 돼요. GitHub로 로그인하면 조회 한도가 넉넉해져요.</p></li>
-      <li><span class="l-dot"></span><b>노선도가 그려져요</b><p>담당자마다 노선이 생기고, 이슈 본문의 선행 이슈를 읽어 막힌 역과 환승역을 찾아요.</p></li>
-      <li><span class="l-dot"></span><b>다음 역으로 가요</b><p>지금 바로 시작할 수 있는 이슈와, 누가 누구를 기다리는지 보고 순서를 정해요.</p></li>
-    </ol>
-  </section>
-
-  <footer class="l-foot">이슈 본문에 <code>### 선행</code> 아래 <code>- #12</code>처럼 적으면 선행 관계로 읽어요. <button type="button" class="guide-link" data-guide>이슈 만드는 법과 AI 프롬프트 보기</button></footer>
+  <footer class="h-foot">이슈 본문에 <code>### 선행</code> 아래 <code>- #12</code>처럼 적으면 선행 관계로 읽어요. <button type="button" class="guide-link" data-guide>이슈 만드는 법과 AI 프롬프트 보기</button></footer>
 </div>
 </div>
 
 <div id="dash" hidden>
 <header class="bar"><div class="wrap">
-  <a class="brand" href="?change=1" id="brand"><svg viewBox="0 0 26 26" aria-hidden="true"><path d="M2 8h9l4 5h9" stroke="#0052A4" stroke-width="3.5" fill="none" stroke-linecap="round"/><path d="M2 18h9l4-5" stroke="#00A84D" stroke-width="3.5" fill="none" stroke-linecap="round"/><circle cx="14" cy="13" r="4.5" fill="#fff" stroke="#17202B" stroke-width="3"/></svg>GitMetro</a>
-  <div class="where"><a id="repo-link" href="#" target="_blank" rel="noopener"></a><span class="due-box"><button type="button" class="due-btn" id="due-btn" aria-haspopup="true" aria-expanded="false"></button><div class="due-pop" id="due-pop" hidden><label for="due-edit">프로젝트 마감일</label><input type="date" id="due-edit"><div class="due-acts"><button type="button" class="btn solid" id="due-save">저장</button><button type="button" class="btn" id="due-clear">마감일 지우기</button></div></div></span></div>
-  <div class="actions"><span class="auth-slot" id="auth-slot"></span><button class="btn" type="button" data-guide>이슈 만드는 법</button><button class="btn" id="share" type="button">링크 복사</button><button class="btn" id="change" type="button">저장소 바꾸기</button><button class="btn solid" id="refresh" type="button">GitHub에서 업데이트</button></div>
+  <a class="brand" href="/" id="brand"><svg viewBox="0 0 26 26" aria-hidden="true"><path d="M2 8h9l4 5h9" stroke="#0052A4" stroke-width="3.5" fill="none" stroke-linecap="round"/><path d="M2 18h9l4-5" stroke="#00A84D" stroke-width="3.5" fill="none" stroke-linecap="round"/><circle cx="14" cy="13" r="4.5" fill="#fff" stroke="#17202B" stroke-width="3"/></svg>GitMetro</a>
+  <div class="actions"><button class="h-link" type="button" data-guide>이슈 만드는 법</button><span class="h-sep" aria-hidden="true"></span><button class="h-link" id="share" type="button"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="share-t">링크 복사</span></button><span class="h-sep" aria-hidden="true"></span><span class="auth-slot" id="auth-slot"></span></div>
 </div></header>
 <main class="wrap">
   <section class="hero">
-    <div class="sign">
-      <p class="sign-kicker"><span class="sign-dot" aria-hidden="true"></span>이번 역</p>
-      <h1 id="title">노선도</h1>
-      <dl class="totals" id="totals"></dl>
-      <p id="lede" class="lede"></p>
-      <p id="status" class="status" role="status"></p>
-      <div class="rate" id="rate" aria-live="polite"></div>
+    <div class="proj">
+      <div class="proj-l">
+        <a id="repo-link" class="crumb" href="#" target="_blank" rel="noopener"></a>
+        <div class="proj-title"><h1 id="title">노선도</h1><span class="due-box"><button type="button" class="due-btn" id="due-btn" aria-haspopup="true" aria-expanded="false"></button><div class="due-pop" id="due-pop" hidden><label for="due-edit">프로젝트 마감일</label><input type="date" id="due-edit"><div class="due-acts"><button type="button" class="btn solid" id="due-save">저장</button><button type="button" class="btn" id="due-clear">마감일 지우기</button></div></div></span></div>
+      </div>
+      <div class="proj-r"><button class="btn" id="change" type="button"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h14l-3-3M20 16H6l3 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>저장소 바꾸기</span></button><button class="btn solid" id="refresh" type="button"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.3-4.7L4 8M4 4v4h4M4 13a8 8 0 0 0 14.3 4.7L20 16M20 20v-4h-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>GitHub에서 업데이트</span></button></div>
     </div>
-    <ul class="legend" id="legend"></ul>
-    <p class="tap">이름을 누르면 그 사람의 남은 이슈와 선행 이슈를 자세히 볼 수 있어요.</p>
-    <div class="lines" id="lines"></div>
+    <dl class="totals" id="totals"></dl>
+    <p id="lede" class="lede"></p>
+    <div class="lines-card">
+      <div class="lc-head"><h2>담당자별 노선도</h2><ul class="legend" id="legend"></ul></div>
+      <p class="tap">이름을 누르면 그 사람의 노선을 자세히 볼 수 있어요. 역에 마우스를 올리거나 누르면 이슈 정보를 보여줘요.</p>
+      <div class="lines" id="lines"></div>
+    </div>
+    <div class="meta"><p id="status" class="status" role="status"></p><div class="rate" id="rate" aria-live="polite"></div></div>
     <div class="notice" id="notice" hidden><span class="xfer" aria-hidden="true"></span><p id="notice-text"></p></div>
   </section>
-  <section class="block"><h2>먼저 풀어야 할 이슈</h2><p class="desc">뒤에서 기다리는 이슈가 많은 순서예요. 누르면 아래 「이 이슈까지 가는 길」에서 순서를 보여줘요.</p><div class="panel ranks" id="ranks"></div></section>
+<section class="block"><h2>먼저 풀어야 할 이슈</h2><p class="desc">뒤에서 기다리는 이슈가 많은 순서예요. 누르면 아래 「이 이슈까지 가는 길」에서 순서를 보여줘요.</p><div class="panel ranks" id="ranks"></div></section>
   <section class="block" id="person"><h2>노선 자세히 보기</h2><p class="desc">담당자를 고르면 남은 이슈마다 어떤 선행 이슈가 들어오는지 선으로 이어서 보여줘요. 선행 카드를 누르면 그 이슈를 맡은 사람의 노선으로 갈아타요.</p><div class="tabs" id="tabs" role="group" aria-label="담당자 고르기"></div><div class="panel detail" id="detail"></div></section>
   <section class="block" id="chain"><h2>이 이슈까지 가는 길</h2><p class="desc">고른 이슈를 시작하기 전에 끝나야 하는 이슈를 순서대로 보여줘요.</p><div class="picker"><label for="pick">이슈 고르기</label><select id="pick"></select></div><div class="panel journey" id="chain-body"></div></section>
   <section class="block"><h2>누가 누구를 기다리나</h2><p class="desc">왼쪽은 기다리는 사람, 오른쪽은 먼저 끝내야 하는 사람이에요. 오른쪽 사람이 이슈를 끝내야 왼쪽 사람이 자기 이슈를 시작할 수 있어요. 이슈를 누르면 「이 이슈까지 가는 길」에서 자세히 보여줘요.</p><div class="panel waits" id="waits"></div></section>

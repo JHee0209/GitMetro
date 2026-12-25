@@ -22,10 +22,16 @@ function badge(k,small){
 // ---------- 공통 조각 ----------
 const tip=$('tip');
 function showTip(e){
-  const t=e.currentTarget,r=t.getBoundingClientRect();
-  tip.replaceChildren(el('strong',t.dataset.code),document.createTextNode(t.dataset.title),el('small',t.dataset.state));tip.hidden=false;
+  const t=e.currentTarget,r=t.getBoundingClientRect(),d=t.dataset;
+  const st=el('span',undefined,'tip-state ph-'+(d.ph||''));st.append(el('i'),el('span',d.hub?'환승역 · '+d.state:d.state||''));
+  tip.replaceChildren(st,el('strong',(d.code||'')+' '+(d.title||'')));
+  if(d.who)tip.append(el('small',d.who));
+  if(d.deps)tip.append(el('small',d.deps));
+  tip.hidden=false;
   const w=tip.offsetWidth/2,x=Math.min(Math.max(r.left+r.width/2,w+8),innerWidth-w-8);
-  tip.style.left=x+'px';tip.style.top=Math.max(r.top,tip.offsetHeight+18)+'px';
+  const above=r.top>tip.offsetHeight+24;
+  tip.classList.toggle('below',!above);
+  tip.style.left=x+'px';tip.style.top=(above?r.top-8:r.bottom+8)+'px';
 }
 const hideTip=()=>{tip.hidden=true};
 addEventListener('scroll',hideTip,{passive:true});
@@ -38,22 +44,86 @@ function station(i,k,ph,interactive=true){
   }else s.setAttribute('aria-hidden','true');
   return s;
 }
-function trainIcon(){
-  const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');svg.setAttribute('viewBox','0 0 20 18');svg.setAttribute('class','train');svg.setAttribute('aria-hidden','true');
-  const add=(tag,attrs)=>{const n=document.createElementNS(ns,tag);for(const[k,v]of Object.entries(attrs))n.setAttribute(k,v);svg.append(n)};
-  add('rect',{x:3,y:1,width:14,height:13,rx:4,fill:'currentColor'});add('rect',{x:5.5,y:3.5,width:9,height:4.5,rx:1.2,fill:'#fff'});
-  add('circle',{cx:7,cy:11,r:1.2,fill:'#fff'});add('circle',{cx:13,cy:11,r:1.2,fill:'#fff'});
-  add('path',{d:'M6 14 L4 17 M14 14 L16 17',stroke:'currentColor','stroke-width':1.8,'stroke-linecap':'round'});
-  return svg;
+// ---------- 담당자별 노선 SVG ----------
+const SVGNS='http://www.w3.org/2000/svg';
+const svgEl=(tag,attrs,parent)=>{const n=document.createElementNS(SVGNS,tag);for(const[k,v]of Object.entries(attrs||{}))n.setAttribute(k,v);if(parent)parent.append(n);return n};
+const LEVEL={done:-7,work:0,mock:0,ready:0,unknown:7,blocked:7};
+let tracksAnimated=false,prevPhase=new Map(),trackW=0;
+// 범례 아이콘 (노선 위 역과 같은 모양)
+function legendIcon(s){
+  const svg=svgEl('svg',{viewBox:'-12 -12 24 24',class:'lg-ico','aria-hidden':'true'});
+  stationShape(svg,s==='hub'?'hub':s,'#5035F5');return svg;
 }
-// 노선 위의 역: 진행 중인 역 위에는 열차를 그리고, 아래에는 이슈 번호를 단다
-function stop(i,k,ph,label){
-  const w=paint(el('div',undefined,'st '+ph),k);
-  if(ph==='work')w.append(trainIcon());
-  const dot=el('div',undefined,'st-dot');dot.append(station(i,k,ph));w.append(dot);
-  if(label)w.append(el('span',code(i),'st-label'));
-  return w;
+function stationShape(g,ph,color){
+  if(ph==='hub'){svgEl('circle',{r:11,class:'s-hub-out',style:'stroke:'+color},g);svgEl('circle',{r:5,class:'s-hub-in',style:'fill:'+color},g);return}
+  if(ph==='done'){svgEl('circle',{r:9,class:'s-done',style:'fill:'+color+';stroke:'+color},g);svgEl('path',{d:'M-4 0l2.8 2.8L4.2-3',class:'s-chk'},g);return}
+  if(ph==='work'){svgEl('circle',{r:9,class:'s-work',style:'stroke:'+color},g);svgEl('circle',{r:3.6,class:'s-core',style:'fill:'+color},g);return}
+  if(ph==='mock'){svgEl('circle',{r:8,class:'s-open',style:'stroke:'+color},g);svgEl('path',{d:'M0 -6A6 6 0 0 0 0 6Z',style:'fill:'+color},g);return}
+  if(ph==='blocked'){svgEl('circle',{r:8,class:'s-wait'},g);return}
+  if(ph==='unknown'){svgEl('circle',{r:8,class:'s-unknown'},g);return}
+  svgEl('circle',{r:8,class:'s-open',style:'stroke:'+color},g);
 }
+function trackPath(pts){
+  let d='M'+(pts[0].x-14)+' '+pts[0].y+' L'+pts[0].x+' '+pts[0].y;
+  for(let n=1;n<pts.length;n++){
+    const a=pts[n-1],b=pts[n];
+    if(a.y===b.y){d+=' L'+b.x+' '+b.y;continue}
+    const mid=(a.x+b.x)/2,h=Math.min(16,(b.x-a.x)/3);
+    d+=' L'+(mid-h)+' '+a.y+' C'+mid+' '+a.y+' '+mid+' '+b.y+' '+(mid+h)+' '+b.y+' L'+b.x+' '+b.y;
+  }
+  const z=pts[pts.length-1];return d+' L'+(z.x+14)+' '+z.y;
+}
+function drawTracks(fromRender){
+  const rows=[...document.querySelectorAll('#lines .line-row')];if(!rows.length)return;
+  if(!$('lines').clientWidth){trackW=0;return}  // 아직 화면에 안 보이면 보일 때 그린다
+  const animate=fromRender&&!tracksAnimated&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const newPhase=new Map();
+  for(const row of rows){
+    const track=row.querySelector('.track'),ord=row._ordered||[];
+    if(!ord.length)continue;
+    track.querySelector('svg')?.remove();
+    const color=palette[row._k]||palette['?'],PAD=22,MIN=34,H=66,BASE=42;
+    const avail=Math.max(120,track.clientWidth);
+    const W=Math.max(avail,PAD*2+(ord.length-1)*MIN);
+    const step=ord.length>1?(W-PAD*2)/(ord.length-1):0;
+    const pts=ord.map(([i,ph],n)=>({x:Math.round(ord.length>1?PAD+n*step:W/2),y:BASE+LEVEL[ph],i,ph}));
+    const svg=svgEl('svg',{class:'track-svg',width:W,height:H,viewBox:'0 0 '+W+' '+H,role:'group','aria-label':who(row._k)+' 노선'});
+    const line=svgEl('path',{d:trackPath(pts),class:'track-line',style:'stroke:'+color},svg);
+    if(animate){const L=line.getTotalLength();line.style.strokeDasharray=L;line.style.strokeDashoffset=L;line.classList.add('draw')}
+    for(const p of pts){
+      const {i,ph}=p,isHub=row._hub===i.number;
+      const g=svgEl('g',{class:'stn st '+ph+(isHub?' hub':''),transform:'translate('+p.x+' '+p.y+')',tabindex:'0',role:'button','aria-label':code(i)+' '+i.title+', '+states[ph]+(isHub?', 환승역':'')},svg);
+      const pend=deps(i).filter(n=>!completed(MAP.get(n)));
+      g.dataset.code=code(i);g.dataset.title=bare(i);g.dataset.ph=isHub?'hub':ph;g.dataset.who=row._k==='?'?'담당자 없음':'@'+row._k;
+      g.dataset.state=states[ph]+(ph==='work'?' · '+workWhy(i):'');
+      g.dataset.deps=deps(i).length?(pend.length?'선행 이슈 '+deps(i).length+'개 중 '+pend.length+'개 남음: '+pend.map(n=>MAP.get(n)?code(MAP.get(n)):'#'+n).join(', '):'선행 이슈 '+deps(i).length+'개 모두 완료'):'';
+      if(isHub)g.dataset.hub='1';
+      if(animate){g.style.animationDelay=Math.round(p.x/W*700+150)+'ms';g.classList.add('pop')}
+      const prev=prevPhase.get(i.number);if(prev&&prev!==ph)g.classList.add('changed');
+      newPhase.set(i.number,ph);
+      if(ph==='work')svgEl('circle',{r:9,class:'s-pulse',style:'stroke:'+color},g);
+      svgEl('circle',{r:16,class:'s-hit'},g);
+      stationShape(g,isHub&&ph!=='done'?'hub':ph,color);
+      if(ph==='work'){
+        // 진행 중인 이슈마다 그 역 위에 작은 열차 (움직이지 않음: 실제 진행 위치)
+        const t=svgEl('g',{class:'s-train',transform:'translate(0 -25)'},g);
+        svgEl('rect',{x:-11,y:-9,width:22,height:18,rx:5,style:'fill:'+color},t);
+        svgEl('rect',{x:-6,y:-5.5,width:12,height:9,rx:2,class:'s-train-w'},t);
+        svgEl('path',{d:'M-6 0.5h12M-4 6l-2 3M4 6l2 3',class:'s-train-l'},t);
+      }
+      g.addEventListener('mouseenter',showTip);g.addEventListener('focus',showTip);g.addEventListener('mouseleave',hideTip);g.addEventListener('blur',hideTip);
+      g.addEventListener('click',()=>{hideTip();selectIssue(i.number)});
+      g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();hideTip();selectIssue(i.number)}});
+    }
+    track.append(svg);
+  }
+  if(fromRender){if(prevPhase.size||!tracksAnimated)prevPhase=newPhase;tracksAnimated=true}
+  trackW=$('lines').clientWidth;
+}
+let trackTimer=0;
+// 노선 영역 너비가 바뀌면(처음 보일 때 포함) 다시 그린다
+const onTrackResize=()=>{clearTimeout(trackTimer);trackTimer=setTimeout(()=>{if(!$('dash').hidden&&$('lines').clientWidth&&$('lines').clientWidth!==trackW)drawTracks(false)},120)};
+if(window.ResizeObserver)new ResizeObserver(onTrackResize).observe($('lines'));else addEventListener('resize',onTrackResize);
 function selectIssue(n,scroll=true){selected=n;$('pick').value=String(n);renderChain();if(scroll)$('chain').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'})}
 function chip(i){
   const b=paint(el('button',undefined,'chip'),owner(i));
@@ -274,49 +344,53 @@ function render(){
   const withDeps=list.some(i=>deps(i).length);
   const tot=$('totals');tot.replaceChildren();
   if(list.length){
-    for(const [t,n] of [['전체 이슈',list.length],['완료',doneAll],['남음',open.length]]){const d=el('div'),dd=el('dd');dd.append(String(n),el('small','개'));d.append(el('dt',t),dd);tot.append(d)}
-    const pr=el('div',undefined,'prog'),pp=el('p'),bar=el('div',undefined,'track-bar'),bf=el('i');
-    pp.append('팀 진행률 ',el('b',pct+'%'));bf.style.width=pct+'%';bar.append(bf);pr.append(pp,bar);tot.append(pr);
+    for(const [t,n] of [['전체 이슈',list.length],['완료',doneAll],['남음',open.length]]){const d=el('div',undefined,'tot-item');d.append(el('dt',t),el('dd',String(n)));tot.append(d)}
+    const pr=el('div',undefined,'tot-prog'),bar=el('div',undefined,'track-bar'),bf=el('i');
+    const lab=el('div',undefined,'tot-item');lab.append(el('dt','팀 진행률'),el('dd',pct+'%'));
+    bar.setAttribute('role','progressbar');bar.setAttribute('aria-valuenow',String(pct));bar.setAttribute('aria-valuemin','0');bar.setAttribute('aria-valuemax','100');bar.setAttribute('aria-label','팀 진행률');
+    bf.style.width=(tot.dataset.shown?pct:0)+'%';bar.append(bf);pr.append(lab,bar);tot.append(pr);
+    if(!tot.dataset.shown){tot.dataset.shown='1';requestAnimationFrame(()=>requestAnimationFrame(()=>{bf.style.width=pct+'%'}))}
   }
   $('lede').textContent=!list.length?'아직 불러온 이슈가 없어요.':!open.length?'열린 이슈가 없어요. 이슈 '+list.length+'개가 모두 닫혔어요.':
     '남은 이슈 '+open.length+'개 중 '+startable+'개는 지금 바로 손댈 수 있어요.'+(withDeps?'':' 선행 관계가 적힌 이슈가 없어서, 열린 이슈는 모두 바로 시작할 수 있다고 봤어요.');
 
+  // 환승역 = 가장 큰 병목 (실제 선행 관계가 있는 이슈만)
+  const ranking=open.filter(i=>reach(i.number)).sort((a,b)=>reach(b.number)-reach(a.number)).slice(0,8);
+  const hub=ranking.length&&reach(ranking[0].number)>=2?ranking[0].number:null;
+
   // 범례 겸 집계
   const legend=$('legend');legend.replaceChildren();
-  for(const s of ['work','ready','mock','blocked','unknown','done']){
+  for(const s of ['done','work','ready','mock','blocked','unknown']){
     const n=s==='done'?doneAll:count(open,s);
     if((s==='mock'||s==='unknown')&&!n)continue;
-    const li=el('li'),g=station(null,'',s,false);g.style.setProperty('--line','var(--ink)');li.append(g,el('b',n),el('span',states[s]));legend.append(li);
+    const li=el('li');li.append(legendIcon(s),el('span',states[s]),el('b',String(n)));legend.append(li);
   }
+  if(hub){const li=el('li');li.append(legendIcon('hub'),el('span','환승역'),el('b','1'));legend.append(li)}
 
-  // 노선
+  // 노선: 담당자 한 명 = 노선 하나 (SVG)
   const lines=$('lines');lines.replaceChildren();
   const rows=[...people,...(list.some(i=>owner(i)==='?')?['?']:[])];
+  const me=auth.loggedIn?auth.login.toLowerCase():'';
   for(const k of rows){
     const mine=list.filter(i=>group(i).includes(k));
     const left=mine.filter(i=>i.state==='open').length;
-    const row=paint(el('div',undefined,'line-row'),k);
+    const row=paint(el('div',undefined,'line-row'+(me&&k.toLowerCase()===me?' me':'')),k);
     const w=el('button',undefined,'who');w.type='button';const nm=el('span',undefined,'who-text');nm.append(el('strong',who(k)));
-    if(k!=='?')nm.append(el('span',(people.indexOf(k)+1)+'호선','line-no'));else nm.append(el('span','담당자 없음','line-no none'));
+    if(me&&k.toLowerCase()===me)nm.append(el('span','나','me-tag'));
     w.append(badge(k),nm);w.onclick=()=>selectPerson(k);row.dataset.k=k;
-    const track=el('div',undefined,'track'),inner=el('div',undefined,'track-in');
-    const ordered=mine.filter(i=>i.state==='open'||completed(i)).map(i=>[i,phase(i,m)]).sort((a,b)=>ORDER.indexOf(a[1])-ORDER.indexOf(b[1])||a[0].number-b[0].number);
-    const dense=ordered.length>30;if(dense)inner.classList.add('dense');
-    for(const [i,ph] of ordered)inner.append(stop(i,k,ph,!dense));
-    // 지나온 구간(완료 · 진행 중까지)은 진하게, 남은 구간은 연하게
-    let reached=-1;ordered.forEach(([,ph],n)=>{if(ph==='done'||ph==='work')reached=n});
-    inner.style.setProperty('--done',(ordered.length>1&&reached>=0?reached/(ordered.length-1)*100:0)+'%');
-    inner.style.width='min(100%,'+ordered.length*(dense?30:62)+'px)';if(ordered.length===1)inner.classList.add('solo');inner.style.minWidth=ordered.length*(dense?24:44)+'px';
-    if(ordered.length)track.append(inner);else track.append(el('span','역이 없어요','line-empty'));
+    w.onmouseenter=()=>{lines.classList.add('focus');row.classList.add('hl')};w.onmouseleave=()=>{lines.classList.remove('focus');row.classList.remove('hl')};
+    const track=el('div',undefined,'track');
+    row._ordered=mine.filter(i=>i.state==='open'||completed(i)).map(i=>[i,phase(i,m)]).sort((a,b)=>ORDER.indexOf(a[1])-ORDER.indexOf(b[1])||a[0].number-b[0].number);
+    row._k=k;row._hub=hub;
+    if(!row._ordered.length)track.append(el('span','역이 없어요','line-empty'));
     const solved=mine.filter(completed).length,l=el('div',undefined,'left'),mini=el('div',undefined,'mini'),mf=el('i');
     mf.style.width=(mine.length?solved/mine.length*100:0)+'%';mini.append(mf);
-    const top=el('div');top.append(el('b',left),'개 남음');l.append(top,mini,el('div','전체 '+mine.length+'개 중 '+solved+'개 완료'));
+    const top=el('div',undefined,'left-n');top.append(el('b',left),'개 남음');l.append(top,mini,el('div','전체 '+mine.length+'개 중 '+solved+'개 완료','left-sub'));
     row.append(w,track,l);lines.append(row);
   }
   if(!rows.length)lines.append(el('p','표시할 이슈가 없어요.','empty'));
+  drawTracks(true);
 
-  // 환승역 = 가장 큰 병목
-  const ranking=open.filter(i=>reach(i.number)).sort((a,b)=>reach(b.number)-reach(a.number)).slice(0,8);
   $('notice').hidden=!ranking.length;
   if(ranking.length){
     const top=ranking[0];paint($('notice'),owner(top));const t=$('notice-text');t.replaceChildren();
@@ -392,10 +466,12 @@ function render(){
   }
 }
 function updateDeadline(){
-  const b=$('due-btn');b.replaceChildren();
-  if(!due){b.append(el('span','마감일 정하기','due-set'));b.title='프로젝트 마감일 정하기';return}
+  const b=$('due-btn');b.replaceChildren();b.classList.toggle('empty',!due);b.classList.remove('soon','over');
+  if(!due){b.append(el('span','+ 마감일 추가','due-set'));b.title='프로젝트 마감일 정하기';b.setAttribute('aria-label','마감일 추가');return}
   const today=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
   const days=Math.round((Date.parse(due)-Date.parse(today))/86400000);
-  b.append(el('span',due.slice(5).replace('-','월 ').replace(/^0/,'')+'일 마감'),el('span',days===0?'D-Day':days>0?'D-'+days:'D+'+Math.abs(days),'dday'+(days<0?' over':days<=3?' soon':'')),el('span','고치기','due-edit-hint'));
-  b.title='마감일 고치기';
+  const md=due.slice(5).replace('-','월 ').replace(/^0/,'').replace(/월 0/,'월 ')+'일 마감';
+  b.append(el('span',days===0?'D-Day':days>0?'D-'+days:'D+'+Math.abs(days),'dday'),el('span',md,'due-date'));
+  if(days<0)b.classList.add('over');else if(days<=3)b.classList.add('soon');
+  b.title=md+' · 눌러서 고치기';b.setAttribute('aria-label',md+', 마감일 고치기');
 }

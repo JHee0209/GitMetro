@@ -6,8 +6,9 @@ const safe=s=>({get(k){try{return s().getItem(k)}catch{return null}},set(k,v){tr
 const store=safe(()=>localStorage),session=safe(()=>sessionStorage);
 const CACHE='issue-map:v2:',OLD_CACHE='issue-map:v1:',RETRY='issue-map:retry:',RECENT='issue-map:recent',TOKEN='issue-map:token',MAX_PAGES=20;
 const AUTHPREF='issue-map:authpref',NOAUTH='issue-map:noauth',RATE='issue-map:rate:';
-const COLORS=['#0052A4','#00A84D','#EF7C1C','#00A5DE','#996CAC','#CD7C2F','#747F00','#E6186C','#D4003B','#2E7D84','#5B4BB5','#8A6E00'];
-let repo='',due='',list=[],loading=false,last='',retryAt=0,failures=0,capped=false,lastFetchAt=0,selected,people=[],palette={'?':'#8E969F'};
+// 담당자 노선 색: 인디고 · 민트 · 코랄 · 스카이블루 · 오렌지 · 핑크 · 틸 · 그 뒤 보조색
+const COLORS=['#593CFF','#32C27A','#FF646D','#319DFF','#F5A30F','#E968B2','#13B8A6','#8B5CF6','#0EA5E9','#D97706','#DB2777','#65A30D'];
+let repo='',due='',list=[],loading=false,last='',retryAt=0,failures=0,capped=false,lastFetchAt=0,selected,people=[],palette={'?':'#A3A0B5'};
 // GitHub 로그인 상태. 토큰은 서버의 암호화 쿠키에만 있고, 여기에는 아이디와 프로필 사진만 둔다.
 let auth={available:false,loggedIn:false,login:'',avatar:'',expired:false};
 const avatars=new Map();let MAP=new Map();

@@ -103,7 +103,7 @@ function renderAuth(){
     }
     s.hidden=!s.childNodes.length;
   }
-  if(typeof renderPicker==='function'&&$('setup')&&!$('setup').hidden)renderPicker();
+  if(typeof renderHome==='function'&&$('setup')&&!$('setup').hidden)renderHome();
 }
 
 // 조회 한도 안내 (마지막으로 받은 GitHub 응답 기준)
