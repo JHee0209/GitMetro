@@ -249,13 +249,20 @@ function renderPerson(focus){
   box.append(nx);
   const labelsRow=el('div',undefined,'xlabels');labelsRow.append(el('span','들어오는 선행 이슈'),el('span'),el('span','남은 이슈'));box.append(labelsRow);
   const xline=el('div',undefined,'xline');
-  const rows=[...mine].sort((a,b)=>DETAIL_ORDER.indexOf(ph.get(a.number))-DETAIL_ORDER.indexOf(ph.get(b.number))||reach(b.number)-reach(a.number)||a.number-b.number);
+  const sorted=[...mine].sort((a,b)=>DETAIL_ORDER.indexOf(ph.get(a.number))-DETAIL_ORDER.indexOf(ph.get(b.number))||reach(b.number)-reach(a.number)||a.number-b.number);
+  // 같은 노선 안의 선행 이슈는 그 이슈보다 위에 오도록 순서를 맞춘다 (서로 기다리는 경우는 원래 순서대로)
+  const inLine=new Set(sorted.map(x=>x.number)),rows=[],seen=new Set();
+  const visit=(x,stack)=>{if(seen.has(x.number)||stack.has(x.number))return;stack.add(x.number);for(const d of deps(x))if(inLine.has(d)&&d!==x.number)visit(m.get(d),stack);stack.delete(x.number);if(!seen.has(x.number)){seen.add(x.number);rows.push(x)}};
+  for(const x of sorted)visit(x,new Set());
   for(const i of rows){
     const p=ph.get(i.number),row=el('div',undefined,'xrow');row.dataset.n=i.number;
     const feeds=el('div',undefined,'feeds');
     const ds=[...deps(i)].sort((a,b)=>completed(m.get(a))-completed(m.get(b))||a-b);
+    // 같은 노선에 이미 역으로 있는 내 이슈는 선행 카드로 또 그리지 않는다
+    const own=ds.filter(n=>inLine.has(n)),outer=ds.filter(n=>!inLine.has(n));
     if(!ds.length)feeds.append(el('span','선행 이슈 없음','nofeed'));
-    for(const n of ds)feeds.append(feedCard(n,m));
+    else if(!outer.length)feeds.append(el('span','같은 노선의 '+own.map(n=>'#'+n).join(', ')+' 다음','nofeed'));
+    for(const n of outer)feeds.append(feedCard(n,m));
     const hub=el('div',undefined,'hub');hub.append(station(i,person,p));
     const dest=el('div',undefined,'dest'),card=el('div',undefined,'dcard');
     const top=el('div',undefined,'top'),idt=el('span',undefined,'d-id');idt.append(badge(person,true),el('span',nickOf(person),'c-who'),el('b',code(i)));top.append(idt,paint(el('span',states[p],'pill '+p),person));
