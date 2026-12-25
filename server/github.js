@@ -58,6 +58,14 @@ export function apiHeaders(token, extra = {}) {
   };
 }
 
+// GitHub App이 연결된(설치된) 계정 · 조직이 하나도 없는지. 확인하지 못하면 false (로그인은 그대로 진행)
+export async function hasNoInstallations(cfg, token) {
+  try {
+    const r = await fetch(cfg.githubApi + '/user/installations?per_page=1', { headers: apiHeaders(token), signal: AbortSignal.timeout(8000) });
+    return r.ok && (await r.json()).total_count === 0;
+  } catch { return false; }
+}
+
 export async function fetchUser(cfg, token) {
   let r;
   try {

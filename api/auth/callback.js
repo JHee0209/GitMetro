@@ -1,11 +1,11 @@
 // GET /api/auth/callback  (GitHub OAuth App에 등록한 주소)
 // state를 확인하고, 인가 코드와 PKCE verifier로 토큰을 받은 뒤 암호화 세션 쿠키에 저장한다.
-import { timingSafeEqual } from 'node:crypto';
+import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { getConfig, authActiveFor } from '../../server/config.js';
 import { redirect, methodNotAllowed } from '../../server/http.js';
 import { withAuthResult } from '../../server/validate.js';
-import { readTx, clearTxCookie, sessionCookie } from '../../server/session.js';
-import { exchangeCode, exchangeInstallCode, tokenFields, fetchUser } from '../../server/github.js';
+import { readTx, txCookie, clearTxCookie, sessionCookie } from '../../server/session.js';
+import { exchangeCode, exchangeInstallCode, tokenFields, fetchUser, hasNoInstallations } from '../../server/github.js';
 
 function sameString(a, b) {
   const x = Buffer.from(String(a)), y = Buffer.from(String(b));
@@ -65,6 +65,12 @@ export default {
     if (!user) return redirect(withAuthResult(ret, 'error'), clear);
 
     const session = { v: 2, ...tokens, login: user.login, id: user.id, avatar: user.avatar, iat: Date.now() };
+    // GitHub App 방식에서 연결된 계정 · 조직이 아직 없으면, IssuRO를 거치지 않고 GitHub의 조직 · 저장소 고르기 화면으로 바로 이어 준다.
+    // (특정 저장소 노선도를 보다가 로그인한 경우는 그 노선도로 그대로 돌아간다)
+    if (cfg.appSlug && !new URL(ret, 'http://local').searchParams.has('repo') && await hasNoInstallations(cfg, tokens.at)) {
+      const mark = await txCookie(cfg, { kind: 'install', state: randomBytes(32).toString('base64url'), verifier: '', ret });
+      return redirect(cfg.installUrl, [mark, await sessionCookie(cfg, session)]);
+    }
     return redirect(withAuthResult(ret, 'ok'), [...clear, await sessionCookie(cfg, session)]);
   },
 };

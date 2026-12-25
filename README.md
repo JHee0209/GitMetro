@@ -11,7 +11,7 @@
 ## 쓰는 법
 
 1. 첫 화면에서 저장소를 골라요.
-   - **첫 화면:** 아직 발급 전인 승차권 모양 카드에 「GitHub로 로그인하고 내 저장소 선택」 버튼 하나만 있어요. 로그인 없이 보려면 `?repo=owner/repo` 링크로 바로 열 수 있어요. 로그인 서버가 없는 곳(정적 파일만 올린 곳)에서는 공개 저장소 주소를 넣는 칸과 개인 토큰 설정이 나와요.
+   - **첫 화면:** 아직 발급 전인 승차권 모양 카드에 「GitHub로 로그인」 버튼 하나만 있어요. 로그인 없이 보려면 `?repo=owner/repo` 링크로 바로 열 수 있어요. 로그인 서버가 없는 곳(정적 파일만 올린 곳)에서는 공개 저장소 주소를 넣는 칸과 개인 토큰 설정이 나와요.
    - **GitHub로 로그인하면:** 같은 자리의 카드가 내 승차권으로 바뀌어요. 저장소 드롭다운 위에서 「내 저장소」와 「조직 저장소」 중 고르고 가져와요. 「내 저장소」는 최근 선택 · 내 저장소 · 협업 저장소, 「조직 저장소」는 내가 속한 조직(비공개 멤버십 포함)을 고른 뒤 그 조직의 공개 저장소를 보여줘요. 목록에 없는 조직 이름이나 공개 저장소 주소도 직접 넣을 수 있어요.
    - `/?example=1`로 열면 GitHub를 조회하지 않고 예시 데이터로 노선도를 보여줘요(소개 · 포트폴리오용 링크).
 2. 주소가 `?repo=owner/repo` 형태로 바뀌어요. 이 링크를 보내면 받은 사람은 바로 같은 노선도를 볼 수 있어요.
@@ -204,16 +204,16 @@ $b = New-Object byte[] 32; [Security.Cryptography.RandomNumberGenerator]::Create
    - **Homepage URL:** 서비스 주소 (예: `https://<프로젝트 이름>.vercel.app`)
    - **Callback URL:** 서비스 주소 + `/api/auth/callback`
    - **Expire user authorization tokens:** 켬
-   - **Request user authorization (OAuth) during installation:** **켬** (GitHub에서 조직 · 저장소를 고르고 Install & Authorize를 누르면 로그인까지 한 번에 끝나고 IssuRO로 돌아와요. GitHub가 이 흐름에서는 state를 주지 않아서, IssuRO는 그 브라우저에서 IssuRO가 설치 화면으로 보낸 경우에만 로그인시켜요)
+   - **Request user authorization (OAuth) during installation:** 끔 (켜도 동작해요)
    - **Enable Device Flow:** 끔
-   - **Setup URL:** 위 옵션을 켜면 비활성화돼요. 끈 채로 쓸 때만 서비스 주소 + `/`, **Redirect on update** 켬
+   - **Setup URL:** 서비스 주소 + `/` , **Redirect on update:** 켬 (저장소를 고르고 나면 IssuRO로 돌아와요)
    - **Webhook → Active:** 끔
    - **Repository permissions:** **Contents**, **Issues**, **Pull requests**를 **Read-only**로 (Metadata는 자동으로 Read-only). Organization · Account permissions는 하나도 안 켜요
    - **Where can this GitHub App be installed?:** Any account (다른 조직에도 설치할 수 있게)
 3. 만든 뒤 화면의 **Client ID**(`Iv…`)를 복사하고, **Generate a new client secret**으로 Client Secret을 만들어 바로 복사해요. **Private key는 만들 필요 없어요** (IssuRO는 사용자 토큰만 써요).
 4. 앱 화면 주소 `https://github.com/apps/<slug>`에서 `<slug>`를 확인해요.
 5. Vercel 환경변수: `GITHUB_CLIENT_ID` · `GITHUB_CLIENT_SECRET`을 GitHub App 값으로 바꾸고 `GITHUB_APP_SLUG=<slug>`를 추가한 뒤 **Redeploy**.
-6. IssuRO 첫 화면의 「GitHub에서 조직 · 저장소 고르고 시작하기」를 누르면 GitHub 설치 화면(`installations/select_target`)으로 가요. 조직과 저장소를 고르고 Install & Authorize를 누르면 로그인된 채 IssuRO로 돌아와 그 저장소가 바로 열려요. 조직마다 처음 한 번만 하면 되고, 같은 조직 팀원은 「로그인만 하기」로 바로 써요. 조직 관리자가 아니면 「Request」로 설치를 요청하고, 관리자가 승인하면 그 조직 저장소가 보여요.
+6. IssuRO에서 「GitHub로 로그인」을 눌러요. 연결된 계정 · 조직이 없으면 GitHub의 조직 · 저장소 고르기 화면으로 바로 이어지고, 고르고 나면 IssuRO로 돌아와요. 조직마다 처음 한 번만 하면 되고, 같은 조직 팀원은 로그인만 하면 돼요. 조직 관리자가 아니면 「Request」로 요청하고 관리자가 승인해야 보여요.
 
 GitHub App 사용자 토큰은 **앱과 사용자 둘 다 접근할 수 있는 저장소**만 읽을 수 있어요. 그래서 설치되지 않은 저장소나 내가 권한 없는 저장소는 보이지 않아요. OAuth App 방식에서 바꾸면 이미 로그인한 사람은 다음에 목록을 열 때 한 번 다시 로그인하라는 안내를 봐요.
 

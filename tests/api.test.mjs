@@ -390,5 +390,14 @@ test('GitHub App 설치하면서 로그인: IssuRO에서 시작한 설치만 로
   const j4 = new Jar();
   const r4 = await j4.get(APP + '/api/auth/install?return=/');
   assert.match(r4.headers.get('location'), /^\/api\/auth\/login\?return=/);
+  // 보통 로그인: 연결된 곳이 없으면 로그인된 채 바로 설치 화면으로, 있으면 IssuRO로
+  await control({ installs: [] });
+  const first = await login('alice', '/', GHAPP);
+  assert.equal(first.r3.headers.get('location'), GH + '/apps/issuro-test/installations/select_target');
+  assert.equal((await (await first.jar.get(GHAPP + '/api/auth/me')).json()).loggedIn, true);
+  const onMap = await login('alice', '/?repo=t/r', GHAPP);
+  assert.match(onMap.r3.headers.get('location'), /auth=ok/);
+  await control({ installs: [{ id: 44, account: 'team', type: 'org', repos: ['team/web'], members: ['alice'] }] });
+  assert.equal((await login('alice', '/', GHAPP)).r3.headers.get('location'), '/?auth=ok');
   await control({ installs: [], installFlow: null });
 });

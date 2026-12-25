@@ -16,12 +16,7 @@ function renderHome(){
   // 로그인을 쓸 수 있는 곳(Vercel)에서는 GitHub 로그인 하나만 보여 준다. 로그인이 없는 곳(정적 파일만 올린 곳)은 주소 입력을 그대로 둔다.
   const loginOnly=!logged&&auth.available;
   $('setup-form').classList.toggle('login-only',loginOnly);
-  // GitHub App 방식: 큰 버튼은 GitHub에서 조직 · 저장소 고르기와 로그인을 한 번에, 작은 링크는 로그인만
-  const appMode=auth.mode==='app';
-  $('gh-login').href=appMode?installHref():loginHref();
-  $('gh-login-web').textContent=appMode?'GitHub에서 조직 · 저장소 고르고 시작하기':'GitHub로 로그인하고 내 저장소 선택';
-  $('gh-login-mob').textContent=appMode?'GitHub에서 저장소 고르기':'GitHub로 로그인';
-  $('gh-login-only').hidden=!appMode;$('gh-login-only').href=loginHref();
+  $('gh-login').href=loginHref();
   // 최근 저장소: 비로그인 카드 아래에만 (로그인하면 목록 안 「최근 선택」에 보여 준다)
   const r=recent(),box=$('recent');box.replaceChildren();
   for(const x of r.slice(0,6)){const b=el('button',x);b.type='button';b.onclick=()=>{if(loginOnly)goRepo(x);else{$('repo-input').value=x;$('repo-input').focus()}};box.append(b)}
