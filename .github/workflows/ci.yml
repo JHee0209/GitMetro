@@ -1,0 +1,58 @@
+name: CI
+
+# PR을 올리거나 main에 올라올 때마다 테스트를 돌린다.
+# 모의 GitHub 서버만 쓰므로 실제 비밀키 · Vercel 환경변수는 필요 없다.
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: 테스트
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: 의존성 설치
+        run: npm ci
+
+      - name: 단위 · 서버 API 테스트
+        run: npm test
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Playwright 설치
+        run: |
+          pip install playwright==1.63.0
+          python -m playwright install --with-deps chromium
+
+      - name: 브라우저 테스트
+        run: python tests/e2e.py
+        env:
+          E2E_OUT: e2e-shots
+
+      - name: 브라우저 테스트 화면 저장
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-shots
+          path: e2e-shots
+          retention-days: 7
+          if-no-files-found: ignore

@@ -4,6 +4,7 @@
 const GH_MARK='M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z';
 const AUTH_MESSAGES={
   ok:'GitHub로 로그인했어요. 이제 개인별 조회 한도로 불러와요.',
+  requested:'조직 관리자에게 IssuRO 설치를 요청했어요. 관리자가 승인하면 그 조직의 저장소가 목록에 나와요.',
   cancelled:'GitHub 로그인을 취소했어요. 로그인 없이 계속 쓸 수 있어요.',
   expired:'로그인 시간이 지났어요. 다시 「GitHub로 로그인」을 눌러 주세요.',
   state:'로그인 요청을 확인하지 못했어요. 다시 「GitHub로 로그인」을 눌러 주세요.',
@@ -34,8 +35,8 @@ async function initAuth(force){
     // 서버는 있는데 설정이 덜 된 상태(setup: incomplete)면 곧 고쳐질 수 있으니 30초만 기억한다
     if(!d||d.enabled!==true){store.set(NOAUTH,String(Date.now()+(d&&d.setup==='incomplete'?30e3:10*60e3)));return}
     store.del(NOAUTH);auth.available=true;
-    // GitHub App 방식이면 설치 화면 주소를 받는다 (https://github.com/apps/<이름>/installations/new 모양만)
-    if(d.mode==='app'&&typeof d.install_url==='string'){try{const u=new URL(d.install_url);if(/^https?:$/.test(u.protocol)&&/^\/apps\/[a-z0-9-]+\/installations\/new$/.test(u.pathname)){auth.mode='app';auth.installUrl=u.href}}catch{}}
+    // GitHub App 방식이면 설치 화면 주소를 받는다 (https://github.com/apps/<이름>/installations/select_target 모양만)
+    if(d.mode==='app'&&typeof d.install_url==='string'){try{const u=new URL(d.install_url);if(/^https?:$/.test(u.protocol)&&/^\/apps\/[a-z0-9-]+\/installations\/(new|select_target)$/.test(u.pathname)){auth.mode='app';auth.installUrl=u.href}}catch{}}
     if(d.loggedIn===true&&typeof d.login==='string'&&/^[A-Za-z0-9-]{1,39}$/.test(d.login)){auth.loggedIn=true;auth.login=d.login;auth.avatar=safeAvatar(d.avatar_url)}
     else auth.expired=d.expired===true;
   }catch{store.set(NOAUTH,String(Date.now()+5*60e3))}
@@ -143,6 +144,6 @@ function renderRate(){
 function showAuthResult(code){
   const msg=AUTH_MESSAGES[code];if(!msg)return;
   const n=$('auth-notice');if(!n)return;
-  n.textContent=msg;n.className='auth-notice'+(code==='ok'?'':code==='cancelled'?' muted':' error');n.hidden=false;
+  n.textContent=msg;n.className='auth-notice'+(code==='ok'||code==='requested'?'':code==='cancelled'?' muted':' error');n.hidden=false;
   setTimeout(()=>{n.hidden=true},8000);
 }

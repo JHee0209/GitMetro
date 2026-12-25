@@ -5,7 +5,7 @@ let justLoggedIn=false,picked='',homeRepos=[],homeReposState='idle',homeShownTic
 const REPOS='issue-map:repos:',REPOS_TTL=10*60*1000,PICKED='issue-map:picked:',DDSRC='issue-map:ddsrc:',ORGS='issue-map:orgs:',ORGREPOS='issue-map:orgrepos:';
 let ddSrc='mine',ddOrg='',homeOrgs=[],homeOrgsState='idle',homeOrgsPublicOnly=false;
 // GitHub App 방식: 설치(계정 · 조직)마다 허용된 저장소
-let homeInstalls=[],homeInstallsState='idle';const INSTALLS='issue-map:installs:';const orgRepos=new Map();
+let homeInstalls=[],homeInstallsState='idle',homePub=[];const INSTALLS='issue-map:installs:';const orgRepos=new Map();
 const reduceMotion=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // ---------- 화면 전환 ----------
@@ -128,6 +128,7 @@ async function loadInstalls(force){
   if(homeInstallsState==='loading')return;
   if(force){try{for(const k of Object.keys(sessionStorage))if(k.startsWith(INSTALLS+identity()))sessionStorage.removeItem(k)}catch{}}
   homeInstallsState='loading';drawDd();
+  const pubTask=loadPublic();pubTask.catch(()=>{});
   try{
     const list=(await fetchList('/api/github/installs',INSTALLS+identity(),'설치 목록')).items.filter(x=>x&&Number.isInteger(x.id)&&typeof x.account==='string');
     homeInstalls=list.map(x=>({...x,repos:[],state:'loading'}));drawDd();
@@ -135,6 +136,7 @@ async function loadInstalls(force){
       try{x.repos=(await fetchList('/api/github/install-repos?id='+x.id+'&page=1',INSTALLS+identity()+':'+x.id,'저장소 목록')).items.filter(r=>r&&typeof r.full_name==='string'&&parseRepo(r.full_name)===r.full_name);x.state='ok'}
       catch(e){if(e.message==='session')throw e;x.state=e.message}
     }));
+    await pubTask;
     homeInstallsState='ok';
   }catch(e){if(e.message==='session')return;homeInstallsState=e.message}
   drawDd();
@@ -146,25 +148,43 @@ async function loadInstalls(force){
 function autoPickInstalled(){
   const just=session.get(JUSTINSTALLED);session.del(JUSTINSTALLED);
   const all=homeInstalls.flatMap(x=>x.repos.map(r=>r.full_name));
+  if(just==='request'){showAuthResult('requested');openDd();return}
   if(just){
-    const ins=homeInstalls.find(x=>String(x.id)===just)||(homeInstalls.length===1?homeInstalls[0]:null);
-    const list=ins?ins.repos.map(r=>r.full_name):all;
+    // 방금 설치한 곳을 정확히 찾았을 때만 그 저장소로 바로 간다 (다른 계정 저장소로 잘못 넘어가지 않게)
+    const ins=homeInstalls.find(x=>String(x.id)===just);
+    const list=ins?ins.repos.map(r=>r.full_name):[];
     if(list.length===1){setPicked(list[0]);goRepo(list[0],$('ticket').querySelector('.go-btn'));return}
-    if(list.length){setPicked(list[0]);openDd();return}
+    if(list.length)setPicked(list[0]);
+    openDd();return;
   }
   if(!picked&&all.length===1)setPicked(all[0]);
+}
+// 설치하지 않아도 볼 수 있는 공개 저장소: 내 계정 + 공개로 표시한 조직 멤버십 (조직은 최대 12곳)
+async function loadPublic(){
+  const ok=r=>r&&typeof r.full_name==='string'&&parseRepo(r.full_name)===r.full_name&&!r.archived;
+  const groups=[];
+  try{groups.push({account:auth.login,type:'user',repos:(await fetchList('/api/github/public-repos?page=1',INSTALLS+identity()+':pub','저장소 목록')).items.filter(ok)})}catch(e){if(e.message==='session')throw e}
+  try{
+    const orgs=(await fetchList('/api/github/orgs',INSTALLS+identity()+':orgs','조직 목록')).items.filter(o=>o&&typeof o.login==='string'&&/^[A-Za-z0-9-]{1,39}$/.test(o.login)).slice(0,12);
+    const lists=await Promise.all(orgs.map(o=>fetchList('/api/github/org-repos?org='+encodeURIComponent(o.login)+'&page=1',INSTALLS+identity()+':org:'+o.login.toLowerCase(),'조직 저장소').then(x=>x.items.filter(ok)).catch(e=>{if(e.message==='session')throw e;return []})));
+    orgs.forEach((o,i)=>groups.push({account:o.login,type:'org',avatar_url:o.avatar_url,repos:lists[i]}));
+  }catch(e){if(e.message==='session')throw e}
+  homePub=groups;
 }
 function installButton(text,cls){const a=el('a',undefined,cls);a.href=auth.installUrl;a.append(el('span',text));return a}
 function drawInstalls(list,q,match,none){
   const box=$('dd-orgs');box.hidden=true;box.replaceChildren();
   if(homeInstallsState==='loading'&&!homeInstalls.length){list.append(el('p','설치한 계정 · 조직의 저장소를 불러오는 중이에요…','dd-msg'));return}
   if(homeInstallsState!=='ok'&&homeInstallsState!=='loading'&&homeInstallsState!=='idle'){const m=el('p',homeInstallsState+' ','dd-msg');const b=el('button','다시 불러오기','dd-retry');b.type='button';b.onclick=()=>loadInstalls(true);m.append(b);list.append(m);return}
-  if(homeInstallsState==='ok'&&!homeInstalls.length){
+  // 설치한 곳의 저장소와 겹치지 않는 공개 저장소만 따로 묶는다
+  const seen=new Set(homeInstalls.flatMap(x=>x.repos.map(r=>r.full_name.toLowerCase())));
+  const pub=homePub.map(g=>({...g,repos:g.repos.filter(r=>!seen.has(r.full_name.toLowerCase()))})).filter(g=>g.repos.length);
+  if(homeInstallsState==='ok'&&!homeInstalls.length&&!pub.length){
     const e=el('div',undefined,'dd-empty-app');
     e.append(el('p','아직 IssuRO에 연결한 저장소가 없어요.','dd-empty-t'),el('p','GitHub에서 내 계정이나 조직을 고르고, 노선도로 볼 저장소를 선택해 주세요. 비공개 저장소도 읽기 전용으로 볼 수 있어요.','dd-empty-s'),installButton('GitHub에서 저장소 고르기','dd-install primary'));
     list.append(e);return;
   }
-  const known=new Map();for(const x of homeInstalls)for(const r of x.repos)known.set(r.full_name.toLowerCase(),r);
+  const known=new Map();for(const x of [...homePub,...homeInstalls])for(const r of x.repos)known.set(r.full_name.toLowerCase(),r);
   const recentPicks=[...new Set([store.get(PICKED+identity())||'',...recent()].filter(Boolean))].slice(0,3).map(n=>known.get(n.toLowerCase())||{full_name:n,description:''}).filter(match);
   if(recentPicks.length){list.append(el('p','최근 선택한 저장소','dd-group'));for(const x of recentPicks)list.append(repoButton(x))}
   let shown=0;
@@ -178,10 +198,21 @@ function drawInstalls(list,q,match,none){
     else if(!items.length)list.append(el('p','고른 저장소가 없어요.','dd-msg'));
     for(const r of items){shown++;list.append(repoButton(r))}
   }
+  const pubShown=pub.map(g=>({...g,items:g.repos.filter(match)})).filter(g=>g.items.length);
+  if(pubShown.length){
+    list.append(el('p','공개 저장소 · 연결 없이 볼 수 있어요','dd-group dd-pub-title'));
+    for(const g of pubShown){
+      const h=el('p',undefined,'dd-group dd-inst dd-pub');const av=el('span',undefined,'dd-org-av');
+      const src=safeAvatar(g.avatar_url);if(src){const img=document.createElement('img');img.src=src;img.alt='';img.referrerPolicy='no-referrer';av.append(img)}else av.textContent=g.account.slice(0,1).toUpperCase();
+      h.append(av,el('span',g.account),el('small',g.type==='org'?'조직 · 공개':'내 계정 · 공개'));list.append(h);
+      for(const r of g.items){shown++;list.append(repoButton(r))}
+    }
+  }
   if(q&&!shown&&!recentPicks.length)list.append(none());
   const foot=el('div',undefined,'dd-app-foot');
   foot.append(installButton('+ 저장소 추가 · 다른 조직에 연결','dd-install'));
   const rf=el('button','목록 새로고침','dd-retry dd-refresh');rf.type='button';rf.onclick=()=>loadInstalls(true);foot.append(rf);
+  foot.prepend(el('p','조직의 비공개 저장소나 목록에 없는 조직은 그 조직에 IssuRO를 연결하면 보여요. 관리자는 바로 설치하고, 멤버는 설치를 요청할 수 있어요.','dd-org-help'));
   list.append(foot);
 }
 

@@ -20,6 +20,8 @@ const KINDS = {
   // GitHub App: 내가 볼 수 있는 설치(계정 · 조직)와 설치마다 허용된 저장소 (비공개 포함, 읽기 전용)
   installs: { maxPage: 1, user: true, path: () => '/user/installations', query: (p) => `per_page=100&page=${p}` },
   installrepos: { maxPage: 5, install: true, path: (q) => `/user/installations/${q.id}/repositories`, query: (p) => `per_page=100&page=${p}` },
+  // 내 계정의 공개 저장소. GitHub App 사용자 토큰은 설치 없이도 공개 정보는 읽을 수 있다.
+  pubrepos: { maxPage: 1, user: true, path: (q, s) => `/users/${encodeURIComponent(s.login)}/repos`, query: (p) => `type=owner&sort=pushed&per_page=100&page=${p}` },
   // 고른 조직의 공개 저장소 (최근 작업 순)
   orgrepos: { maxPage: 3, org: true, path: (q) => `/orgs/${encodeURIComponent(q.org)}/repos`, query: (p) => `type=public&sort=pushed&per_page=100&page=${p}` },
 };
@@ -194,7 +196,7 @@ export async function handleRepoList(request, kind) {
         }
       }
     }
-    const slim = kind === 'issues' ? slimIssues : kind === 'repos' || kind === 'orgrepos' ? slimRepos : kind === 'orgs' ? slimOrgs : slimBranches;
+    const slim = kind === 'issues' ? slimIssues : kind === 'repos' || kind === 'orgrepos' || kind === 'pubrepos' ? slimRepos : kind === 'orgs' ? slimOrgs : slimBranches;
     return json(slim(data), 200, headers);
   }
   if (gh.status === 403 || gh.status === 429) {

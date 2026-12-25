@@ -38,7 +38,7 @@ export function getConfig() {
     secure: base ? base.protocol === 'https:' : true,
     callbackUrl: base ? base.origin + '/api/auth/callback' : '',
     appSlug,
-    installUrl: appSlug ? `${GITHUB_WEB}/apps/${appSlug}/installations/new` : '',
+    installUrl: appSlug ? `${GITHUB_WEB}/apps/${appSlug}/installations/select_target` : '',
     githubWeb: GITHUB_WEB,
     githubApi: GITHUB_API,
   };

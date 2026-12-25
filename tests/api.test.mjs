@@ -326,7 +326,7 @@ test('GitHub App 방식: scope 없이 로그인, 설치한 계정 · 조직의 �
   assert.equal(authorize.searchParams.get('scope'), null, 'GitHub App은 scope를 보내지 않는다');
   const me = await (await jar.get(GHAPP + '/api/auth/me')).json();
   assert.equal(me.mode, 'app');
-  assert.equal(me.install_url, GH + '/apps/issuro-test/installations/new');
+  assert.equal(me.install_url, GH + '/apps/issuro-test/installations/select_target');
   const ins = await (await jar.get(GHAPP + '/api/github/installs')).json();
   assert.deepEqual(ins.map((x) => [x.id, x.account, x.type]), [[11, 'alice', 'user'], [22, 'team', 'org']]);
   assert.deepEqual(Object.keys(ins[0]).sort(), ['account', 'avatar_url', 'id', 'selection', 'type']);
@@ -340,6 +340,11 @@ test('GitHub App 방식: scope 없이 로그인, 설치한 계정 · 조직의 �
   const iss = await jar.get(GHAPP + '/api/github/issues?owner=team&repo=web&page=1');
   assert.equal(iss.status, 200);
   assert.equal((await iss.json()).length, 1);
+  // 설치 없이 볼 수 있는 내 공개 저장소
+  await control({ repo: { name: 'alice/blog', issues: [], branches: [] } });
+  const pub = await jar.get(GHAPP + '/api/github/public-repos?page=1');
+  assert.equal(pub.status, 200);
+  assert.ok((await pub.json()).some((r) => r.full_name === 'alice/blog'));
   // OAuth App 방식 서버에서는 설치 목록 주소가 없다
   const { jar: j2 } = await login('alice');
   assert.equal((await j2.get(APP + '/api/github/installs')).status, 404);
