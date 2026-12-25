@@ -1,4 +1,4 @@
-/* GitMetro 디자인 토큰 */
+/* IssuRO 디자인 토큰 */
 :root{
   --bg:#F8F7FF;--surface:#fff;--ink:#11111B;--muted:#626275;--rule:#E2DDF8;--edge:#E6E1F8;--soft:#F0EDFB;
   --primary:#5035F5;--primary-hover:#4024DB;--primary-light:#EEE9FF;--grid:#DCD4FF;
@@ -697,7 +697,7 @@ footer code{background:#ECE8FB;border-radius:4px;padding:1px 6px;font-size:12.5p
 .h-map{flex:1 1 0;min-height:110px;margin-top:clamp(8px,1.6vh,20px)}
 .map-svg{position:absolute;inset:0;width:100%;height:100%;aspect-ratio:auto}
 .h-foot{padding:clamp(6px,1.2vh,14px) 20px clamp(10px,1.8vh,22px)}
-/* 승차권의 GitMetro 로고 */
+/* 승차권의 IssuRO 로고 */
 .t-gm{display:grid;place-items:center;border-radius:50%;background:#fff}
 /* 저장소 가져올 곳: 내 저장소 / 조직 저장소 */
 .dd-src{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:#F3F0FD;border-radius:10px;padding:4px;margin-bottom:8px}
@@ -909,4 +909,25 @@ ol.brief-list li,.brief-list li.go{cursor:pointer}.brief-list li.go:hover span{c
 @media(min-width:761px){
   .xrow .feeds{transform:translateY(-26px)}
   .xrow .feeds:has(.nofeed:only-child){transform:none}
+}
+
+/* IssuRO 브랜드 이름: Issu는 기존 글자색, RO는 브랜드 보라 (승차권 위에서는 흰색 + 민트) */
+.brand-name{white-space:nowrap}
+.brand-accent{color:#5835ED}
+.t-brand .brand-name{color:#FFFFFF}
+.t-brand .brand-accent{color:inherit}  /* 승차권 위에서는 IssuRO 전체를 흰색으로 */
+
+/* 상단 프로필: 사진만 (아이디는 화면 읽기용으로만 남기고 메뉴 안에 표시) */
+.profile.is-avatar{border:0;background:none;padding:0;gap:6px}
+.profile.is-avatar .who-name{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.pf-av{width:44px;height:44px;border-radius:50%;overflow:hidden;flex:none;display:grid;place-items:center;background:var(--primary-light);box-shadow:0 0 0 2px #fff,0 0 0 3.5px #DCD3FF;transition:box-shadow .15s}
+.pf-av img{width:100%;height:100%;object-fit:cover;display:block;box-shadow:none}
+.pf-ini{font-size:14px;font-weight:800;color:var(--primary);letter-spacing:-.02em}
+.profile.is-avatar:hover .pf-av,.profile.is-avatar[aria-expanded="true"] .pf-av{box-shadow:0 0 0 2px #fff,0 0 0 3.5px var(--primary)}
+.profile.is-avatar:focus-visible{outline:none}.profile.is-avatar:focus-visible .pf-av{box-shadow:0 0 0 2px #fff,0 0 0 4px var(--primary)}
+.menu-user{font-size:16px;font-weight:800;color:var(--ink);margin:0 0 4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(max-width:760px){.pf-av{width:36px;height:36px}.pf-ini{font-size:12px}}
+/* 좁은 화면: 상단의 「이슈 만드는 법」은 숨긴다 */
+@media(max-width:760px){
+  .h-nav [data-guide],.bar .actions>[data-guide],.bar .actions>[data-guide]+.h-sep{display:none}
 }

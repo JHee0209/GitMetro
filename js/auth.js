@@ -19,7 +19,7 @@ function loginHref(){return '/api/auth/login?return='+encodeURIComponent('/'+loc
 function loginLink(text,cls){const a=el('a',undefined,cls||'btn gh-login');a.href=loginHref();a.append(svgIcon(GH_MARK,'gh-mark'),el('span',text||'GitHub로 로그인'));return a}
 
 // 로그인 기능이 있는 서버(Vercel)인지, 로그인했는지 확인한다.
-// 이 기능이 없는 곳(Netlify 등)에서는 한 번 확인한 뒤 하루 동안 다시 묻지 않는다.
+// 이 기능이 없는 곳(정적 파일만 올린 곳)에서는 한 번 확인한 뒤 하루 동안 다시 묻지 않는다.
 async function initAuth(force){
   auth={available:false,loggedIn:false,login:'',avatar:'',expired:false};
   // 예시 페이지만 따로 올린 곳(포트폴리오 등)에서는 로그인 서버가 없으니 묻지 않는다
@@ -73,9 +73,11 @@ function authBox(){
   const btn=el('button',undefined,'profile');btn.type='button';btn.setAttribute('aria-haspopup','true');btn.setAttribute('aria-expanded','false');
   const menu=el('div',undefined,'auth-menu');menu.hidden=true;
   if(mode==='oauth'){
-    if(auth.avatar){const img=new Image();img.alt='';img.src=auth.avatar+(auth.avatar.includes('?')?'&':'?')+'s=48';img.width=24;img.height=24;img.onerror=()=>img.remove();btn.append(img)}
-    btn.append(el('span','@'+auth.login,'who-name'));btn.setAttribute('aria-label','@'+auth.login+' 로그인 메뉴');
-    menu.append(el('p','GitHub 로그인으로 조회하고 있어요.','menu-head'),el('p','공개 저장소만 볼 수 있어요. 비공개 저장소는 개인 토큰을 써 주세요.','menu-sub'));
+    // 상단에는 프로필 사진만. 사진이 없거나 못 불러오면 아이디 첫 글자 동그라미. 아이디는 메뉴 안에서 보여 준다.
+    const av=el('span',undefined,'pf-av'),ini=()=>{av.replaceChildren(el('span',auth.login.slice(0,2).toUpperCase(),'pf-ini'))};
+    if(auth.avatar){const img=new Image();img.alt='';img.src=auth.avatar+(auth.avatar.includes('?')?'&':'?')+'s=88';img.width=44;img.height=44;img.onerror=ini;av.append(img)}else ini();
+    btn.classList.add('is-avatar');btn.append(av,el('span','@'+auth.login,'who-name'));btn.setAttribute('aria-label','@'+auth.login+' 로그인 메뉴');btn.title='@'+auth.login;
+    menu.append(el('p','@'+auth.login,'menu-user'),el('p','GitHub 로그인으로 조회하고 있어요.','menu-head'),el('p','공개 저장소만 볼 수 있어요. 비공개 저장소는 개인 토큰을 써 주세요.','menu-sub'));
     if(getToken())menu.append(menuButton('저장된 개인 토큰 쓰기',()=>useMode('token')));
     menu.append(menuButton('로그아웃',logout,'menu-item danger'));
   }else{
@@ -85,7 +87,7 @@ function authBox(){
     menu.append(menuButton('개인 토큰 지우기',clearToken,'menu-item danger'));
   }
   const rateP=el('p','','menu-rate');rateP.dataset.rate='1';menu.append(rateP);
-  btn.append(el('span','▾','caret'));
+  if(!btn.classList.contains('is-avatar'))btn.append(el('span','▾','caret'));
   btn.onclick=e=>{e.stopPropagation();const open=menu.hidden;closeMenus();menu.hidden=!open;btn.setAttribute('aria-expanded',String(open));if(open)renderRate()};
   box.append(btn,menu);return box;
 }

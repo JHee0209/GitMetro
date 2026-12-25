@@ -11,7 +11,7 @@ function renderHome(){
   const logged=authMode()==='oauth'&&auth.loggedIn;
   $('setup-form').hidden=logged;$('ticket').hidden=!logged;
   $('or-wrap').hidden=logged||!auth.available;
-  // 로그인을 쓸 수 있는 곳(Vercel)에서는 GitHub 로그인 하나만 보여 준다. 로그인이 없는 곳(Netlify 등)은 주소 입력을 그대로 둔다.
+  // 로그인을 쓸 수 있는 곳(Vercel)에서는 GitHub 로그인 하나만 보여 준다. 로그인이 없는 곳(정적 파일만 올린 곳)은 주소 입력을 그대로 둔다.
   const loginOnly=!logged&&auth.available;
   $('setup-form').classList.toggle('login-only',loginOnly);
   $('gh-login').href=loginHref();
@@ -373,7 +373,7 @@ function exampleData(){
 function showExample(){
   repo='example/gitmetro';
   $('setup').hidden=true;$('dash').hidden=false;$('dash').classList.add('is-example');
-  document.title='예시 노선도 | GitMetro';$('title').textContent='예시 노선도';
+  document.title='예시 노선도 | IssuRO';$('title').textContent='예시 노선도';
   const a=$('repo-link');a.removeAttribute('href');a.textContent='예시 노선도 · 실제 저장소가 아니에요';
   for(const id of ['refresh','share'])$(id).hidden=true;
   $('change').textContent='내 저장소로 보기';$('change').onclick=()=>{location.href=window.GITMETRO_HOME||'/'};

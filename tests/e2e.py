@@ -1,5 +1,5 @@
 # 브라우저 테스트 (Playwright, Chromium). 실행: python3 tests/e2e.py
-# 3100: 로그인 켜진 Vercel 흉내 / 3101: 환경변수 없는 Vercel 흉내 / 3102: Netlify처럼 정적 파일만
+# 3100: 로그인 켜진 Vercel 흉내 / 3101: 환경변수 없는 Vercel 흉내 / 3102: 정적 파일만 (로그인 서버 없음)
 import json, os, re, subprocess, sys, time, urllib.request
 from urllib.parse import urlparse, parse_qs
 from playwright.sync_api import sync_playwright
@@ -89,18 +89,18 @@ try:
     check('CSP 적용 상태에서 화면 · 로그인 버튼 정상, CSP 위반 없음', not csp and pg.locator('.line-row').count() >= 2, csp[:2])
     ctx.close()
 
-    # ===== Netlify처럼: /api가 없다 =====
+    # ===== 정적 파일만: /api가 없다 =====
     ctx = setup_ctx(br); pg = watch(ctx.new_page())
     pg.goto(STATIC + '/?repo=t/r&due=2026-12-31'); loaded(pg)
     me_calls = [u for u in pg._reqs if '/api/auth/me' in u]
-    check('Netlify: 로그인 서버 확인은 한 번만 시도', len(me_calls) == 1, me_calls)
-    check('Netlify: 로그인 버튼 없음', pg.locator('.gh-login').count() == 0)
-    check('Netlify: 노선도 정상', pg.locator('.line-row').count() >= 2 and '이슈 6개' in pg.text_content('#status'), pg.text_content('#status'))
-    check('Netlify: 조회 한도 표시(응답 헤더 값)', re.search(r'남은 GitHub 조회\s*\d+ / 60회', pg.inner_text('#rate')) and '초기화 예정' in pg.inner_text('#rate'), pg.inner_text('#rate'))
-    check('Netlify: 같은 네트워크 안내 + 개인 토큰 안내', '같은 네트워크' in pg.inner_text('#rate') and '개인 토큰' in pg.inner_text('#rate'))
+    check('정적 호스팅: 로그인 서버 확인은 한 번만 시도', len(me_calls) == 1, me_calls)
+    check('정적 호스팅: 로그인 버튼 없음', pg.locator('.gh-login').count() == 0)
+    check('정적 호스팅: 노선도 정상', pg.locator('.line-row').count() >= 2 and '이슈 6개' in pg.text_content('#status'), pg.text_content('#status'))
+    check('정적 호스팅: 조회 한도 표시(응답 헤더 값)', re.search(r'남은 GitHub 조회\s*\d+ / 60회', pg.inner_text('#rate')) and '초기화 예정' in pg.inner_text('#rate'), pg.inner_text('#rate'))
+    check('정적 호스팅: 같은 네트워크 안내 + 개인 토큰 안내', '같은 네트워크' in pg.inner_text('#rate') and '개인 토큰' in pg.inner_text('#rate'))
     pg._reqs.clear(); pg.reload(); loaded(pg)
-    check('Netlify: 새로고침 뒤 /api 요청 반복 없음', not [u for u in pg._reqs if '/api/' in u], [u for u in pg._reqs if '/api/' in u])
-    check('Netlify: 404 외 오류 없음', all('404' in e for e in pg._errs), pg._errs)
+    check('정적 호스팅: 새로고침 뒤 /api 요청 반복 없음', not [u for u in pg._reqs if '/api/' in u], [u for u in pg._reqs if '/api/' in u])
+    check('정적 호스팅: 404 외 오류 없음', all('404' in e for e in pg._errs), pg._errs)
     ctx.close()
 
     # ===== 환경변수 없는 Vercel =====
@@ -127,6 +127,7 @@ try:
     check('로그인 후 같은 저장소 · 마감일로 복귀', q.get('repo') == ['t/r'] and q.get('due') == ['2026-12-31'] and 'auth' not in q, pg.url)
     check('로그인 성공 안내', '로그인했어요' in pg.text_content('#auth-notice'))
     check('로그인 상태: @아이디 + 프로필 사진', pg.inner_text('#auth-slot .profile').startswith('@alice') and pg.locator('#auth-slot .profile img').count() == 1, pg.inner_text('#auth-slot'))
+    check('상단 프로필: 사진만 보이고 드롭다운 삼각형 없음 · 아이디는 메뉴 안에', pg.locator('#auth-slot .profile .pf-av').count() == 1 and pg.locator('#auth-slot .profile .caret').count() == 0 and not pg.locator('#auth-slot .profile .who-name').evaluate('e => e.getBoundingClientRect().width > 2'))
     check('로그인 후 조회는 서버(/api/github)를 거침', any('/api/github/issues' in u for u in pg._reqs) and len(direct['log']) == direct_before, (len(direct['log']), direct_before))
     check('로그인 후 조회 한도: 개인 한도 표시', re.search(r'@alice\s*남은 GitHub 조회\s*[\d,]+ / 5,000회', pg.inner_text('#rate')), pg.inner_text('#rate'))
     check('D-Day 유지', 'D-' in pg.text_content('#due-btn') and '12월 31일 마감' in pg.text_content('#due-btn'), pg.text_content('#due-btn'))
@@ -213,7 +214,10 @@ try:
     check('시작 화면: 로그인을 쓸 수 있으면 주소 입력 없이 GitHub 로그인만', '우리 팀의 이슈를' in pg.inner_text('.h-title') and not pg.locator('#repo-input').is_visible() and not pg.locator('#token-box').is_visible() and pg.locator('#gh-login').is_visible())
     check('시작 화면: 헤더에 로그인 버튼 중복 없음 · 예시 보기 링크 · 움직임 멈추기 버튼 없음', pg.locator('.h-top .gh-login').count() == 0 and pg.locator('.h-nav a[href="/?example=1"]').count() == 0 and pg.locator('#map-pause').count() == 0)
     check('시작 화면: 스크롤 없이 한 화면', pg.evaluate('document.documentElement.scrollHeight <= innerHeight + 1'), pg.evaluate('[document.documentElement.scrollHeight, innerHeight]'))
-    check('승차권 로고: GM 글자 대신 GitMetro 로고 · 로그인 전에도 같은 승차권 모양', pg.locator('.t-gm svg').count() == pg.locator('.t-gm').count() >= 1 and not any('GM' in t for t in pg.locator('.t-gm').all_text_contents()))
+    check('승차권 로고: GM 글자 대신 로고 심볼 · 로그인 전에도 같은 승차권 모양', pg.locator('.t-gm svg').count() == pg.locator('.t-gm').count() >= 1 and not any('GM' in t for t in pg.locator('.t-gm').all_text_contents()))
+    check('IssuRO 브랜드: 탭 제목 · 로고 글자 · 예전 이름 안 보임', pg.title() == 'IssuRO — GitHub 이슈 노선도' and pg.locator('.h-logo .brand-name').inner_text() == 'IssuRO' and pg.locator('.h-logo .brand-accent').inner_text() == 'RO' and 'GitMetro' not in pg.evaluate('document.documentElement.outerHTML'))
+    check('IssuRO 브랜드: 로고 RO 색 (흰 배경 보라 · 승차권 위 전부 흰색)', pg.evaluate("getComputedStyle(document.querySelector('.h-logo .brand-accent')).color") == 'rgb(88, 53, 237)' and pg.evaluate("getComputedStyle(document.querySelector('.t-brand .brand-accent')).color") == 'rgb(255, 255, 255)' and pg.evaluate("getComputedStyle(document.querySelector('.t-brand .brand-name')).color") == 'rgb(255, 255, 255)')
+    check('IssuRO 브랜드: 설명 · 공유 메타데이터', 'GitHub 이슈를 지하철 노선도처럼' in pg.get_attribute('meta[name=description]', 'content') and pg.get_attribute('meta[property="og:title"]', 'content') == 'IssuRO — GitHub 이슈 노선도' and pg.get_attribute('meta[name="twitter:card"]', 'content') == 'summary')
     check('시작 화면: 하단 예시 노선도 (API 호출 없음)', pg.locator('#map-svg .st').count() >= 10 and not any('api.github.com' in u or '/api/github' in u for u in pg._reqs))
     pg.wait_for_timeout(1700)
     check('예시 노선도: 기본 툴팁 #9 검색 기능', '#9 검색 기능' in pg.inner_text('#map-tip'))
@@ -222,6 +226,7 @@ try:
     pg.screenshot(path=OUT + '/3-setup-desktop.png')
     ex = watch(ctx.new_page()); ex.goto(APP + '/?example=1'); ex.wait_for_selector('.line-row')
     check('예시 보기: GitHub 조회 없이 예시 노선도', '예시 노선도' in ex.inner_text('#title') and ex.locator('.line-row').count() >= 3 and not any('api.github.com' in u or '/api/github' in u for u in ex._reqs) and ex.locator('.track-svg .st.done').count() and ex.locator('.track-svg .st.work').count() and ex.locator('.track-svg .st.blocked').count())
+    check('IssuRO 브랜드: 노선도 화면 탭 제목 · 로고', ex.title() == '예시 노선도 | IssuRO' and ex.locator('#brand .brand-name').inner_text() == 'IssuRO' and 'GitMetro' not in ex.inner_text('body'))
     check('기본 화면: 요약 카드 3개 + 탭 3개', ex.locator('#lay-brief .brief-card').count() == 3 and ex.locator('.lay-tab').count() == 3 and not ex.locator('#sec-ranks').is_visible())
     r2 = ex.locator('.line-row').nth(2); bb = r2.locator('.left').bounding_box(); ex.mouse.move(bb['x'] + 5, bb['y'] + 5); ex.wait_for_timeout(100)
     check('담당자 줄: 이름이 아닌 곳에 올려도 강조', 'hl' in (r2.get_attribute('class') or '') and 'focus' in (ex.locator('#lines').get_attribute('class') or ''))
@@ -245,7 +250,7 @@ try:
     check('말풍선은 짧게 (4줄 이하)', ex.locator('#tip > *').count() <= 5, ex.inner_text('#tip'))
     ex.close()
     pg.goto(STATIC + '/'); pg.wait_for_selector('#setup:not([hidden])')
-    check('로그인이 없는 곳(Netlify)에서는 주소 입력 · 개인 토큰 그대로', pg.locator('#repo-input').is_visible() and pg.locator('#token-box').is_visible() and pg.get_attribute('#repo-input', 'placeholder').startswith('GitHub 저장소 주소를 넣어'))
+    check('로그인이 없는 곳(정적 호스팅)에서는 주소 입력 · 개인 토큰 그대로', pg.locator('#repo-input').is_visible() and pg.locator('#token-box').is_visible() and pg.get_attribute('#repo-input', 'placeholder').startswith('GitHub 저장소 주소를 넣어'))
     pg.fill('#repo-input', 't/secret'); pg.click('#token-box summary'); pg.fill('#token-input', 'pat-ok'); pg.click('#setup-form .go-btn'); loaded(pg)
     check('개인 토큰: 비공개 저장소 조회', '이슈 1개' in pg.text_content('#status') and all(x['auth'] == 'Bearer pat-ok' for x in direct['log'][-2:]), pg.text_content('#status'))
     check('개인 토큰: 인증 방식 표시', '개인 토큰' in pg.inner_text('#auth-slot'))

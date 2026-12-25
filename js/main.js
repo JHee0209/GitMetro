@@ -3,7 +3,7 @@
 
 // ---------- 시작 화면 ----------
 function showSetup(){
-  $('setup').hidden=false;$('dash').hidden=true;document.title='GitMetro';
+  $('setup').hidden=false;$('dash').hidden=true;document.title='IssuRO — GitHub 이슈 노선도';
   $('repo-input').value=parseRepo(new URLSearchParams(location.search).get('repo')||'')||'';
   $('token-saved').hidden=!getToken();
   renderHome();
@@ -68,7 +68,7 @@ function saveDue(){if(!repo||repo==='example/gitmetro')return;if(due)store.set(D
   if(q.has('example')||window.GITMETRO_EXAMPLE){showExample();return}
   if(!repo||q.has('change')){showSetup();return}
   $('setup').hidden=true;$('dash').hidden=false;
-  const name=repo.split('/')[1];document.title=name+' 노선도 | GitMetro';$('title').textContent=name+' 노선도';
+  const name=repo.split('/')[1];document.title=name+' 노선도 | IssuRO';$('title').textContent=name+' 노선도';
   const a=$('repo-link');a.href='https://github.com/'+repo+'/issues';a.textContent=repo.replace('/',' / ');a.title='GitHub에서 이슈 보기';
   if(!due){const d=store.get(DUEKEY+repo.toLowerCase())||'';if(/^\d{4}-\d{2}-\d{2}$/.test(d)){due=d;const u=new URLSearchParams(location.search);u.set('due',d);history.replaceState(null,'',location.pathname+'?'+u.toString())}}
   else saveDue();
