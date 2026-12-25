@@ -38,7 +38,7 @@ async function initAuth(force){
 
 function closeMenus(){for(const m of document.querySelectorAll('.auth-menu'))m.hidden=true;for(const b of document.querySelectorAll('.profile'))b.setAttribute('aria-expanded','false')}
 document.addEventListener('click',e=>{if(!e.target.closest('.auth-box'))closeMenus()});
-document.addEventListener('keydown',e=>{if(e.key==='Escape')closeMenus()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeMenus();const p=$('due-pop');if(p&&!p.hidden){p.hidden=true;$('due-btn').setAttribute('aria-expanded','false')}}});
 
 function menuButton(text,fn,cls){const b=el('button',text,cls||'menu-item');b.type='button';b.onclick=()=>{closeMenus();fn()};return b}
 

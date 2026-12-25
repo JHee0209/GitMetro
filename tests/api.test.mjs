@@ -9,16 +9,27 @@ import { createHash, randomBytes } from 'node:crypto';
 import { createMock } from './mock-github.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const APP = 'http://localhost:3100', GH = 'http://127.0.0.1:3200', NOENV = 'http://localhost:3101';
+import net from 'node:net';
+// 다른 프로그램이 쓰는 포트와 겹치지 않게 빈 포트를 고른다
+const freePort = () => new Promise((res, rej) => { const s = net.createServer(); s.once('error', rej); s.listen(0, '127.0.0.1', () => { const { port } = s.address(); s.close(() => res(port)); }); });
+const [P_APP, P_NOENV, P_GH] = [await freePort(), await freePort(), await freePort()];
+const APP = `http://localhost:${P_APP}`, GH = `http://127.0.0.1:${P_GH}`, NOENV = `http://localhost:${P_NOENV}`;
 const SECRET = 'test-session-secret-0123456789-abcdefghij';
-const mock = createMock({ port: 3200 });
+const mock = createMock({ port: P_GH });
 const servers = []; let logs = '';
 
 function startServer(port, env) {
-  const p = spawn(process.execPath, ['tools/dev-server.mjs'], { cwd: ROOT, env: { PATH: process.env.PATH, PORT: String(port), ...env } });
+  // 비밀값이 섞이지 않도록 실행에 꼭 필요한 시스템 변수만 넘긴다 (Windows는 SystemRoot 등이 없으면 실행이 안 됨)
+  const base = {};
+  for (const k of ['PATH', 'Path', 'PATHEXT', 'SystemRoot', 'SYSTEMROOT', 'windir', 'TEMP', 'TMP', 'HOME', 'USERPROFILE', 'APPDATA', 'LOCALAPPDATA', 'ComSpec']) if (process.env[k] !== undefined) base[k] = process.env[k];
+  const p = spawn(process.execPath, ['tools/dev-server.mjs'], { cwd: ROOT, env: { ...base, PORT: String(port), ...env } });
   p.stdout.on('data', (d) => { logs += d; }); p.stderr.on('data', (d) => { logs += d; });
   servers.push(p);
-  return new Promise((res) => p.stdout.once('data', res));
+  return new Promise((res, rej) => {
+    const t = setTimeout(() => rej(new Error('개발 서버가 시작되지 않았어요 (포트 ' + port + ')\n' + logs)), 10000);
+    p.stdout.once('data', () => { clearTimeout(t); res(); });
+    p.once('exit', (code) => { clearTimeout(t); rej(new Error('개발 서버가 종료됐어요 (코드 ' + code + ')\n' + logs)); });
+  });
 }
 const control = (c) => fetch(GH + '/__control', { method: 'POST', body: JSON.stringify(c) });
 const state = () => fetch(GH + '/__state').then((r) => r.json());
@@ -27,8 +38,8 @@ before(async () => {
   await mock.listen();
   await control({ repo: { name: 't/r', issues: Array.from({ length: 3 }, (_, i) => ({ number: i + 1, title: 'Issue ' + (i + 1), state: 'open', state_reason: null, body: '## 선행\n- #1', user: { login: 'x' }, assignees: [{ login: 'alice', avatar_url: 'https://avatars.githubusercontent.com/u/1' }], labels: [{ name: 'bug' }], reactions: { '+1': 0 } })), branches: [{ name: 'main' }, { name: '2-fix' }] } });
   await control({ repo: { name: 't/secret', issues: [], branches: [], private: true } });
-  await startServer(3100, { GITHUB_CLIENT_ID: 'test-client-id', GITHUB_CLIENT_SECRET: 'test-client-secret', SESSION_SECRET: SECRET, APP_BASE_URL: APP, GITHUB_WEB_BASE_URL: GH, GITHUB_API_BASE_URL: GH });
-  await startServer(3101, {});
+  await startServer(P_APP, { GITHUB_CLIENT_ID: 'test-client-id', GITHUB_CLIENT_SECRET: 'test-client-secret', SESSION_SECRET: SECRET, APP_BASE_URL: APP, GITHUB_WEB_BASE_URL: GH, GITHUB_API_BASE_URL: GH });
+  await startServer(P_NOENV, {});
 });
 after(async () => { servers.forEach((p) => p.kill()); await mock.close(); });
 
@@ -238,7 +249,7 @@ test('사용자 격리: 각자 자기 토큰으로만 조회한다', async () =>
 });
 
 test('미리보기 주소 · 환경변수 없음: 로그인을 끄고 기존 기능에 맡긴다', async () => {
-  assert.deepEqual(await (await fetch('http://127.0.0.1:3100/api/auth/me')).json(), { enabled: false });
+  assert.deepEqual(await (await fetch(`http://127.0.0.1:${P_APP}/api/auth/me`)).json(), { enabled: false });
   assert.deepEqual(await (await fetch(NOENV + '/api/auth/me')).json(), { enabled: false });
   const r = await fetch(NOENV + '/api/auth/login?return=' + encodeURIComponent('/?repo=t/r'), { redirect: 'manual' });
   assert.equal(r.headers.get('location'), '/?repo=t%2Fr&auth=unavailable');

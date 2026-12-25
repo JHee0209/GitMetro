@@ -38,6 +38,22 @@ function station(i,k,ph,interactive=true){
   }else s.setAttribute('aria-hidden','true');
   return s;
 }
+function trainIcon(){
+  const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');svg.setAttribute('viewBox','0 0 20 18');svg.setAttribute('class','train');svg.setAttribute('aria-hidden','true');
+  const add=(tag,attrs)=>{const n=document.createElementNS(ns,tag);for(const[k,v]of Object.entries(attrs))n.setAttribute(k,v);svg.append(n)};
+  add('rect',{x:3,y:1,width:14,height:13,rx:4,fill:'currentColor'});add('rect',{x:5.5,y:3.5,width:9,height:4.5,rx:1.2,fill:'#fff'});
+  add('circle',{cx:7,cy:11,r:1.2,fill:'#fff'});add('circle',{cx:13,cy:11,r:1.2,fill:'#fff'});
+  add('path',{d:'M6 14 L4 17 M14 14 L16 17',stroke:'currentColor','stroke-width':1.8,'stroke-linecap':'round'});
+  return svg;
+}
+// 노선 위의 역: 진행 중인 역 위에는 열차를 그리고, 아래에는 이슈 번호를 단다
+function stop(i,k,ph,label){
+  const w=paint(el('div',undefined,'st '+ph),k);
+  if(ph==='work')w.append(trainIcon());
+  const dot=el('div',undefined,'st-dot');dot.append(station(i,k,ph));w.append(dot);
+  if(label)w.append(el('span',code(i),'st-label'));
+  return w;
+}
 function selectIssue(n,scroll=true){selected=n;$('pick').value=String(n);renderChain();if(scroll)$('chain').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'})}
 function chip(i){
   const b=paint(el('button',undefined,'chip'),owner(i));
@@ -280,11 +296,17 @@ function render(){
     const mine=list.filter(i=>group(i).includes(k));
     const left=mine.filter(i=>i.state==='open').length;
     const row=paint(el('div',undefined,'line-row'),k);
-    const w=el('button',undefined,'who');w.type='button';w.append(badge(k),el('strong',who(k)));w.onclick=()=>selectPerson(k);row.dataset.k=k;
+    const w=el('button',undefined,'who');w.type='button';const nm=el('span',undefined,'who-text');nm.append(el('strong',who(k)));
+    if(k!=='?')nm.append(el('span',(people.indexOf(k)+1)+'호선','line-no'));else nm.append(el('span','담당자 없음','line-no none'));
+    w.append(badge(k),nm);w.onclick=()=>selectPerson(k);row.dataset.k=k;
     const track=el('div',undefined,'track'),inner=el('div',undefined,'track-in');
     const ordered=mine.filter(i=>i.state==='open'||completed(i)).map(i=>[i,phase(i,m)]).sort((a,b)=>ORDER.indexOf(a[1])-ORDER.indexOf(b[1])||a[0].number-b[0].number);
-    for(const [i,ph] of ordered)inner.append(station(i,k,ph));
-    inner.style.width='min(100%,'+ordered.length*54+'px)';if(ordered.length===1)inner.classList.add('solo');inner.style.minWidth=ordered.length*26+'px';
+    const dense=ordered.length>30;if(dense)inner.classList.add('dense');
+    for(const [i,ph] of ordered)inner.append(stop(i,k,ph,!dense));
+    // 지나온 구간(완료 · 진행 중까지)은 진하게, 남은 구간은 연하게
+    let reached=-1;ordered.forEach(([,ph],n)=>{if(ph==='done'||ph==='work')reached=n});
+    inner.style.setProperty('--done',(ordered.length>1&&reached>=0?reached/(ordered.length-1)*100:0)+'%');
+    inner.style.width='min(100%,'+ordered.length*(dense?30:62)+'px)';if(ordered.length===1)inner.classList.add('solo');inner.style.minWidth=ordered.length*(dense?24:44)+'px';
     if(ordered.length)track.append(inner);else track.append(el('span','역이 없어요','line-empty'));
     const solved=mine.filter(completed).length,l=el('div',undefined,'left'),mini=el('div',undefined,'mini'),mf=el('i');
     mf.style.width=(mine.length?solved/mine.length*100:0)+'%';mini.append(mf);
@@ -342,17 +364,21 @@ function render(){
     const blocked=new Map();
     for(const r of waitRows){const set=blocked.get(r.to)||new Set();r.items.forEach(([,dep])=>set.add(dep.number));blocked.set(r.to,set)}
     const top=[...blocked].sort((a,b)=>b[1].size-a[1].size).slice(0,3);
-    const sum=el('div',undefined,'wait-sum');sum.append(el('p','다른 사람이 끝나기를 기다리는 이슈가 많은 사람','wait-sum-title'));
+    const sum=el('div',undefined,'wait-sum');sum.append(el('p','먼저 끝내 주면 좋은 사람 (다른 사람이 이 사람의 이슈를 기다리고 있어요)','wait-sum-title'));
     const tl=el('div',undefined,'wait-top');
-    for(const [k,set] of top){const t=paint(el('button',undefined,'wait-pill'),k);t.type='button';t.append(badge(k,true),el('b',who(k)),el('span','이슈 '+set.size+'개'));t.onclick=()=>selectPerson(k);tl.append(t)}
+    for(const [k,set] of top){const t=paint(el('button',undefined,'wait-pill'),k);t.type='button';t.append(badge(k,true),el('b',who(k)),el('span','다른 사람이 기다리는 이슈 '+set.size+'개'));t.onclick=()=>selectPerson(k);tl.append(t)}
     sum.append(tl);box.append(sum);
     const ul=el('ul',undefined,'wait-list');
+    const head=el('li',undefined,'wait-head');head.append(el('span','기다리는 사람'),el('span','기다려요 →','wait-head-mid'),el('span','먼저 끝내야 하는 사람'));ul.append(head);
+    const owns=k=>k==='?'?'담당자 없는 이슈':'@'+k+'의 이슈';
     for(const r of waitRows){
       const li=paint(el('li',undefined,'wait-row'),r.to);
       const a=el('button',undefined,'wait-who');a.type='button';a.append(badge(r.from),el('span',who(r.from)));a.onclick=()=>selectPerson(r.from);
-      const arrow=el('div',undefined,'wait-arrow');arrow.append(el('span',r.items.length+'개 기다려요','wait-count'));
+      const arrow=el('div',undefined,'wait-arrow');arrow.append(el('span','이슈 '+r.items.length+'개 대기','wait-count'));
       const b=el('button',undefined,'wait-who to');b.type='button';b.append(badge(r.to),el('span',who(r.to)));b.onclick=()=>selectPerson(r.to);
       const det=el('div',undefined,'wait-issues');
+      const say=el('p',undefined,'wait-say');say.append(el('b',owns(r.from)),' '+r.items.length+'개가 ',el('b',owns(r.to)),'가 끝나기를 기다리고 있어요.');det.append(say);
+      const cap=el('p',undefined,'wait-cap');cap.append(el('span','기다리는 이슈'),el('span','→','wait-mini'),el('span','먼저 끝나야 하는 이슈'));det.append(cap);
       for(const [i,dep] of r.items){
         const line=el('p',undefined,'wait-pair');
         const x=el('button',code(i)+' '+bare(i),'wait-issue');x.type='button';x.title=i.title;x.onclick=()=>selectIssue(i.number);
@@ -366,8 +392,10 @@ function render(){
   }
 }
 function updateDeadline(){
-  $('dday-wrap').hidden=!due;if(!due)return;
+  const b=$('due-btn');b.replaceChildren();
+  if(!due){b.append(el('span','마감일 정하기','due-set'));b.title='프로젝트 마감일 정하기';return}
   const today=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
   const days=Math.round((Date.parse(due)-Date.parse(today))/86400000);
-  $('due-text').textContent=due.slice(5).replace('-','월 ').replace(/^0/,'')+'일';$('dday').textContent=days===0?'D-Day':days>0?'D-'+days:'D+'+Math.abs(days);
+  b.append(el('span',due.slice(5).replace('-','월 ').replace(/^0/,'')+'일 마감'),el('span',days===0?'D-Day':days>0?'D-'+days:'D+'+Math.abs(days),'dday'+(days<0?' over':days<=3?' soon':'')),el('span','고치기','due-edit-hint'));
+  b.title='마감일 고치기';
 }

@@ -3,7 +3,7 @@
 
 // ---------- 시작 화면 ----------
 function showSetup(){
-  $('setup').hidden=false;$('dash').hidden=true;document.title='이슈 노선도';
+  $('setup').hidden=false;$('dash').hidden=true;document.title='GitMetro';
   const r=recent();$('repo-input').value=parseRepo(new URLSearchParams(location.search).get('repo')||'')||'';
   $('token-saved').hidden=!getToken();
   $('recent-wrap').hidden=!r.length;const box=$('recent');box.replaceChildren();
@@ -34,6 +34,19 @@ for(const b of document.querySelectorAll('[data-copy]'))b.onclick=async()=>{
   try{await navigator.clipboard.writeText(t);b.textContent='복사했어요'}catch{const r=document.createRange();r.selectNodeContents($(b.dataset.copy));getSelection().removeAllRanges();getSelection().addRange(r);b.textContent='선택했어요'}
   setTimeout(()=>b.textContent='복사',1800);
 };
+// 마감일 고치기: 주소의 due 값만 바꾸고 다시 불러오지 않는다
+function setDue(v){
+  due=/^\d{4}-\d{2}-\d{2}$/.test(v||'')?v:'';
+  const q=new URLSearchParams(location.search);if(due)q.set('due',due);else q.delete('due');
+  history.replaceState(null,'',location.pathname+'?'+q.toString());updateDeadline();
+  $('due-pop').hidden=true;$('due-btn').setAttribute('aria-expanded','false');
+}
+$('due-btn').onclick=e=>{e.stopPropagation();const p=$('due-pop'),open=p.hidden;closeMenus();p.hidden=!open;$('due-btn').setAttribute('aria-expanded',String(open));if(open){$('due-edit').value=due;$('due-edit').focus()}};
+$('due-pop').onclick=e=>e.stopPropagation();
+$('due-save').onclick=()=>setDue($('due-edit').value);
+$('due-clear').onclick=()=>setDue('');
+$('due-edit').onkeydown=e=>{if(e.key==='Enter')setDue($('due-edit').value)};
+document.addEventListener('click',()=>{if(!$('due-pop').hidden){$('due-pop').hidden=true;$('due-btn').setAttribute('aria-expanded','false')}});
 $('pick').onchange=event=>selectIssue(Number(event.target.value),false);
 $('refresh').onclick=()=>refresh(true);
 
@@ -51,7 +64,7 @@ $('refresh').onclick=()=>refresh(true);
   renderAuth();showAuthResult(notice);
   if(!repo||q.has('change')){showSetup();return}
   $('setup').hidden=true;$('dash').hidden=false;
-  const name=repo.split('/')[1];document.title=name+' 이슈 노선도';$('title').textContent=name+' 이슈 노선도';
+  const name=repo.split('/')[1];document.title=name+' 노선도 | GitMetro';$('title').textContent=name+' 이슈 노선도';
   const a=$('repo-link');a.href='https://github.com/'+repo+'/issues';a.textContent=repo;
   $('brand').href='?change=1&repo='+encodeURIComponent(repo);
   updateDeadline();renderRate();
