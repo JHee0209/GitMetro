@@ -401,3 +401,11 @@ test('GitHub App 설치하면서 로그인: IssuRO에서 시작한 설치만 로
   assert.equal((await login('alice', '/', GHAPP)).r3.headers.get('location'), '/?auth=ok');
   await control({ installs: [], installFlow: null });
 });
+
+test('배포 한도: Vercel Hobby 요금제는 함수 12개까지, 모르는 조회 주소는 404', async () => {
+  const { readdirSync } = await import('node:fs');
+  const n = readdirSync(new URL('../api/', import.meta.url), { recursive: true }).filter((f) => String(f).endsWith('.js')).length;
+  assert.ok(n <= 12, `api/ 함수가 ${n}개예요 (최대 12개)`);
+  assert.equal((await fetch(APP + '/api/github/nope')).status, 404);
+  assert.equal((await fetch(APP + '/api/github/constructor')).status, 404);
+});

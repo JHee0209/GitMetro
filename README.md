@@ -135,14 +135,11 @@ js/render.js          노선, 담당자 노선 순서, 가는 길, 표 그리기
 js/layout.js          노선도 아래 요약 카드 3개와 탭 3개
 js/main.js            시작 화면, 버튼, 처음 실행
 api/auth/login.js     GET  /api/auth/login     GitHub 인증 화면으로 보내기 (state · PKCE S256)
+api/auth/install.js   GET  /api/auth/install   GitHub App 설치(조직 · 저장소 고르기) 화면으로 보내기
 api/auth/callback.js  GET  /api/auth/callback  인가 코드를 토큰으로 바꾸고 세션 쿠키 만들기
 api/auth/me.js        GET  /api/auth/me        로그인 상태 (아이디 · 프로필 사진만)
 api/auth/logout.js    POST /api/auth/logout    토큰 폐기 · 쿠키 삭제
-api/github/issues.js  GET  /api/github/issues    로그인 사용자 토큰으로 이슈 · PR 조회
-api/github/repos.js   GET  /api/github/repos     로그인 사용자가 볼 수 있는 공개 저장소 목록
-api/github/orgs.js    GET  /api/github/orgs      로그인 사용자가 공개로 속한 조직 목록
-api/github/org-repos.js GET /api/github/org-repos 고른 조직의 공개 저장소 목록
-api/github/branches.js GET /api/github/branches  로그인 사용자 토큰으로 브랜치 조회
+api/github/[kind].js   GET  /api/github/<이름>   로그인 사용자 토큰으로 GitHub 조회 (issues · branches · repos · public-repos · orgs · org-repos · installs · install-repos)
 server/               함수들이 함께 쓰는 코드 (환경변수, 암호화 세션, 토큰 갱신, 입력 검증)
 templates/task.md     저장소에 넣어 쓸 이슈 양식
 tests/                단위 · API · 브라우저 테스트와 모의 GitHub 서버
