@@ -49,7 +49,8 @@ let lastRanking=[],lastWaitRows=[],pickWho='all',pickState='all',pickQ='';
 // 선행 이슈를 「#5 @jiwoo」처럼 번호와 담당자로 (담당자가 여러 명이면 모두)
 const withOwner=n=>{const x=MAP.get(n);if(!x)return '#'+n;const a=assignees(x);return (a.length?a.map(k=>'@'+k).join(', ')+'의 ':'담당자 없는 ')+'#'+n};
 // 진행 중으로 본 근거를 짧게: PR #12 / 브랜치 / 라벨
-const shortWhy=i=>{const w=workWhy(i);return w.startsWith('PR')?w.replace(' 열림',''):w.startsWith('브랜치')?'브랜치':w?'라벨':''};
+// 말풍선의 「진행 중」 근거: 무엇을 보고 진행 중이라고 판단했는지 짧고 알아보기 쉽게
+const shortWhy=i=>{const w=workWhy(i);return w.startsWith('PR')?w:w.startsWith('브랜치')?'작업 브랜치 있음':w;};
 // ---------- 담당자별 노선 SVG ----------
 const SVGNS='http://www.w3.org/2000/svg';
 const svgEl=(tag,attrs,parent)=>{const n=document.createElementNS(SVGNS,tag);for(const[k,v]of Object.entries(attrs||{}))n.setAttribute(k,v);if(parent)parent.append(n);return n};
@@ -248,13 +249,21 @@ function renderPerson(focus){
   box.append(nx);
   const labelsRow=el('div',undefined,'xlabels');labelsRow.append(el('span','들어오는 선행 이슈'),el('span'),el('span','남은 이슈'));box.append(labelsRow);
   const xline=el('div',undefined,'xline');
-  const rows=[...mine].sort((a,b)=>DETAIL_ORDER.indexOf(ph.get(a.number))-DETAIL_ORDER.indexOf(ph.get(b.number))||reach(b.number)-reach(a.number)||a.number-b.number);
+  const sorted=[...mine].sort((a,b)=>DETAIL_ORDER.indexOf(ph.get(a.number))-DETAIL_ORDER.indexOf(ph.get(b.number))||reach(b.number)-reach(a.number)||a.number-b.number);
+  // 같은 노선 안의 선행 이슈는 그 이슈보다 위에 오도록 순서를 맞춘다 (서로 기다리는 경우는 원래 순서대로)
+  const inLine=new Set(sorted.map(x=>x.number)),rows=[],seen=new Set();
+  const visit=(x,stack)=>{if(seen.has(x.number)||stack.has(x.number))return;stack.add(x.number);for(const d of deps(x))if(inLine.has(d)&&d!==x.number)visit(m.get(d),stack);stack.delete(x.number);if(!seen.has(x.number)){seen.add(x.number);rows.push(x)}};
+  for(const x of sorted)visit(x,new Set());
   for(const i of rows){
     const p=ph.get(i.number),row=el('div',undefined,'xrow');row.dataset.n=i.number;
     const feeds=el('div',undefined,'feeds');
     const ds=[...deps(i)].sort((a,b)=>completed(m.get(a))-completed(m.get(b))||a-b);
+    // 선행이 같은 노선의 바로 위 역이면 노선이 그대로 이어지니 카드로 또 그리지 않는다.
+    // 사이에 다른 역이 끼어 있으면 그 역까지 끝내야 하는 것처럼 보이지 않게 카드로 보여 준다.
+    const prevN=rows[rows.indexOf(i)-1]?.number,own=ds.filter(n=>n===prevN),outer=ds.filter(n=>n!==prevN);
     if(!ds.length)feeds.append(el('span','선행 이슈 없음','nofeed'));
-    for(const n of ds)feeds.append(feedCard(n,m));
+    else if(!outer.length)feeds.append(el('span','바로 위 '+own.map(n=>'#'+n).join(', ')+' 다음','nofeed'));
+    for(const n of outer)feeds.append(feedCard(n,m));
     const hub=el('div',undefined,'hub');hub.append(station(i,person,p));
     const dest=el('div',undefined,'dest'),card=el('div',undefined,'dcard');
     const top=el('div',undefined,'top'),idt=el('span',undefined,'d-id');idt.append(badge(person,true),el('span',nickOf(person),'c-who'),el('b',code(i)));top.append(idt,paint(el('span',states[p],'pill '+p),person));
@@ -369,7 +378,9 @@ function render(){
 
   // 범례 겸 집계: 네 가지 상태만. '목으로 시작 가능'은 바로 시작에, '선행 확인 필요'는 기다리는 중에 함께 센다 (말풍선에는 원래 상태를 보여 줌)
   const legend=$('legend');legend.replaceChildren();
-  for(const [s,n,tipText] of [['done',doneAll,'이슈가 닫혔어요'],['work',count(open,'work'),'브랜치 · 열린 PR · 진행 중 라벨이 있어요'],['ready',count(open,'ready')+count(open,'mock'),'선행 이슈가 없거나 모두 끝났어요'+(count(open,'mock')?' (목으로 먼저 시작할 수 있는 이슈 포함)':'')],['blocked',count(open,'blocked')+count(open,'unknown'),'끝나지 않은 선행 이슈가 있어요'+(count(open,'unknown')?' (선행 번호를 확인해야 하는 이슈 포함)':'')]]){
+  // 숫자는 팀 전체 합계라는 걸 앞에 밝힌다 (담당자별 숫자가 아님)
+  {const t=el('li',undefined,'lg-all');t.append(el('span','전체'));t.title='팀 전체 이슈 기준 숫자예요';legend.append(t)}
+  for(const [s,n,tipText] of [['done',doneAll,'이슈가 닫혔어요'],['work',count(open,'work'),'브랜치 · 열린 PR · GitHub 진행 중 라벨이 있어요'],['ready',count(open,'ready')+count(open,'mock'),'선행 이슈가 없거나 모두 끝났어요'+(count(open,'mock')?' (목으로 먼저 시작할 수 있는 이슈 포함)':'')],['blocked',count(open,'blocked')+count(open,'unknown'),'끝나지 않은 선행 이슈가 있어요'+(count(open,'unknown')?' (선행 번호를 확인해야 하는 이슈 포함)':'')]]){
     const li=el('li');li.title=tipText;li.append(legendIcon(s),el('span',states[s]),el('b',String(n)));legend.append(li);
   }
 
@@ -384,7 +395,10 @@ function render(){
     const w=el('button',undefined,'who');w.type='button';const nm=el('span',undefined,'who-text');nm.append(el('strong',who(k)));
     if(me&&k.toLowerCase()===me)nm.append(el('span','나','me-tag'));
     w.append(badge(k),nm);w.onclick=()=>selectPerson(k);row.dataset.k=k;
-    w.onmouseenter=()=>{lines.classList.add('focus');row.classList.add('hl')};w.onmouseleave=()=>{lines.classList.remove('focus');row.classList.remove('hl')};
+    // 이름뿐 아니라 줄 어디를 눌러도(역 제외) 그 사람의 노선을 연다. 마우스를 올렸을 때 강조도 줄 전체에서
+    const on=()=>{lines.classList.add('focus');row.classList.add('hl')},off=()=>{lines.classList.remove('focus');row.classList.remove('hl')};
+    row.onmouseenter=on;row.onmouseleave=off;w.onfocus=on;w.onblur=off;
+    row.onclick=e=>{if(e.target.closest('.st,.stn,a,button'))return;selectPerson(k)};
     const track=el('div',undefined,'track');
     row._ordered=mine.filter(i=>i.state==='open'||completed(i)).map(i=>[i,phase(i,m)]).sort((a,b)=>ORDER.indexOf(a[1])-ORDER.indexOf(b[1])||a[0].number-b[0].number);
     row._k=k;row._hub=hub;row._hubN=hub?reach(hub):0;

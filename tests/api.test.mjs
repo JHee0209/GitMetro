@@ -78,14 +78,14 @@ test('로그인 전: 상태만 알려 주고 캐시하지 않는다', async () =
   assert.equal(r.headers.get('cache-control'), 'no-store');
 });
 
-test('로그인: PKCE S256 · state · scope 없음 · 정해진 콜백 주소', async () => {
+test('로그인: PKCE S256 · state · read:org 권한만 · 정해진 콜백 주소', async () => {
   const { jar, authorize, r1, r3 } = await login();
   const q = authorize.searchParams;
   assert.equal(authorize.origin + authorize.pathname, GH + '/login/oauth/authorize');
   assert.equal(q.get('code_challenge_method'), 'S256');
   assert.match(q.get('code_challenge'), /^[A-Za-z0-9_-]{43}$/);
   assert.ok(q.get('state').length >= 32);
-  assert.equal(q.get('scope'), null, 'scope를 요청하지 않는다');
+  assert.equal(q.get('scope'), 'read:org', '조직 목록 읽기 권한 하나만 요청한다');
   assert.equal(q.get('redirect_uri'), APP + '/api/auth/callback');
   const tx = r1.headers.getSetCookie()[0];
   assert.match(tx, /HttpOnly/); assert.match(tx, /SameSite=Lax/);
@@ -282,11 +282,21 @@ test('조직 목록 · 조직 저장소: 로그인해야 하고, 공개 저장�
   await control({ repo: { name: 'acme/app', org: true, description: '조직 앱', issues: [], branches: [] } });
   await control({ repo: { name: 'acme/hidden', org: true, issues: [], branches: [], private: true } });
   assert.equal((await fetch(APP + '/api/github/orgs', { headers: { 'sec-fetch-site': 'same-origin' } })).status, 401);
+  // 예전 로그인처럼 read:org 없이 받은 토큰: 공개 멤버십만
+  await control({ grantScope: false, privateOrgs: ['u-swagger'] });
+  const old = (await login('alice')).jar;
+  const po = await old.get(APP + '/api/github/orgs');
+  assert.equal(po.status, 200);
+  assert.equal(po.headers.get('x-gitmetro-orgs'), 'public');
+  assert.deepEqual((await po.json()).map((x) => x.login), ['acme']);
+  // read:org를 받은 로그인: 비공개 멤버십 조직까지
+  await control({ grantScope: true });
   const { jar } = await login('alice');
   const o = await jar.get(APP + '/api/github/orgs');
   assert.equal(o.status, 200);
+  assert.equal(o.headers.get('x-gitmetro-orgs'), 'all');
   const orgs = await o.json();
-  assert.deepEqual(orgs.map((x) => x.login), ['acme']);
+  assert.deepEqual(orgs.map((x) => x.login).sort(), ['acme', 'u-swagger']);
   assert.deepEqual(Object.keys(orgs[0]).sort(), ['avatar_url', 'login']);
   assert.equal((await jar.get(APP + '/api/github/org-repos?org=bad%2Fname&page=1')).status, 400);
   assert.equal((await jar.get(APP + '/api/github/org-repos?page=1')).status, 400);

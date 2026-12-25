@@ -53,7 +53,7 @@ const bare=i=>i.title.replace(/^\[[^\]]+\]\s*/,'')||i.title;
 const completed=i=>i?.state==='closed';
 const labels=i=>(i.labels||[]).map(x=>typeof x==='string'?x:x.name).join(' ');
 const workWhy=i=>{const w=i.w||[],pr=w.find(x=>x.pr),br=w.find(x=>x.br);
-  return pr?'PR #'+pr.pr+(pr.draft?' (초안)':'')+' 열림':br?'브랜치 '+br.br:/in.progress|in.review|wip|doing|진행 중|진행중|리뷰 중/i.test(labels(i))?'진행 중 라벨':''};
+  return pr?'PR #'+pr.pr+(pr.draft?' (초안)':'')+' 열림':br?'브랜치 '+br.br:/in.progress|in.review|wip|doing|진행 중|진행중|리뷰 중/i.test(labels(i))?'GitHub 「진행 중」 라벨':''};
 const contract=i=>/mock.ready|contract.ready|목으로 시작|계약 확정/i.test(labels(i));
 function phase(i,m){
   if(i.state==='closed')return 'done';

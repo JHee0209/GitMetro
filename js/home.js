@@ -3,7 +3,7 @@
 
 let justLoggedIn=false,picked='',homeRepos=[],homeReposState='idle',homeShownTicket=null;
 const REPOS='issue-map:repos:',REPOS_TTL=10*60*1000,PICKED='issue-map:picked:',DDSRC='issue-map:ddsrc:',ORGS='issue-map:orgs:',ORGREPOS='issue-map:orgrepos:';
-let ddSrc='mine',ddOrg='',homeOrgs=[],homeOrgsState='idle';const orgRepos=new Map();
+let ddSrc='mine',ddOrg='',homeOrgs=[],homeOrgsState='idle',homeOrgsPublicOnly=false;const orgRepos=new Map();
 const reduceMotion=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // ---------- 화면 전환 ----------
@@ -11,12 +11,15 @@ function renderHome(){
   const logged=authMode()==='oauth'&&auth.loggedIn;
   $('setup-form').hidden=logged;$('ticket').hidden=!logged;
   $('or-wrap').hidden=logged||!auth.available;
+  // 로그인을 쓸 수 있는 곳(Vercel)에서는 GitHub 로그인 하나만 보여 준다. 로그인이 없는 곳(Netlify 등)은 주소 입력을 그대로 둔다.
+  const loginOnly=!logged&&auth.available;
+  $('setup-form').classList.toggle('login-only',loginOnly);
   $('gh-login').href=loginHref();
   // 최근 저장소: 비로그인 카드 아래에만 (로그인하면 목록 안 「최근 선택」에 보여 준다)
   const r=recent(),box=$('recent');box.replaceChildren();
-  for(const x of r.slice(0,6)){const b=el('button',x);b.type='button';b.onclick=()=>{$('repo-input').value=x;$('repo-input').focus()};box.append(b)}
+  for(const x of r.slice(0,6)){const b=el('button',x);b.type='button';b.onclick=()=>{if(loginOnly)goRepo(x);else{$('repo-input').value=x;$('repo-input').focus()}};box.append(b)}
   $('recent-wrap').hidden=logged||!r.length;
-  $('token-box').hidden=logged;
+  $('token-box').hidden=logged||loginOnly;
   requestAnimationFrame(placeTip);if(document.fonts)document.fonts.ready.then(()=>placeTip());
   if(logged){
     if(homeShownTicket!==auth.login){
@@ -28,7 +31,7 @@ function renderHome(){
   }else if(homeShownTicket!==null){
     // 로그아웃: 다른 계정 정보가 남지 않게 비운다
     homeShownTicket=null;homeRepos=[];picked='';homeReposState='idle';
-    $('t-login').textContent='';$('t-avatar').replaceChildren();$('dd-list').replaceChildren();setPicked('');closeDd();homeOrgs=[];homeOrgsState='idle';orgRepos.clear();ddOrg='';ddSrc='mine';
+    $('t-login').textContent='';$('t-avatar').replaceChildren();$('dd-list').replaceChildren();setPicked('');closeDd();homeOrgs=[];homeOrgsState='idle';homeOrgsPublicOnly=false;orgRepos.clear();ddOrg='';ddSrc='mine';
     const c=$('setup-form');c.classList.remove('back');void c.offsetWidth;if(!reduceMotion())c.classList.add('back');
   }
 }
@@ -74,7 +77,7 @@ async function fetchRepos(force){
   });
   noteRate(r.headers);
   if(r.status===304&&cached){cached.at=Date.now();session.set(REPOS+identity(),JSON.stringify(cached));return cached.items}
-  if(r.status===401){auth.loggedIn=false;store.set(AUTHPREF,'none');renderAuth();showAuthResult('session');throw new Error('session')}
+  if(r.status===401){dropAccountLists();auth.loggedIn=false;store.set(AUTHPREF,'none');renderAuth();showAuthResult('session');throw new Error('session')}
   if(!r.ok)throw new Error(r.status===403||r.status===429?'GitHub 조회 한도에 걸렸어요. 잠시 뒤 다시 시도해 주세요.':'저장소 목록을 불러오지 못했어요.');
   const items=(await r.json()).filter(x=>x&&typeof x.full_name==='string'&&parseRepo(x.full_name)===x.full_name);
   session.set(REPOS+identity(),JSON.stringify({at:Date.now(),etag:r.headers.get('etag'),items}));
@@ -82,17 +85,17 @@ async function fetchRepos(force){
 }
 // 조직 목록 · 조직 저장소: 10분 동안 이 탭에 저장해 두고 다시 쓴다
 async function fetchList(url,key,label){
-  try{const c=JSON.parse(session.get(key)||'null');if(c&&Array.isArray(c.items)&&Date.now()-c.at<REPOS_TTL)return c.items}catch{}
+  try{const c=JSON.parse(session.get(key)||'null');if(c&&Array.isArray(c.items)&&Date.now()-c.at<REPOS_TTL)return {items:c.items,meta:c.meta||''}}catch{}
   const r=await withLock(async()=>{
     let x=await fetch(url,{credentials:'same-origin',cache:'no-store'});
     if(x.status===409)x=await fetch(url,{headers:{'X-Auth-Retry':'1'},credentials:'same-origin',cache:'no-store'});
     return x;
   });
   noteRate(r.headers);
-  if(r.status===401){auth.loggedIn=false;store.set(AUTHPREF,'none');renderAuth();showAuthResult('session');throw new Error('session')}
+  if(r.status===401){dropAccountLists();auth.loggedIn=false;store.set(AUTHPREF,'none');renderAuth();showAuthResult('session');throw new Error('session')}
   if(r.status===404)throw new Error('조직을 찾지 못했어요. 이름을 확인해 주세요.');
   if(!r.ok)throw new Error(r.status===403||r.status===429?'GitHub 조회 한도에 걸렸어요. 잠시 뒤 다시 시도해 주세요.':label+'을(를) 불러오지 못했어요.');
-  const items=await r.json();session.set(key,JSON.stringify({at:Date.now(),items}));return items;
+  const items=await r.json(),meta=r.headers.get('x-gitmetro-orgs')||'';session.set(key,JSON.stringify({at:Date.now(),items,meta}));return {items,meta};
 }
 // 조직: 공개로 속한 조직 + 내 저장소 목록에 보이는 조직 (비공개 멤버십도 저장소가 보이면 포함)
 function orgList(){
@@ -105,7 +108,7 @@ function orgList(){
 async function loadOrgs(){
   if(homeOrgsState==='ok'||homeOrgsState==='loading')return;
   homeOrgsState='loading';drawDd();
-  try{homeOrgs=await fetchList('/api/github/orgs',ORGS+identity(),'조직 목록');homeOrgsState='ok'}
+  try{const o=await fetchList('/api/github/orgs',ORGS+identity(),'조직 목록');homeOrgs=o.items;homeOrgsPublicOnly=o.meta==='public';homeOrgsState='ok'}
   catch(e){if(e.message==='session')return;homeOrgsState=e.message}
   if(!ddOrg){const l=orgList();if(l.length===1)ddOrg=l[0].login}
   if(ddOrg)loadOrgRepos(ddOrg);else drawDd();
@@ -114,7 +117,7 @@ async function loadOrgRepos(org){
   const k=org.toLowerCase(),cur=orgRepos.get(k);
   if(cur&&(cur.state==='ok'||cur.state==='loading')){drawDd();return}
   orgRepos.set(k,{state:'loading',items:[]});drawDd();
-  try{const items=(await fetchList('/api/github/org-repos?org='+encodeURIComponent(org)+'&page=1',ORGREPOS+identity()+':'+k,'조직 저장소')).filter(x=>x&&typeof x.full_name==='string'&&parseRepo(x.full_name)===x.full_name);orgRepos.set(k,{state:'ok',items})}
+  try{const items=(await fetchList('/api/github/org-repos?org='+encodeURIComponent(org)+'&page=1',ORGREPOS+identity()+':'+k,'조직 저장소')).items.filter(x=>x&&typeof x.full_name==='string'&&parseRepo(x.full_name)===x.full_name);orgRepos.set(k,{state:'ok',items})}
   catch(e){if(e.message==='session')return;orgRepos.set(k,{state:e.message,items:[]})}
   drawDd();
 }
@@ -181,6 +184,7 @@ function drawOrgs(){
   const go=el('button','열기');go.type='button';
   f.append(inp,go);inp.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();go.click()}};go.onclick=()=>{const v=inp.value.trim().replace(/^@/,'').replace(/^https?:\/\/github\.com\//i,'').replace(/\/.*$/,'');if(!/^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$/.test(v)){inp.focus();$('ticket-error').textContent='조직 이름을 확인해 주세요.';return}$('ticket-error').textContent='';pickOrg(v)};
   row.append(f);box.append(row);
+  if(homeOrgsPublicOnly){const n=el('p','공개로 표시한 조직만 보여요. ','dd-relogin');const a=el('a','다시 로그인하면 내 조직이 모두 나와요');a.href=loginHref();n.append(a);box.append(n)}
 }
 function drawDd(){
   for(const b of document.querySelectorAll('.dd-src-b')){const on=b.dataset.src===ddSrc;b.classList.toggle('on',on);b.setAttribute('aria-checked',String(on))}
@@ -191,14 +195,14 @@ function drawDd(){
   const none=()=>el('p','「'+$('dd-q').value.trim()+'」에 맞는 저장소가 없어요. 아래에 주소를 직접 넣어 보세요.','dd-msg');
   if(ddSrc==='org'){
     $('dd-q').placeholder=ddOrg?ddOrg+' 저장소 검색':'저장소 검색';
-    if(!ddOrg){if(homeOrgsState==='ok'||homeOrgsState==='idle')list.append(el('p',orgList().length?'위에서 조직을 골라 주세요.':'공개로 속한 조직이 없어요. 조직 이름을 직접 넣어 보세요.','dd-msg'));return}
+    if(!ddOrg){if(homeOrgsState==='ok'||homeOrgsState==='idle')list.append(el('p',orgList().length?'위에서 조직을 골라 주세요.':'속한 조직이 없어요. 조직 이름을 직접 넣어 보세요.','dd-msg'));return}
     const st=orgRepos.get(ddOrg.toLowerCase())||{state:'idle',items:[]};
     if(st.state==='loading'||st.state==='idle'){list.append(el('p',ddOrg+' 저장소를 불러오는 중이에요…','dd-msg'));return}
     if(st.state!=='ok'){const m=el('p',st.state+' ','dd-msg');const b=el('button','다시 불러오기','dd-retry');b.type='button';b.onclick=()=>{orgRepos.delete(ddOrg.toLowerCase());loadOrgRepos(ddOrg)};m.append(b);list.append(m);return}
     const items=st.items.filter(match);
     if(items.length){list.append(el('p',ddOrg+' 저장소','dd-group'));for(const x of items)list.append(repoButton(x))}
     else list.append(q?none():el('p',ddOrg+'에 볼 수 있는 공개 저장소가 없어요.','dd-msg'));
-    list.append(el('p','조직의 공개 저장소만 보여요. 조직이 안 보이면 GitHub 조직 People 화면에서 내 멤버십을 공개로 바꾸거나 이름을 직접 넣어 주세요.','dd-note'));
+    list.append(el('p','조직의 공개 저장소만 보여요.','dd-note'));
     return;
   }
   $('dd-q').placeholder='저장소 검색';
@@ -372,7 +376,7 @@ function showExample(){
   document.title='예시 노선도 | GitMetro';$('title').textContent='예시 노선도';
   const a=$('repo-link');a.removeAttribute('href');a.textContent='예시 노선도 · 실제 저장소가 아니에요';
   for(const id of ['refresh','share'])$(id).hidden=true;
-  $('change').textContent='내 저장소로 보기';$('change').onclick=()=>{location.href='/'};
+  $('change').textContent='내 저장소로 보기';$('change').onclick=()=>{location.href=window.GITMETRO_HOME||'/'};
   updateDeadline();
   const d=exampleData();list=assemble(d.pages,d.branches);capped=false;render();
   setStatus('예시 데이터로 그린 노선도예요. GitHub를 조회하지 않아요.');

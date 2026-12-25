@@ -27,8 +27,11 @@ export function tokenFields(data, now = Date.now()) {
   const ein = Number(data.expires_in);
   const rein = Number(data.refresh_token_expires_in);
   const rt = typeof data.refresh_token === 'string' ? data.refresh_token : '';
+  // 실제로 받은 권한 (사용자가 일부만 허용할 수도 있어서 응답 값을 그대로 기록한다)
+  const scope = typeof data.scope === 'string' ? data.scope.slice(0, 200) : '';
   return {
     at: data.access_token,
+    scope,
     atExp: ein > 0 ? now + ein * 1000 : 0,
     rt,
     rtExp: rt && rein > 0 ? now + rein * 1000 : 0,

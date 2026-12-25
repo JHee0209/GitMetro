@@ -22,6 +22,8 @@ function loginLink(text,cls){const a=el('a',undefined,cls||'btn gh-login');a.hre
 // 이 기능이 없는 곳(Netlify 등)에서는 한 번 확인한 뒤 하루 동안 다시 묻지 않는다.
 async function initAuth(force){
   auth={available:false,loggedIn:false,login:'',avatar:'',expired:false};
+  // 예시 페이지만 따로 올린 곳(포트폴리오 등)에서는 로그인 서버가 없으니 묻지 않는다
+  if(window.GITMETRO_EXAMPLE)return;
   if(!force&&Date.now()<Number(store.get(NOAUTH)||0))return;
   try{
     const opt={credentials:'same-origin',cache:'no-store'};
@@ -47,6 +49,7 @@ async function logout(){
   const id=identity();
   auth.loggedIn=false;auth.login='';auth.avatar='';store.set(AUTHPREF,'none');
   if(id.startsWith('oauth:'))dropCaches(id);
+  dropAccountLists();
   renderAuth();renderRate();
   if($('status')&&!$('dash').hidden)setStatus('로그아웃했어요. 지금 보이는 내용은 그대로 두었어요.'+(getToken()?' 저장된 개인 토큰은 쓰지 않아요. 쓰려면 위 안내에서 「저장된 개인 토큰 쓰기」를 눌러 주세요.':''));
 }

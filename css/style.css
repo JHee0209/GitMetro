@@ -815,12 +815,10 @@ ol.brief-list li,.brief-list li.go{cursor:pointer}.brief-list li.go:hover span{c
 
 /* 화면 크기별로 다른 문구 */
 .on-mob{display:none}
-.gh-merit{margin:8px 2px 0;text-align:center;font-size:13px;color:#7A7A8C;line-height:1.5}
 @media(max-width:760px){
   .on-web{display:none}.on-mob{display:inline}
   .h-sub{font-size:15px}
   .h-foot{display:none}
-  .gh-merit{font-size:12.5px;margin-top:6px}
   .h-map{min-height:200px;margin-top:6px}
   .map-tip{padding:6px 12px 7px;border-radius:12px}.mt-state{font-size:12px}.map-tip b{font-size:15px}
 }
@@ -828,3 +826,87 @@ ol.brief-list li,.brief-list li.go{cursor:pointer}.brief-list li.go:hover span{c
 
 /* 저장소 주소 칸 아이콘: 보라색 링크 */
 .ico-link,.field .ico-link,.dd-btn .ico-link{color:#5035F5}
+/* 로그인 장점 · 고급 설정 글씨를 조금 더 크게 */
+.adv{font-size:clamp(14px,1.8vh,15.5px);color:#5C5C6E}
+.h-extra{margin-top:clamp(8px,1.6vh,16px)}
+
+/* 로그인을 쓸 수 있는 곳: 주소 입력 없이 GitHub 로그인 하나만 */
+.login-only .row1,.login-only .or,.login-only #setup-error{display:none}
+.login-only .or-wrap{margin-top:0}
+.login-only .gh-out{margin-top:0;height:clamp(52px,6.8vh,60px);background:#4A2BF3;border-color:#4A2BF3;color:#fff;font-size:clamp(17px,2.2vh,19px);box-shadow:0 10px 22px -10px rgba(74,43,243,.55)}
+.login-only .gh-out:hover{background:#3A1FE0;border-color:#3A1FE0}
+.h-stage:has(.login-only:not([hidden])){max-width:620px}
+.dd-relogin{font-size:12.5px;color:#6B6B7E;margin:8px 4px 0}.dd-relogin a{color:var(--primary);font-weight:700}
+/* 홈 노선도 말풍선을 살짝 작게 */
+.map-tip{padding:8px 18px 10px;border-radius:14px}
+.mt-state{font-size:14px;gap:6px}.mt-state::before{width:10px;height:10px}
+.map-tip b{font-size:19px}
+.map-tip.is-xfer .mt-state{font-size:13px}
+@media(max-width:760px){.map-tip{padding:5px 11px 6px;border-radius:11px}.mt-state{font-size:11.5px}.map-tip b{font-size:14px}}
+
+@media(max-width:760px){.adv{font-size:14px}}
+
+/* 로그인 전 승차권: 로그인 후 승차권과 같은 모양, 아직 발급 전 */
+.login-only.h-card{background:none;border:0;box-shadow:none;padding:0}
+.h-stage:has(.login-only:not([hidden])){max-width:860px}
+.lo-pass{min-height:clamp(200px,27vh,248px)}
+.lo-pass .t-main{justify-content:center;gap:clamp(12px,2vh,18px)}
+.lo-head{display:flex;align-items:center;gap:14px;padding-bottom:clamp(10px,1.6vh,14px);border-bottom:1.5px dashed #E1DCF3}
+.lo-av{flex:none;width:clamp(40px,5.6vh,52px);height:clamp(40px,5.6vh,52px);border-radius:50%;background:#EEE9FF;display:grid;place-items:center;color:#4A2BF3}
+.lo-av-ico{width:55%;height:55%}
+.lo-txt{display:flex;flex-direction:column;gap:2px;min-width:0}
+.lo-txt b{font-size:clamp(18px,2.4vh,22px);font-weight:800;letter-spacing:-.02em;color:var(--ink)}
+.lo-txt small{font-size:14px;color:#6B6B7E}
+.login-only .lo-btn{margin:0}
+.lo-route{list-style:none;display:flex;justify-content:space-between;position:relative;margin:0;padding:0 4px}
+.lo-route::before{content:"";position:absolute;left:16.67%;right:16.67%;top:7px;height:3px;border-radius:2px;background:linear-gradient(90deg,#4A2BF3 0 25%,#DCD5FA 25%)}
+.lo-route li{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;flex:1;font-size:13px;font-weight:600;color:#8A8A9C}
+.lo-route i{width:17px;height:17px;border-radius:50%;background:#fff;border:3.5px solid #DCD5FA;box-sizing:border-box}
+.lo-route li.on{color:#4A2BF3}.lo-route li.on i{border-color:#4A2BF3;box-shadow:0 0 0 4px #EEE9FF}
+@media(max-width:760px){
+  .lo-pass .t-main{gap:12px}
+  .lo-txt small{font-size:13px}
+  .lo-route li{font-size:12px}
+}
+
+/* 담당자 줄 전체가 이름 버튼처럼: 누르면 노선 열기, 올리면 강조 */
+.line-row{cursor:pointer}
+.line-row .st,.line-row .stn{cursor:pointer}
+.line-row.hl .who strong{color:var(--line)}
+.line-row.hl:not(.on):not(.me){background:color-mix(in srgb,var(--line) 4%,transparent)}
+/* 좁은 화면: 먼저 끝나야 하는 이슈(선행)를 위에, 그 이슈를 아래에 — 위에서 아래로 읽는 순서 = 끝내는 순서 */
+@media(max-width:760px){
+  .xrow{grid-template-areas:". feeds" "hub dest"}
+  .feeds{padding:12px 0 4px 22px}
+  .feeds:not(:has(.feed)){display:none}
+  .feeds::before{content:"";position:absolute;left:-26px;width:8px;top:0;bottom:0;background:var(--line)}
+  .xrow:first-child .feeds::before{top:30px}
+  .xrow:first-child:has(.feed) .hub::before{top:0}
+  .dest{padding-top:8px}
+}
+.legend .lg-all{font-size:13px;font-weight:800;color:var(--muted);padding-right:14px;margin-right:-10px;border-right:1.5px solid var(--rule)}
+@media(max-width:760px){.legend .lg-all{font-size:12px;padding-right:10px;margin-right:-6px}}
+
+/* 좁은 화면: 「지금 확인할 것」 카드 3개를 가로로, 카드마다 핵심 하나만 */
+.brief-mini{display:none}
+@media(max-width:760px){
+  .lay-brief{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+  .lay-brief .brief-card{padding:0;border-radius:14px;overflow:hidden}
+  .lay-brief .brief-card>:not(.brief-mini){display:none}
+  .brief-mini{display:flex;flex-direction:column;align-items:flex-start;gap:6px;width:100%;height:100%;border:0;background:none;text-align:left;padding:12px 10px 11px;color:var(--ink)}
+  .brief-mini:not(:disabled):active{background:#F4F1FF}
+  .bm-label{font-size:11.5px;font-weight:700;color:var(--muted);line-height:1.3;min-height:2.6em}
+  .bm-main{display:flex;align-items:center;gap:5px;min-width:0;max-width:100%}
+  .bm-main .badge{width:20px;height:20px;font-size:8px;flex:none}
+  .bm-main b{font-size:17px;font-weight:800;letter-spacing:-.02em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+  .bm-sub{font-size:12px;font-weight:700;color:var(--primary)}
+  .brief-mini:disabled .bm-sub{color:var(--muted)}
+  .lay-h{font-size:20px;margin:28px 0 10px}
+}
+@media(max-width:760px){.bm-main b.bm-nick{font-size:14px;letter-spacing:-.01em}}
+@media(max-width:760px){.bm-main{min-height:26px}}
+/* 넓은 화면: 선행 카드를 역보다 살짝 위에 두어 「먼저」인 느낌이 나게. 선이 위에서 역으로 내려와 들어간다 */
+@media(min-width:761px){
+  .xrow .feeds{transform:translateY(-26px)}
+  .xrow .feeds:has(.nofeed:only-child){transform:none}
+}

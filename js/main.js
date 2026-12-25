@@ -65,7 +65,7 @@ function saveDue(){if(!repo||repo==='example/gitmetro')return;if(due)store.set(D
   if(auth.expired&&store.get(AUTHPREF)==='oauth'){store.set(AUTHPREF,'none');notice='session'}
   if(authResult==='ok'&&auth.loggedIn)justLoggedIn=true;
   renderAuth();showAuthResult(notice);
-  if(q.has('example')){showExample();return}
+  if(q.has('example')||window.GITMETRO_EXAMPLE){showExample();return}
   if(!repo||q.has('change')){showSetup();return}
   $('setup').hidden=true;$('dash').hidden=false;
   const name=repo.split('/')[1];document.title=name+' 노선도 | GitMetro';$('title').textContent=name+' 노선도';
