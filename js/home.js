@@ -260,6 +260,7 @@ function buildMap(){
   }
   $('hmap').addEventListener('click',()=>showMapTip(null));
   addEventListener('resize',()=>placeTip());
+  fitMap();matchMedia('(max-width:760px)').addEventListener('change',fitMap);
   showMapTip(null);
   startMapAnimation();
 }
@@ -275,6 +276,14 @@ function showMapTip(st){
   $('map-tip').className='map-tip'+($('map-tip').classList.contains('ready')?' ready':'')+(s.kind==='work'?' is-work':s.kind==='done'?' is-done':s.kind==='xfer'?' is-xfer':s.state==='기다리는 중'?' is-wait':' is-open')+(st&&!st._s.main?' moved':'');
   // 라벨이 있는 역이나 기본 #9 위에 다른 라벨이 겹치지 않게 기본 라벨 숨김
   svg.classList.toggle('tip-other',!!st&&!st._s.main);
+  placeTip();
+}
+// 모바일에서는 노선도 가운데(환승역 · 진행 중 역)만 크게 보여 준다
+const MOBILE_Q='(max-width:760px)';
+function fitMap(){
+  const svg=$('map-svg'),m=matchMedia(MOBILE_Q).matches;if(!svg)return;
+  svg.setAttribute('viewBox',m?'500 70 620 290':'0 0 1585 400');
+  const inp=$('repo-input');if(inp)inp.placeholder=m?'저장소 주소를 넣어 주세요':'GitHub 저장소 주소를 넣어 주세요 (예: owner/repo)';
   placeTip();
 }
 function placeTip(){
