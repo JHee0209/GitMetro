@@ -87,7 +87,7 @@ function authBox(){
     menu.append(menuButton('개인 토큰 지우기',clearToken,'menu-item danger'));
   }
   const rateP=el('p','','menu-rate');rateP.dataset.rate='1';menu.append(rateP);
-  btn.append(el('span','▾','caret'));
+  if(!btn.classList.contains('is-avatar'))btn.append(el('span','▾','caret'));
   btn.onclick=e=>{e.stopPropagation();const open=menu.hidden;closeMenus();menu.hidden=!open;btn.setAttribute('aria-expanded',String(open));if(open)renderRate()};
   box.append(btn,menu);return box;
 }

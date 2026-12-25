@@ -915,7 +915,7 @@ ol.brief-list li,.brief-list li.go{cursor:pointer}.brief-list li.go:hover span{c
 .brand-name{white-space:nowrap}
 .brand-accent{color:#5835ED}
 .t-brand .brand-name{color:#FFFFFF}
-.t-brand .brand-accent{color:#9DFFDE}
+.t-brand .brand-accent{color:inherit}  /* 승차권 위에서는 IssuRO 전체를 흰색으로 */
 
 /* 상단 프로필: 사진만 (아이디는 화면 읽기용으로만 남기고 메뉴 안에 표시) */
 .profile.is-avatar{border:0;background:none;padding:0;gap:6px}
