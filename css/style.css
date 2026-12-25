@@ -828,3 +828,8 @@ ol.brief-list li,.brief-list li.go{cursor:pointer}.brief-list li.go:hover span{c
 
 /* 저장소 주소 칸 아이콘: 보라색 링크 */
 .ico-link,.field .ico-link,.dd-btn .ico-link{color:#5035F5}
+/* 로그인 장점 · 고급 설정 글씨를 조금 더 크게 */
+.gh-merit{font-size:clamp(14.5px,1.9vh,16px);color:#5C5C6E;margin-top:10px}
+.adv{font-size:clamp(14px,1.8vh,15.5px);color:#5C5C6E}
+.h-extra{margin-top:clamp(8px,1.6vh,16px)}
+@media(max-width:760px){.gh-merit{font-size:13.5px}.adv{font-size:14px}}
