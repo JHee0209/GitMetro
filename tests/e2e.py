@@ -269,7 +269,7 @@ try:
     check('저장소 드롭다운: 내 저장소 목록 (비공개 제외)', any('t / r' in n for n in names) and not any('secret' in n for n in names), names)
     check('내 저장소 탭에는 조직 저장소가 섞이지 않음', not any('acme' in n for n in names), names)
     pg.click('.dd-src-b[data-src="org"]'); pg.wait_for_selector('.dd-org:has-text("u-swagger")', timeout=15000)
-    check('조직 저장소 탭: read:org로 비공개 멤버십 조직까지 자동으로', 'acme' in pg.inner_text('#dd-orgs') and 'u-swagger' in pg.inner_text('#dd-orgs') and pg.locator('.dd-relogin').count() == 0)
+    check('조직 저장소 탭: read:org로 비공개 멤버십 조직까지 자동으로', 'acme' in pg.inner_text('#dd-orgs') and 'u-swagger' in pg.inner_text('#dd-orgs') and pg.locator('.dd-relogin:not(.dd-help)').count() == 0 and pg.locator('.dd-help').count() == 1)
     pg.locator('.dd-org', has_text='acme').click(); pg.wait_for_selector('.dd-item', timeout=15000)
     check('조직을 누르면 그 조직 저장소 (공개만)', any('acme / app' in n.replace('\n',' ') for n in pg.locator('.dd-item .dd-name').all_inner_texts()) and pg.locator('.dd-item', has_text='hidden').count() == 0)
     olog = [x for x in mstate()['apiLog'] if x['kind'] in ('user-orgs-all', 'org-repos')]

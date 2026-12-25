@@ -297,6 +297,11 @@ test('조직 목록 · 조직 저장소: 로그인해야 하고, 공개 저장�
   assert.equal(o.headers.get('x-gitmetro-orgs'), 'all');
   const orgs = await o.json();
   assert.deepEqual(orgs.map((x) => x.login).sort(), ['acme', 'u-swagger']);
+  // 접근 제한이 걸려 /user/orgs에서 빠진 조직도, 공개 멤버십이면 함께 보여 준다
+  await control({ restrictedOrgs: ['acme'] });
+  const rr = await jar.get(APP + '/api/github/orgs');
+  assert.deepEqual((await rr.json()).map((x) => x.login).sort(), ['acme', 'u-swagger']);
+  await control({ restrictedOrgs: [] });
   assert.deepEqual(Object.keys(orgs[0]).sort(), ['avatar_url', 'login']);
   assert.equal((await jar.get(APP + '/api/github/org-repos?org=bad%2Fname&page=1')).status, 400);
   assert.equal((await jar.get(APP + '/api/github/org-repos?page=1')).status, 400);

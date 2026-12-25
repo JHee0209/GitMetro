@@ -185,6 +185,12 @@ function drawOrgs(){
   f.append(inp,go);inp.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();go.click()}};go.onclick=()=>{const v=inp.value.trim().replace(/^@/,'').replace(/^https?:\/\/github\.com\//i,'').replace(/\/.*$/,'');if(!/^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$/.test(v)){inp.focus();$('ticket-error').textContent='조직 이름을 확인해 주세요.';return}$('ticket-error').textContent='';pickOrg(v)};
   row.append(f);box.append(row);
   if(homeOrgsPublicOnly){const n=el('p','공개로 표시한 조직만 보여요. ','dd-relogin');const a=el('a','다시 로그인하면 내 조직이 모두 나와요');a.href=loginHref();n.append(a);box.append(n)}
+  else if(homeOrgsState==='ok'){
+    // 조직이 OAuth 앱 접근을 막아 두면(새 조직은 기본으로 켜져 있음) 목록에 안 나온다. 허용받는 방법을 알려 준다.
+    const n=el('p',orgs.length?'다른 조직이 안 보이면 그 조직이 외부 앱 접근을 막아 둔 거예요. ':'조직이 안 보이면 그 조직이 외부 앱 접근을 막아 둔 거예요. ','dd-relogin dd-help');
+    const a=el('a','GitHub에서 IssuRO 접근 허용하기');a.href='https://github.com/settings/applications';a.target='_blank';a.rel='noopener';
+    n.append(a,el('span',' (Authorized OAuth Apps → IssuRO → 조직 옆 Request, 관리자는 Grant)','dd-help-sub'));box.append(n);
+  }
 }
 function drawDd(){
   for(const b of document.querySelectorAll('.dd-src-b')){const on=b.dataset.src===ddSrc;b.classList.toggle('on',on);b.setAttribute('aria-checked',String(on))}
@@ -195,7 +201,7 @@ function drawDd(){
   const none=()=>el('p','「'+$('dd-q').value.trim()+'」에 맞는 저장소가 없어요. 아래에 주소를 직접 넣어 보세요.','dd-msg');
   if(ddSrc==='org'){
     $('dd-q').placeholder=ddOrg?ddOrg+' 저장소 검색':'저장소 검색';
-    if(!ddOrg){if(homeOrgsState==='ok'||homeOrgsState==='idle')list.append(el('p',orgList().length?'위에서 조직을 골라 주세요.':'속한 조직이 없어요. 조직 이름을 직접 넣어 보세요.','dd-msg'));return}
+    if(!ddOrg){if(homeOrgsState==='ok'||homeOrgsState==='idle')list.append(el('p',orgList().length?'위에서 조직을 골라 주세요.':'불러온 조직이 없어요. 조직 이름을 직접 넣으면 그 조직의 공개 저장소를 볼 수 있어요.','dd-msg'));return}
     const st=orgRepos.get(ddOrg.toLowerCase())||{state:'idle',items:[]};
     if(st.state==='loading'||st.state==='idle'){list.append(el('p',ddOrg+' 저장소를 불러오는 중이에요…','dd-msg'));return}
     if(st.state!=='ok'){const m=el('p',st.state+' ','dd-msg');const b=el('button','다시 불러오기','dd-retry');b.type='button';b.onclick=()=>{orgRepos.delete(ddOrg.toLowerCase());loadOrgRepos(ddOrg)};m.append(b);list.append(m);return}

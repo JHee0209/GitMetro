@@ -138,7 +138,8 @@ export async function handleRepoList(request, kind) {
   const inm = request.headers.get('if-none-match');
   const etag = validEtag(inm) ? inm : null;
 
-  let gh = await callGitHub(cfg, target, s.at, etag);
+  // 조직 목록은 ETag를 쓰지 않는다 (두 곳의 결과를 합치므로)
+  let gh = await callGitHub(cfg, target, s.at, kind === 'orgs' ? null : etag);
   if (gh && gh.status === 401 && !refreshed) {
     const r = await refresh();
     if (r === 'ok') gh = await callGitHub(cfg, target, s.at, etag);
@@ -157,6 +158,19 @@ export async function handleRepoList(request, kind) {
     let data;
     try { data = await gh.json(); } catch { data = null; }
     if (!Array.isArray(data)) return json({ code: 'upstream_error', message: 'GitHub 응답을 읽지 못했어요.' }, 502, headers);
+    // 조직이 OAuth 앱 접근을 제한하면(새 조직은 기본으로 켜져 있음) /user/orgs에 그 조직이 빠진다.
+    // 공개로 표시한 멤버십은 제한과 상관없이 보이므로 함께 합친다.
+    if (kind === 'orgs' && hasOrgScope(s)) {
+      const pub = await callGitHub(cfg, `${cfg.githubApi}/users/${encodeURIComponent(s.login)}/orgs?per_page=100&page=1`, s.at, null);
+      if (pub && pub.status === 200) {
+        let extra = null;
+        try { extra = await pub.json(); } catch { /* 무시 */ }
+        if (Array.isArray(extra)) {
+          const seen = new Set(data.map((o) => String(o?.login).toLowerCase()));
+          for (const o of extra) if (o && typeof o.login === 'string' && !seen.has(o.login.toLowerCase())) { seen.add(o.login.toLowerCase()); data.push(o); }
+        }
+      }
+    }
     const slim = kind === 'issues' ? slimIssues : kind === 'repos' || kind === 'orgrepos' ? slimRepos : kind === 'orgs' ? slimOrgs : slimBranches;
     return json(slim(data), 200, headers);
   }

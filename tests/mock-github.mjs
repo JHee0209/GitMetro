@@ -54,7 +54,7 @@ export function createMock({ port = 3200 } = {}) {
     // ----- 테스트 제어 -----
     if (p === '/__control' && req.method === 'POST') {
       const c = JSON.parse((await body(req)) || '{}');
-      for (const k of ['nextUser', 'deny', 'accessTtl', 'refreshTtl', 'forceRate', 'grantScope', 'privateOrgs']) if (k in c) st[k] = c[k];
+      for (const k of ['nextUser', 'deny', 'accessTtl', 'refreshTtl', 'forceRate', 'grantScope', 'privateOrgs', 'restrictedOrgs']) if (k in c) st[k] = c[k];
       if (c.revokeUser) { for (const t of st.access.values()) if (t.user === c.revokeUser) t.revoked = true; for (const t of st.refresh.values()) if (t.user === c.revokeUser) t.used = true; }
       if (c.expireAccessOf) for (const t of st.access.values()) if (t.user === c.expireAccessOf) t.exp = Date.now() - 1;
       if (c.repo) repos.set(c.repo.name, c.repo);
@@ -124,6 +124,7 @@ export function createMock({ port = 3200 } = {}) {
       if (!String(t.scope || '').split(/[ ,]+/).includes('read:org')) return send(res, 403, { message: 'Missing read:org' });
       const orgs = new Set([...repos.entries()].filter(([, r]) => r.org && (!r.members || r.members.includes(u))).map(([n]) => n.split('/')[0]));
       for (const o of (st.privateOrgs || [])) orgs.add(o);
+      for (const o of (st.restrictedOrgs || [])) orgs.delete(o);   // OAuth 앱 접근 제한이 걸린 조직은 빠진다
       return send(res, 200, [...orgs].map((login, i) => ({ login, id: 100 + i, avatar_url: 'https://avatars.githubusercontent.com/u/' + (100 + i) + '?v=4' })), rateHeaders(u, true));
     }
     const uo = p.match(/^\/users\/([^/]+)\/orgs$/);
