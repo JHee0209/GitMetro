@@ -49,7 +49,8 @@ let lastRanking=[],lastWaitRows=[],pickWho='all',pickState='all',pickQ='';
 // 선행 이슈를 「#5 @jiwoo」처럼 번호와 담당자로 (담당자가 여러 명이면 모두)
 const withOwner=n=>{const x=MAP.get(n);if(!x)return '#'+n;const a=assignees(x);return (a.length?a.map(k=>'@'+k).join(', ')+'의 ':'담당자 없는 ')+'#'+n};
 // 진행 중으로 본 근거를 짧게: PR #12 / 브랜치 / 라벨
-const shortWhy=i=>{const w=workWhy(i);return w.startsWith('PR')?w.replace(' 열림',''):w.startsWith('브랜치')?'브랜치':w?'라벨':''};
+// 말풍선의 「진행 중」 근거: 무엇을 보고 진행 중이라고 판단했는지 짧고 알아보기 쉽게
+const shortWhy=i=>{const w=workWhy(i);return w.startsWith('PR')?w:w.startsWith('브랜치')?'작업 브랜치 있음':w?'「진행 중」 라벨':''};
 // ---------- 담당자별 노선 SVG ----------
 const SVGNS='http://www.w3.org/2000/svg';
 const svgEl=(tag,attrs,parent)=>{const n=document.createElementNS(SVGNS,tag);for(const[k,v]of Object.entries(attrs||{}))n.setAttribute(k,v);if(parent)parent.append(n);return n};

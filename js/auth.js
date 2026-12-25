@@ -49,6 +49,7 @@ async function logout(){
   const id=identity();
   auth.loggedIn=false;auth.login='';auth.avatar='';store.set(AUTHPREF,'none');
   if(id.startsWith('oauth:'))dropCaches(id);
+  dropAccountLists();
   renderAuth();renderRate();
   if($('status')&&!$('dash').hidden)setStatus('로그아웃했어요. 지금 보이는 내용은 그대로 두었어요.'+(getToken()?' 저장된 개인 토큰은 쓰지 않아요. 쓰려면 위 안내에서 「저장된 개인 토큰 쓰기」를 눌러 주세요.':''));
 }

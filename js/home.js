@@ -77,7 +77,7 @@ async function fetchRepos(force){
   });
   noteRate(r.headers);
   if(r.status===304&&cached){cached.at=Date.now();session.set(REPOS+identity(),JSON.stringify(cached));return cached.items}
-  if(r.status===401){auth.loggedIn=false;store.set(AUTHPREF,'none');renderAuth();showAuthResult('session');throw new Error('session')}
+  if(r.status===401){dropAccountLists();auth.loggedIn=false;store.set(AUTHPREF,'none');renderAuth();showAuthResult('session');throw new Error('session')}
   if(!r.ok)throw new Error(r.status===403||r.status===429?'GitHub 조회 한도에 걸렸어요. 잠시 뒤 다시 시도해 주세요.':'저장소 목록을 불러오지 못했어요.');
   const items=(await r.json()).filter(x=>x&&typeof x.full_name==='string'&&parseRepo(x.full_name)===x.full_name);
   session.set(REPOS+identity(),JSON.stringify({at:Date.now(),etag:r.headers.get('etag'),items}));
@@ -92,7 +92,7 @@ async function fetchList(url,key,label){
     return x;
   });
   noteRate(r.headers);
-  if(r.status===401){auth.loggedIn=false;store.set(AUTHPREF,'none');renderAuth();showAuthResult('session');throw new Error('session')}
+  if(r.status===401){dropAccountLists();auth.loggedIn=false;store.set(AUTHPREF,'none');renderAuth();showAuthResult('session');throw new Error('session')}
   if(r.status===404)throw new Error('조직을 찾지 못했어요. 이름을 확인해 주세요.');
   if(!r.ok)throw new Error(r.status===403||r.status===429?'GitHub 조회 한도에 걸렸어요. 잠시 뒤 다시 시도해 주세요.':label+'을(를) 불러오지 못했어요.');
   const items=await r.json(),meta=r.headers.get('x-gitmetro-orgs')||'';session.set(key,JSON.stringify({at:Date.now(),items,meta}));return {items,meta};

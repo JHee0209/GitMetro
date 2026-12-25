@@ -283,8 +283,9 @@ try:
     check('같은 저장소를 다시 열면 기억해 둔 마감일 복원', 'due=2026-12-31' in pg.url and 'D-' in pg.text_content('#due-btn'), pg.url)
     pg.click('.lay-tab[data-id="check-sec"]'); pg.wait_for_timeout(150)
     check('이슈 정리 체크: 열린 이슈 기준으로 표시', pg.locator('#check').is_visible() and ('정리하면 좋은 이슈' in pg.inner_text('#check') or '깔끔하게' in pg.inner_text('#check')))
-    pg.goto(APP + '/'); pg.wait_for_selector('#ticket:not([hidden])'); pg.click('#t-logout'); pg.wait_for_selector('#setup-form:not([hidden])')
+    pg.goto(APP + '/'); pg.wait_for_selector('#ticket:not([hidden])'); had = pg.evaluate("Object.keys(sessionStorage).filter(k => /^issue-map:(repos|orgs|orgrepos):/.test(k)).length"); pg.click('#t-logout'); pg.wait_for_selector('#setup-form:not([hidden])')
     check('로그아웃하면 입력 카드로 돌아오고 계정 정보 비움', pg.locator('#ticket').is_hidden() and pg.inner_text('#t-login') == '' and pg.locator('.dd-item').count() == 0)
+    check('로그아웃하면 이 탭에 둔 저장소 · 조직 목록도 지움', had > 0 and pg.evaluate("Object.keys(sessionStorage).filter(k => /^issue-map:(repos|orgs|orgrepos):/.test(k)).length") == 0, had)
     ctx.close()
 
     # ===== 사용자 격리 =====
