@@ -207,11 +207,31 @@ try:
     pg.goto(APP + '/'); pg.wait_for_selector('#setup:not([hidden])')
     check('시작 화면: GitHub로 로그인 버튼', pg.locator('#setup-auth .gh-primary').count() == 1)
     check('시작 화면: 첫 화면에서 바로 GitHub 로그인 (저장소 입력 위)', pg.locator('#setup-auth .gh-primary').is_visible() and pg.locator('#setup-auth .gh-primary').bounding_box()['y'] < pg.locator('#repo-input').bounding_box()['y'])
-    check('시작 화면: 지하철 노선도 그림 · 이렇게 타요', pg.locator('.l-map .hero-map').is_visible() and pg.locator('.l-steps li').count() == 3)
+    check('시작 화면: 지하철 노선도 그림 · 이렇게 타요', pg.locator('.l-strip').is_visible() and pg.locator('.l-steps li').count() == 3)
     pg.screenshot(path=OUT + '/3-setup-desktop.png')
     pg.fill('#repo-input', 't/secret'); pg.click('#token-box summary'); pg.fill('#token-input', 'pat-ok'); pg.click('.go'); loaded(pg)
     check('개인 토큰: 비공개 저장소 조회', '이슈 1개' in pg.text_content('#status') and all(x['auth'] == 'Bearer pat-ok' for x in direct['log'][-2:]), pg.text_content('#status'))
     check('개인 토큰: 인증 방식 표시', '개인 토큰' in pg.inner_text('#auth-slot'))
+    ctx.close()
+
+    # ===== 로그인하면 내 저장소 목록에서 골라 열기 =====
+    ctx = setup_ctx(br); pg = watch(ctx.new_page())
+    ctl(nextUser='alice', reset=True)
+    pg.goto(APP + '/'); pg.wait_for_selector('#setup-auth .gh-primary')
+    pg.click('#setup-auth .gh-primary'); pg.wait_for_selector('.picker-item', timeout=15000)
+    names = pg.locator('.pi-name').all_inner_texts()
+    check('로그인 후 첫 화면: 내 저장소 목록', any('t/r' in n for n in names) and not any('secret' in n for n in names), names)
+    log = [x for x in mstate()['apiLog'] if x['kind'] == 'user-repos']
+    check('저장소 목록은 서버가 사용자 토큰으로 1번 조회 (공개만 · 최근 작업 순)', len(log) == 1 and 'sort=pushed' in log[0]['q'] and 'affiliation=' in log[0]['q'], log)
+    check('로그인 상태에서는 주소 입력 칸을 접어 둠', not pg.locator('#repo-input').is_visible() and pg.locator('#picker-other').is_visible())
+    pg.fill('#picker-q', 'zzz'); check('검색 결과 없음 안내', pg.locator('.picker-item').count() == 0 and 'zzz' in pg.inner_text('#picker-note'))
+    pg.fill('#picker-q', '')
+    pg.reload(); pg.wait_for_selector('.picker-item')
+    check('새로고침해도 10분 안에는 목록을 다시 조회하지 않음', len([x for x in mstate()['apiLog'] if x['kind'] == 'user-repos']) == 1)
+    pg.click('#picker-other'); check('「다른 저장소 주소로 열기」로 입력 칸 열림', pg.locator('#repo-input').is_visible())
+    pg.screenshot(path=OUT + '/5-picker-desktop.png')
+    pg.locator('.picker-item', has_text='t/r').first.click(); loaded(pg)
+    check('목록에서 고르면 바로 노선도 열림', 'repo=t%2Fr' in pg.url and pg.locator('.line-row').count() >= 2, pg.url)
     ctx.close()
 
     # ===== 사용자 격리 =====

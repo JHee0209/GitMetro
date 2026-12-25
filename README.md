@@ -10,7 +10,9 @@
 
 ## 쓰는 법
 
-1. 페이지를 열고 저장소를 넣어요. `owner/repo` 형식이나 GitHub 주소 모두 돼요.
+1. 페이지를 열고 저장소를 골라요.
+   - **GitHub로 로그인하면** 내 저장소 목록(내가 만들었거나 협업자 · 조직 멤버인 공개 저장소, 최근 작업 순)이 나와요. 눌러서 바로 열고, 검색도 할 수 있어요.
+   - 목록에 없는 저장소는 「다른 저장소 주소로 열기」에서 `owner/repo` 형식이나 GitHub 주소로 열어요. 로그인하지 않았을 때는 이 입력 칸이 바로 보여요.
 2. 주소가 `?repo=owner/repo` 형태로 바뀌어요. 이 링크를 보내면 받은 사람은 바로 같은 노선도를 볼 수 있어요.
 3. 상단의 「마감일 정하기」를 눌러 프로젝트 마감일을 넣으면 D-day가 함께 보여요. 날짜를 누르면 언제든 고치거나 지울 수 있고, 주소(`?due=2026-12-31`)에도 반영돼서 「링크 복사」로 팀원과 같이 볼 수 있어요. 마감 3일 전부터는 D-day가 주황색, 지나면 빨간색으로 바뀌어요.
 
@@ -93,9 +95,16 @@ GitHub는 로그인하지 않은 조회를 **공인 IP마다** 시간당 60번�
 - 같은 저장소를 30초 안에 다시 불러오지 않고, 바뀐 게 없으면 GitHub에 `If-None-Match`로 물어봐요. 로그인 · 개인 토큰 상태에서 304 응답은 조회 한도를 쓰지 않아요.
 - 로그인 기능은 이 사이트 서버(Vercel Functions)가 있을 때만 보여요. Netlify처럼 정적 파일만 있는 곳에서는 기존처럼 로그인 없이 동작해요.
 
-## 개인 토큰 (고급 설정)
+## 비공개 저장소 (개인 토큰)
 
-비공개 저장소를 볼 때만 필요해요. 시작 화면의 「고급 설정: 개인 토큰」에 Issues 읽기 권한만 있는 토큰을 넣으면 돼요. 토큰은 브라우저에만 보관하고 `api.github.com`에만 보내요.
+GitHub 로그인은 권한(scope)을 하나도 요청하지 않아서 공개 저장소만 읽어요. 비공개 저장소까지 읽으려면 저장소 수정 권한이 포함된 `repo` 권한을 받아야 해서, 대신 **읽기 전용 개인 토큰**을 쓰게 했어요.
+
+1. GitHub → Settings → Developer settings → **Fine-grained personal access tokens** → Generate new token
+2. Resource owner: 저장소 주인(개인 또는 조직), Repository access: **Only select repositories**에서 볼 저장소만 고르기
+3. Repository permissions에서 모두 **Read-only**로: **Issues**(필수), **Contents**(이슈 번호가 들어간 브랜치로 진행 중 판단), **Pull requests**(PR의 `Closes #12`로 진행 중 판단). Metadata: Read-only는 자동으로 켜져요. 쓰기 권한은 하나도 필요 없어요.
+4. 만든 토큰(`github_pat_…`)을 첫 화면의 「비공개 저장소는 개인 토큰으로 열기」에 넣고 저장소 주소와 함께 열기
+
+토큰은 이 브라우저에만 보관하고(「기억하기」를 안 고르면 탭을 닫을 때 지워짐) `api.github.com`에만 보내요. GitMetro 서버로는 보내지 않아요. 조직 저장소는 조직이 fine-grained 토큰을 허용해야 해요.
 
 GitHub 로그인과 개인 토큰이 둘 다 있으면 마지막으로 고른 쪽을 써요. 지금 쓰는 방식은 상단(프로필 또는 「개인 토큰」)에 표시돼요. GitHub에서 로그아웃해도 저장된 개인 토큰을 저절로 쓰지 않고, 「저장된 개인 토큰 쓰기」를 눌러야 써요.
 
@@ -115,6 +124,7 @@ api/auth/callback.js  GET  /api/auth/callback  인가 코드를 토큰으로 바
 api/auth/me.js        GET  /api/auth/me        로그인 상태 (아이디 · 프로필 사진만)
 api/auth/logout.js    POST /api/auth/logout    토큰 폐기 · 쿠키 삭제
 api/github/issues.js  GET  /api/github/issues    로그인 사용자 토큰으로 이슈 · PR 조회
+api/github/repos.js   GET  /api/github/repos     로그인 사용자가 볼 수 있는 공개 저장소 목록
 api/github/branches.js GET /api/github/branches  로그인 사용자 토큰으로 브랜치 조회
 server/               함수들이 함께 쓰는 코드 (환경변수, 암호화 세션, 토큰 갱신, 입력 검증)
 templates/task.md     저장소에 넣어 쓸 이슈 양식

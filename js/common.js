@@ -36,4 +36,5 @@ const api=()=>'https://api.github.com/repos/'+repo+'/issues';
 const issueUrl=n=>'https://github.com/'+repo+'/issues/'+n;
 function recent(){try{const r=JSON.parse(store.get(RECENT)||'[]');return Array.isArray(r)?r.filter(x=>typeof x==='string'):[]}catch{return []}}
 function addRecent(r){store.set(RECENT,JSON.stringify([r,...recent().filter(x=>x.toLowerCase()!==r.toLowerCase())].slice(0,8)))}
+const curDue=()=>{const d=new URLSearchParams(location.search).get('due')||'';return /^\d{4}-\d{2}-\d{2}$/.test(d)?d:''};
 const openRepo=(r,d)=>{const p=new URLSearchParams();p.set('repo',r);if(d)p.set('due',d);location.search=p.toString()};

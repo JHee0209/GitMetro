@@ -6,6 +6,7 @@
 <script defer src="js/auth.js"></script>
 <script defer src="js/deps.js"></script>
 <script defer src="js/github.js"></script>
+<script defer src="js/picker.js"></script>
 <script defer src="js/render.js"></script>
 <script defer src="js/main.js"></script>
 </head><body>
@@ -15,65 +16,47 @@
   <header class="l-top"><span class="l-logo"><svg viewBox="0 0 26 26" aria-hidden="true"><path d="M2 8h9l4 5h9" stroke="#0052A4" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M2 18h9l4-5" stroke="#00A84D" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="15" cy="13" r="3.5" fill="#fff" stroke="#17202B" stroke-width="2.5"/></svg>GitMetro</span><div class="l-actions"><button type="button" class="btn" data-guide>이슈 만드는 법</button><span class="auth-slot" id="landing-auth"></span></div></header>
 
   <section class="l-hero">
-    <div class="l-copy">
-      <p class="l-plate"><span class="l-plate-no">GM</span>이슈 노선도</p>
+    <svg class="l-strip" viewBox="0 0 1200 150" preserveAspectRatio="xMidYMid meet" aria-hidden="true" fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <path class="ln" style="--len:1260" d="M0 40 H470 Q520 40 545 65 L575 95 Q600 120 650 120 H1200" stroke="#0052A4" stroke-width="10"/>
+      <path class="ln" style="--len:1240" d="M0 120 H470 Q520 120 545 95 L575 65 Q600 40 650 40 H1200" stroke="#00A84D" stroke-width="10"/>
+      <path class="ln" style="--len:1220" d="M0 80 H1200" stroke="#EF7C1C" stroke-width="10"/>
+      <g class="sts">
+        <circle cx="120" cy="40" r="9" class="st-done" style="--c:#0052A4"/><circle cx="300" cy="40" r="9" class="st-done" style="--c:#0052A4"/>
+        <circle cx="210" cy="120" r="9" class="st-done" style="--c:#00A84D"/><circle cx="390" cy="120" r="11" class="st-work" style="--c:#00A84D"/>
+        <circle cx="160" cy="80" r="9" class="st-done" style="--c:#EF7C1C"/><circle cx="340" cy="80" r="9" class="st-open" style="--c:#EF7C1C"/>
+        <circle cx="560" cy="80" r="20" class="st-xfer"/>
+        <circle cx="780" cy="40" r="9" class="st-open" style="--c:#00A84D"/><circle cx="960" cy="40" r="9" class="st-wait"/>
+        <circle cx="860" cy="120" r="9" class="st-open" style="--c:#0052A4"/><circle cx="1060" cy="120" r="9" class="st-wait"/>
+        <circle cx="720" cy="80" r="9" class="st-open" style="--c:#EF7C1C"/><circle cx="1100" cy="80" r="9" class="st-wait"/>
+      </g>
+    </svg>
+    <div class="l-center">
       <h1>GitMetro</h1>
-      <p class="lede">팀 프로젝트의 GitHub 이슈를 지하철 노선도로 바꿔 보여줘요. 담당자 한 명이 노선 하나, 이슈 하나가 역 하나예요. 누가 어디쯤 왔는지, 어느 역에서 막혔는지, 다음 역이 어디인지 한눈에 보여요.</p>
-      <form id="setup-form" class="form" novalidate>
+      <p class="lede">GitHub 이슈를 지하철 노선도로 봐요.</p>
+      <div class="gate" id="gate">
         <div class="setup-auth" id="setup-auth" hidden></div>
-        <label for="repo-input">GitHub 저장소</label>
-        <input type="text" id="repo-input" placeholder="owner/repo 또는 github.com 주소" autocomplete="off" spellcheck="false" required>
-        <label for="due-input">마감일 <small class="opt">선택</small></label>
-        <input type="date" id="due-input">
-        <details id="token-box">
-          <summary>고급 설정: 개인 토큰 (비공개 저장소)</summary>
+        <div class="repo-pick" id="picker" hidden>
+          <label class="picker-search"><span class="sr">내 저장소 검색</span><input type="search" id="picker-q" placeholder="내 저장소 검색" autocomplete="off" spellcheck="false"></label>
+          <ul class="picker-list" id="picker-list" aria-label="내 저장소"></ul>
+          <p class="picker-note" id="picker-note"></p>
+          <button type="button" class="picker-other" id="picker-other" aria-expanded="false">다른 저장소 주소로 열기</button>
+        </div>
+        <form id="setup-form" class="form" novalidate>
+          <label for="repo-input" class="form-label">공개 저장소 주소</label>
+          <div class="repo-row"><input type="text" id="repo-input" placeholder="owner/repo 또는 github.com 주소" autocomplete="off" spellcheck="false" required><button class="go" type="submit">열기</button></div>
+          <p id="setup-error" class="form-error" role="alert"></p>
+          <details id="token-box">
+          <summary>비공개 저장소는 개인 토큰으로 열기</summary>
           <label for="token-input">GitHub 토큰 <small class="opt">선택</small></label>
           <input type="password" id="token-input" placeholder="github_pat_… 또는 ghp_…" autocomplete="off" spellcheck="false">
-          <span class="hint">비공개 저장소를 볼 때만 필요해요. 공개 저장소는 위의 GitHub 로그인만으로 충분해요. Issues 읽기 권한만 있는 토큰을 넣으면 비공개 저장소도 볼 수 있어요. 토큰은 이 브라우저에만 보관하고 api.github.com에만 보내요. 개인 토큰을 저장하면 GitHub 로그인 대신 개인 토큰으로 불러와요.</span>
+          <span class="hint">GitHub → Settings → Developer settings → Fine-grained tokens에서 볼 저장소만 고르고 Issues · Contents · Pull requests를 <b>읽기 전용</b>으로 켠 토큰을 넣어요. 토큰은 이 브라우저에만 보관하고 api.github.com에만 보내요.</span>
           <label class="check"><input type="checkbox" id="remember"> 이 브라우저에 토큰 기억하기</label>
           <p id="token-saved" class="hint" hidden>저장된 토큰이 있어요. <button type="button" class="btn" id="token-clear">토큰 지우기</button></p>
-        </details>
-        <button class="go" type="submit">노선도 열기</button>
-        <p id="setup-error" class="form-error" role="alert"></p>
-      </form>
+          </details>
+        </form>
+      </div>
       <div class="recent" id="recent-wrap" hidden><p>최근에 본 저장소</p><div id="recent"></div></div>
     </div>
-    <figure class="l-map" aria-hidden="true">
-      <svg class="hero-map" viewBox="0 0 600 560" fill="none" stroke-linecap="round" stroke-linejoin="round">
-        <path class="ln" style="--len:760" d="M30 120 H250 Q300 120 300 170 V300 Q300 340 340 340 H570" stroke="#0052A4" stroke-width="12"/>
-        <path class="ln" style="--len:700" d="M30 470 H180 Q220 470 250 440 L300 390 Q330 360 330 320 V60" stroke="#00A84D" stroke-width="12"/>
-        <path class="ln" style="--len:640" d="M80 250 H300 Q350 250 390 290 L440 340 Q470 370 470 410 V530" stroke="#EF7C1C" stroke-width="12"/>
-        <g class="sts">
-          <circle cx="90" cy="120" r="10" class="st-done" style="--c:#0052A4"/><path d="M85 120l4 4 7-8" class="ck"/>
-          <circle cx="180" cy="120" r="10" class="st-done" style="--c:#0052A4"/><path d="M175 120l4 4 7-8" class="ck"/>
-          <circle cx="300" cy="215" r="13" class="st-work" style="--c:#0052A4"/>
-          <circle cx="400" cy="340" r="10" class="st-open" style="--c:#0052A4"/>
-          <circle cx="530" cy="340" r="10" class="st-wait"/>
-          <circle cx="100" cy="470" r="10" class="st-done" style="--c:#00A84D"/><path d="M95 470l4 4 7-8" class="ck"/>
-          <circle cx="330" cy="150" r="10" class="st-open" style="--c:#00A84D"/>
-          <circle cx="330" cy="80" r="10" class="st-wait"/>
-          <circle cx="160" cy="250" r="10" class="st-done" style="--c:#EF7C1C"/><path d="M155 250l4 4 7-8" class="ck"/>
-          <circle cx="470" cy="480" r="10" class="st-wait"/>
-          <circle cx="316" cy="300" r="24" class="st-xfer"/>
-        </g>
-        <g class="train" transform="translate(300 172)"><rect x="-13" y="-22" width="26" height="22" rx="6" fill="#0052A4"/><rect x="-9" y="-18" width="18" height="8" rx="2" fill="#fff"/><circle cx="-6" cy="-5" r="2" fill="#fff"/><circle cx="6" cy="-5" r="2" fill="#fff"/></g>
-        <g class="lbl">
-          <text x="90" y="98" text-anchor="middle">#3 로그인</text>
-          <text x="180" y="98" text-anchor="middle">#4 회원가입</text>
-          <text x="280" y="220" text-anchor="end">#9 진행 중</text>
-          <text x="400" y="372" text-anchor="middle">#12 결제</text>
-          <text x="530" y="372" text-anchor="middle">#15 배포</text>
-          <text x="100" y="502" text-anchor="middle">#2 DB 설계</text>
-          <text x="352" y="155">#11 관리자</text>
-          <text x="352" y="85">#14 알림</text>
-          <text x="160" y="282" text-anchor="middle">#1 기획</text>
-          <text x="492" y="485">#18 리뷰</text>
-          <text x="284" y="304" text-anchor="end" class="xfer-t">#7 환승역</text>
-          <text x="284" y="322" text-anchor="end" class="xfer-s">세 노선이 기다려요</text>
-        </g>
-      </svg>
-      <figcaption class="l-legend"><span><i class="lg done"></i>완료</span><span><i class="lg work"></i>진행 중</span><span><i class="lg open"></i>바로 시작</span><span><i class="lg wait"></i>기다리는 중</span><span><i class="lg xfer"></i>환승역 (가장 큰 병목)</span></figcaption>
-    </figure>
   </section>
 
   <section class="l-ride">

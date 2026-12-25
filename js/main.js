@@ -7,8 +7,9 @@ function showSetup(){
   const r=recent();$('repo-input').value=parseRepo(new URLSearchParams(location.search).get('repo')||'')||'';
   $('token-saved').hidden=!getToken();
   $('recent-wrap').hidden=!r.length;const box=$('recent');box.replaceChildren();
-  for(const x of r){const b=el('button',x);b.type='button';b.onclick=()=>openRepo(x,$('due-input').value);box.append(b)}
-  $('repo-input').focus();
+  for(const x of r){const b=el('button',x);b.type='button';b.onclick=()=>openRepo(x,curDue());box.append(b)}
+  renderPicker();
+  if(!(authMode()==='oauth'&&auth.loggedIn))$('repo-input').focus();
 }
 $('setup-form').onsubmit=e=>{
   e.preventDefault();
@@ -16,7 +17,7 @@ $('setup-form').onsubmit=e=>{
   if(!r){$('setup-error').textContent='owner/repo 형식(예: facebook/react)이나 GitHub 주소로 넣어 주세요.';$('repo-input').focus();return}
   const t=$('token-input').value.trim();
   if(t){dropCaches('token');if($('remember').checked){store.set(TOKEN,t);session.del(TOKEN)}else{session.set(TOKEN,t);store.del(TOKEN)}store.set(AUTHPREF,'token')}
-  openRepo(r,$('due-input').value);
+  openRepo(r,curDue());
 };
 $('token-clear').onclick=clearToken;
 $('change').onclick=()=>{location.search='?change=1&repo='+encodeURIComponent(repo)};

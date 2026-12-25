@@ -261,3 +261,19 @@ test('미리보기 주소 · 환경변수 없음: 로그인을 끄고 기존 기
 test('서버 로그에 토큰 · 비밀값이 남지 않는다', () => {
   assert.ok(!/ghu_|ghr_|test-client-secret|test-session-secret/.test(logs), logs.slice(0, 500));
 });
+
+test('내 저장소 목록: 로그인해야 하고, 공개 저장소만 필요한 값만 돌려준다', async () => {
+  const anon = await fetch(APP + '/api/github/repos?page=1', { headers: { 'sec-fetch-site': 'same-origin' } });
+  assert.equal(anon.status, 401);
+  assert.equal((await fetch(APP + '/api/github/repos?page=9', { headers: { 'sec-fetch-site': 'same-origin' } })).status, 400);
+  const { jar } = await login('alice');
+  const r = await jar.get(APP + '/api/github/repos?page=1');
+  assert.equal(r.status, 200);
+  const list = await r.json();
+  assert.ok(list.some((x) => x.full_name === 't/r'));
+  assert.ok(!list.some((x) => x.full_name === 't/secret'));
+  assert.deepEqual(Object.keys(list[0]).sort(), ['archived', 'description', 'fork', 'full_name', 'has_issues', 'open_issues', 'pushed_at']);
+  assert.ok(r.headers.get('x-ratelimit-limit'));
+  const cross = await jar.get(APP + '/api/github/repos?page=1', { 'sec-fetch-site': 'cross-site' });
+  assert.equal(cross.status, 403);
+});
