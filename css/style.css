@@ -874,3 +874,13 @@ ol.brief-list li,.brief-list li.go{cursor:pointer}.brief-list li.go:hover span{c
 .line-row .st,.line-row .stn{cursor:pointer}
 .line-row.hl .who strong{color:var(--line)}
 .line-row.hl:not(.on):not(.me){background:color-mix(in srgb,var(--line) 4%,transparent)}
+/* 좁은 화면: 먼저 끝나야 하는 이슈(선행)를 위에, 그 이슈를 아래에 — 위에서 아래로 읽는 순서 = 끝내는 순서 */
+@media(max-width:760px){
+  .xrow{grid-template-areas:". feeds" "hub dest"}
+  .feeds{padding:12px 0 4px 22px}
+  .feeds:not(:has(.feed)){display:none}
+  .feeds::before{content:"";position:absolute;left:-26px;width:8px;top:0;bottom:0;background:var(--line)}
+  .xrow:first-child .feeds::before{top:30px}
+  .xrow:first-child:has(.feed) .hub::before{top:0}
+  .dest{padding-top:8px}
+}
