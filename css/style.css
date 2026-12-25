@@ -868,6 +868,3 @@ ol.brief-list li,.brief-list li.go{cursor:pointer}.brief-list li.go:hover span{c
   .lo-txt small{font-size:13px}
   .lo-route li{font-size:12px}
 }
-/* 첫 화면 제목: 둥근 글꼴(나눔스퀘어라운드 ExtraBold, SIL OFL)로 덜 딱딱하게 */
-@font-face{font-family:'GM Round';font-weight:800;font-style:normal;font-display:swap;src:url(https://cdn.jsdelivr.net/npm/@kfonts/nanum-square-round@0.2.0/NanumSquareRoundEB.woff2) format('woff2')}
-.h-title{font-family:'GM Round','Pretendard Variable',Pretendard,system-ui,sans-serif;font-weight:800;letter-spacing:-.03em}
