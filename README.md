@@ -97,7 +97,10 @@ GitHub는 로그인하지 않은 조회를 **공인 IP마다** 시간당 60번�
 | 조회 경로 | 브라우저 → GitHub | 브라우저 → 이 사이트 서버 → GitHub | 브라우저 → GitHub |
 | 토큰 위치 | 없음 | 서버의 암호화 쿠키 (브라우저 JS에서 읽을 수 없음) | 내 브라우저 저장소 |
 
-- 로그인은 GitHub 공식 인증 화면에서 해요. 권한은 **`read:org`(조직 멤버십 읽기)** 하나만 요청해요. 내가 속한 조직 목록을 읽는 데만 쓰고, 저장소 · 이슈 · PR은 공개 정보만 읽으며 아무것도 바꿀 수 없어요. 이 권한이 생기기 전에 로그인한 사람은 공개로 표시한 조직만 보이고, 다시 로그인하면 모든 조직이 보여요.
+- 로그인은 GitHub 공식 인증 화면에서 해요. 서버 설정에 따라 두 방식 중 하나로 동작해요.
+  - **GitHub App 방식 (`GITHUB_APP_SLUG`가 있을 때, 권장):** IssuRO를 설치한 내 계정 · 조직의 저장소가 계정별로 묶여서 바로 나와요. 설치할 때 고른 저장소만, **비공개 저장소도 읽기 전용으로** 읽어요. 목록에 없는 저장소는 「저장소 추가 · 다른 조직에 연결」에서 GitHub 설치 화면으로 가서 고르면 돼요. 조직 관리자가 아니어도 설치를 요청할 수 있어요. 공개 저장소 주소를 직접 넣는 칸도 그대로 있어요.
+  - **OAuth App 방식 (`GITHUB_APP_SLUG`가 없을 때):** 권한은 **`read:org`(조직 멤버십 읽기)** 하나만 요청해요. 내가 속한 조직 목록을 읽는 데만 쓰고, 저장소 · 이슈 · PR은 공개 정보만 읽어요. 조직이 OAuth App 접근 제한을 켜 두면(새 조직은 기본으로 켜짐) 조직 관리자가 승인해야 그 조직이 보여요.
+  - 어느 방식이든 아무것도 바꿀 수 없어요.
 - 화면 위쪽에 마지막 GitHub 응답 기준의 남은 조회 횟수와 초기화 시각(한국 시간)을 보여줘요.
 - 노선도를 열면 이 브라우저에 저장해 둔 결과를 먼저 보여줘요. 마지막으로 불러온 지 30분이 지났을 때만 자동으로 GitHub에서 다시 불러오고, 그 전에는 「GitHub에서 업데이트」를 눌러야 새로 불러와요. 열어 둔 동안 저절로 다시 불러오지는 않아요.
 - 같은 저장소를 30초 안에 다시 불러오지 않고, 바뀐 게 없으면 GitHub에 `If-None-Match`로 물어봐요. 로그인 · 개인 토큰 상태에서 304 응답은 조회 한도를 쓰지 않아요.
@@ -107,7 +110,7 @@ GitHub는 로그인하지 않은 조회를 **공인 IP마다** 시간당 60번�
 
 ## 비공개 저장소 (개인 토큰)
 
-GitHub 로그인은 저장소 권한을 요청하지 않아서(`read:org`만 요청) 공개 저장소만 읽어요. 비공개 저장소까지 읽으려면 저장소 수정 권한이 포함된 `repo` 권한을 받아야 해서, 대신 로그인 기능이 없는 곳에서 **읽기 전용 개인 토큰**을 쓸 수 있게 했어요.
+GitHub App 방식으로 로그인하면 설치한 비공개 저장소를 바로 볼 수 있어요. OAuth App 방식 로그인은 저장소 권한을 요청하지 않아서(`read:org`만 요청) 공개 저장소만 읽어요. 비공개 저장소까지 읽으려면 저장소 수정 권한이 포함된 `repo` 권한을 받아야 해서, 대신 로그인 기능이 없는 곳에서 **읽기 전용 개인 토큰**을 쓸 수 있게 했어요.
 
 1. GitHub → Settings → Developer settings → **Fine-grained personal access tokens** → Generate new token
 2. Resource owner: 저장소 주인(개인 또는 조직), Repository access: **Only select repositories**에서 볼 저장소만 고르기
@@ -171,12 +174,13 @@ python3 tests/e2e.py         # 브라우저 테스트 (Playwright 필요)
 
 | 이름 | 용도 |
 | --- | --- |
-| `GITHUB_CLIENT_ID` | GitHub OAuth App의 Client ID |
-| `GITHUB_CLIENT_SECRET` | GitHub OAuth App의 Client Secret. 서버에서만 써요 |
+| `GITHUB_CLIENT_ID` | GitHub App(또는 OAuth App)의 Client ID |
+| `GITHUB_CLIENT_SECRET` | GitHub App(또는 OAuth App)의 Client Secret. 서버에서만 써요 |
 | `SESSION_SECRET` | 세션 쿠키 암호화 키. 32자 이상 임의 문자열 |
 | `APP_BASE_URL` | 서비스 주소 (끝에 `/` 없이). 로그인 callback 주소를 만들 때 써요 |
+| `GITHUB_APP_SLUG` | (선택) GitHub App의 URL 이름. `https://github.com/apps/<이 값>`의 `<이 값>` 부분. 넣으면 GitHub App 방식, 없으면 OAuth App 방식 |
 
-네 값 중 하나라도 없으면 로그인 기능이 꺼지고 기존 기능만 동작해요. 실제 값은 Vercel 환경변수에만 넣고, `.env`, `.env.local`은 Git에 올리지 않아요(`.gitignore`에 등록돼 있어요).
+`GITHUB_APP_SLUG`를 뺀 네 값 중 하나라도 없으면 로그인 기능이 꺼지고 기존 기능만 동작해요. 실제 값은 Vercel 환경변수에만 넣고, `.env`, `.env.local`은 Git에 올리지 않아요(`.gitignore`에 등록돼 있어요).
 
 `SESSION_SECRET` 만들기:
 
@@ -190,7 +194,28 @@ Windows PowerShell:
 $b = New-Object byte[] 32; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b); [Convert]::ToBase64String($b)
 ```
 
-## GitHub OAuth App 설정
+## GitHub App 설정 (권장)
+
+1. https://github.com/settings/apps → **New GitHub App** (조직 소유로 만들려면 조직 Settings → Developer settings → GitHub Apps)
+2. 입력값
+   - **GitHub App name:** IssuRO (원하는 이름. 이 이름이 URL 이름(slug)이 돼요)
+   - **Homepage URL:** 서비스 주소 (예: `https://<프로젝트 이름>.vercel.app`)
+   - **Callback URL:** 서비스 주소 + `/api/auth/callback`
+   - **Expire user authorization tokens:** 켬
+   - **Request user authorization (OAuth) during installation:** **끔** (켜면 설치 직후 GitHub가 IssuRO의 보안 확인값 없이 로그인을 시도해서 실패해요. 로그인은 IssuRO 화면에서 따로 해요)
+   - **Enable Device Flow:** 끔
+   - **Setup URL:** 서비스 주소 + `/` , **Redirect on update:** 켬 (설치 · 저장소 선택을 마치면 IssuRO로 돌아와 목록을 새로 불러와요)
+   - **Webhook → Active:** 끔
+   - **Repository permissions:** **Contents**, **Issues**, **Pull requests**를 **Read-only**로 (Metadata는 자동으로 Read-only). Organization · Account permissions는 하나도 안 켜요
+   - **Where can this GitHub App be installed?:** Any account (다른 조직에도 설치할 수 있게)
+3. 만든 뒤 화면의 **Client ID**(`Iv…`)를 복사하고, **Generate a new client secret**으로 Client Secret을 만들어 바로 복사해요. **Private key는 만들 필요 없어요** (IssuRO는 사용자 토큰만 써요).
+4. 앱 화면 주소 `https://github.com/apps/<slug>`에서 `<slug>`를 확인해요.
+5. Vercel 환경변수: `GITHUB_CLIENT_ID` · `GITHUB_CLIENT_SECRET`을 GitHub App 값으로 바꾸고 `GITHUB_APP_SLUG=<slug>`를 추가한 뒤 **Redeploy**.
+6. `https://github.com/apps/<slug>/installations/new`에서 내 계정이나 조직에 설치하고 볼 저장소를 골라요.
+
+GitHub App 사용자 토큰은 **앱과 사용자 둘 다 접근할 수 있는 저장소**만 읽을 수 있어요. 그래서 설치되지 않은 저장소나 내가 권한 없는 저장소는 보이지 않아요. OAuth App 방식에서 바꾸면 이미 로그인한 사람은 다음에 목록을 열 때 한 번 다시 로그인하라는 안내를 봐요.
+
+## GitHub OAuth App 설정 (GitHub App 대신 쓸 때)
 
 1. https://github.com/settings/developers → **OAuth Apps** → **New OAuth App**
 2. 입력값

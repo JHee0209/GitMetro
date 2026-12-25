@@ -28,7 +28,8 @@ export default {
     auth.searchParams.set('code_challenge_method', 'S256');
     // 권한은 read:org 하나만 요청한다: 내가 속한 조직 목록(비공개 멤버십 포함)을 읽기만 한다.
     // 저장소 · 이슈는 여전히 공개 정보만 읽고, 아무것도 바꿀 수 없다.
-    auth.searchParams.set('scope', 'read:org');
+    // GitHub App은 scope로 권한을 정하지 않는다 (앱 설정의 권한을 따른다). OAuth App일 때만 read:org를 요청한다.
+    if (!cfg.appSlug) auth.searchParams.set('scope', 'read:org');
 
     return redirect(auth.toString(), [await txCookie(cfg, { state, verifier, ret })]);
   },

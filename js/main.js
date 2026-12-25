@@ -56,6 +56,12 @@ function saveDue(){if(!repo||repo==='example/gitmetro')return;if(due)store.set(D
 (async function boot(){
   const q=new URLSearchParams(location.search);
   // 로그인에서 돌아왔으면 결과만 읽고 주소에서는 지운다 (저장소 · 마감일은 그대로 둔다).
+  // GitHub App 설치 · 설정을 마치고 돌아오면(Setup URL) 저장소 목록을 새로 받는다
+  if(q.has('installation_id')||q.has('setup_action')){
+    q.delete('installation_id');q.delete('setup_action');q.delete('code');q.delete('state');
+    history.replaceState(null,'',location.pathname+(q.toString()?'?'+q:''));
+    try{for(const k of Object.keys(sessionStorage))if(k.startsWith('issue-map:installs:'))sessionStorage.removeItem(k)}catch{}
+  }
   const authResult=q.get('auth');
   if(authResult!==null){q.delete('auth');history.replaceState(null,'',location.pathname+(q.toString()?'?'+q:''))}
   repo=parseRepo(q.get('repo')||'');due=/^\d{4}-\d{2}-\d{2}$/.test(q.get('due')||'')?q.get('due'):'';

@@ -3,7 +3,9 @@
 
 let justLoggedIn=false,picked='',homeRepos=[],homeReposState='idle',homeShownTicket=null;
 const REPOS='issue-map:repos:',REPOS_TTL=10*60*1000,PICKED='issue-map:picked:',DDSRC='issue-map:ddsrc:',ORGS='issue-map:orgs:',ORGREPOS='issue-map:orgrepos:';
-let ddSrc='mine',ddOrg='',homeOrgs=[],homeOrgsState='idle',homeOrgsPublicOnly=false;const orgRepos=new Map();
+let ddSrc='mine',ddOrg='',homeOrgs=[],homeOrgsState='idle',homeOrgsPublicOnly=false;
+// GitHub App 방식: 설치(계정 · 조직)마다 허용된 저장소
+let homeInstalls=[],homeInstallsState='idle';const INSTALLS='issue-map:installs:';const orgRepos=new Map();
 const reduceMotion=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // ---------- 화면 전환 ----------
@@ -26,12 +28,12 @@ function renderHome(){
       homeShownTicket=auth.login;
       fillTicket();
       if(justLoggedIn&&!reduceMotion()){justLoggedIn=false;const t=$('ticket');t.classList.remove('issuing');void t.offsetWidth;t.classList.add('issuing');setTimeout(()=>t.classList.remove('issuing'),1100)}
-      loadRepos(false);
+      if(auth.mode==='app')loadInstalls(false);else loadRepos(false);
     }
   }else if(homeShownTicket!==null){
     // 로그아웃: 다른 계정 정보가 남지 않게 비운다
     homeShownTicket=null;homeRepos=[];picked='';homeReposState='idle';
-    $('t-login').textContent='';$('t-avatar').replaceChildren();$('dd-list').replaceChildren();setPicked('');closeDd();homeOrgs=[];homeOrgsState='idle';homeOrgsPublicOnly=false;orgRepos.clear();ddOrg='';ddSrc='mine';
+    $('t-login').textContent='';$('t-avatar').replaceChildren();$('dd-list').replaceChildren();setPicked('');closeDd();homeOrgs=[];homeOrgsState='idle';homeOrgsPublicOnly=false;orgRepos.clear();homeInstalls=[];homeInstallsState='idle';ddOrg='';ddSrc='mine';
     const c=$('setup-form');c.classList.remove('back');void c.offsetWidth;if(!reduceMotion())c.classList.add('back');
   }
 }
@@ -93,7 +95,7 @@ async function fetchList(url,key,label){
   });
   noteRate(r.headers);
   if(r.status===401){dropAccountLists();auth.loggedIn=false;store.set(AUTHPREF,'none');renderAuth();showAuthResult('session');throw new Error('session')}
-  if(r.status===404)throw new Error('조직을 찾지 못했어요. 이름을 확인해 주세요.');
+  if(r.status===404)throw new Error(url.includes('install')?'연결 정보가 바뀌었어요. 목록을 새로고침해 주세요.':'조직을 찾지 못했어요. 이름을 확인해 주세요.');
   if(!r.ok)throw new Error(r.status===403||r.status===429?'GitHub 조회 한도에 걸렸어요. 잠시 뒤 다시 시도해 주세요.':label+'을(를) 불러오지 못했어요.');
   const items=await r.json(),meta=r.headers.get('x-gitmetro-orgs')||'';session.set(key,JSON.stringify({at:Date.now(),items,meta}));return {items,meta};
 }
@@ -121,6 +123,53 @@ async function loadOrgRepos(org){
   catch(e){if(e.message==='session')return;orgRepos.set(k,{state:e.message,items:[]})}
   drawDd();
 }
+// ---------- GitHub App 방식: 설치한 계정 · 조직의 저장소 ----------
+async function loadInstalls(force){
+  if(homeInstallsState==='loading')return;
+  if(force){try{for(const k of Object.keys(sessionStorage))if(k.startsWith(INSTALLS+identity()))sessionStorage.removeItem(k)}catch{}}
+  homeInstallsState='loading';drawDd();
+  try{
+    const list=(await fetchList('/api/github/installs',INSTALLS+identity(),'설치 목록')).items.filter(x=>x&&Number.isInteger(x.id)&&typeof x.account==='string');
+    homeInstalls=list.map(x=>({...x,repos:[],state:'loading'}));drawDd();
+    await Promise.all(homeInstalls.map(async x=>{
+      try{x.repos=(await fetchList('/api/github/install-repos?id='+x.id+'&page=1',INSTALLS+identity()+':'+x.id,'저장소 목록')).items.filter(r=>r&&typeof r.full_name==='string'&&parseRepo(r.full_name)===r.full_name);x.state='ok'}
+      catch(e){if(e.message==='session')throw e;x.state=e.message}
+    }));
+    homeInstallsState='ok';
+  }catch(e){if(e.message==='session')return;homeInstallsState=e.message}
+  drawDd();
+}
+function installButton(text,cls){const a=el('a',undefined,cls);a.href=auth.installUrl;a.append(el('span',text));return a}
+function drawInstalls(list,q,match,none){
+  const box=$('dd-orgs');box.hidden=true;box.replaceChildren();
+  if(homeInstallsState==='loading'&&!homeInstalls.length){list.append(el('p','설치한 계정 · 조직의 저장소를 불러오는 중이에요…','dd-msg'));return}
+  if(homeInstallsState!=='ok'&&homeInstallsState!=='loading'&&homeInstallsState!=='idle'){const m=el('p',homeInstallsState+' ','dd-msg');const b=el('button','다시 불러오기','dd-retry');b.type='button';b.onclick=()=>loadInstalls(true);m.append(b);list.append(m);return}
+  if(homeInstallsState==='ok'&&!homeInstalls.length){
+    const e=el('div',undefined,'dd-empty-app');
+    e.append(el('p','아직 IssuRO에 연결한 저장소가 없어요.','dd-empty-t'),el('p','GitHub에서 내 계정이나 조직을 고르고, 노선도로 볼 저장소를 선택해 주세요. 비공개 저장소도 읽기 전용으로 볼 수 있어요.','dd-empty-s'),installButton('GitHub에서 저장소 고르기','dd-install primary'));
+    list.append(e);return;
+  }
+  const known=new Map();for(const x of homeInstalls)for(const r of x.repos)known.set(r.full_name.toLowerCase(),r);
+  const recentPicks=[...new Set([store.get(PICKED+identity())||'',...recent()].filter(Boolean))].slice(0,3).map(n=>known.get(n.toLowerCase())||{full_name:n,description:''}).filter(match);
+  if(recentPicks.length){list.append(el('p','최근 선택한 저장소','dd-group'));for(const x of recentPicks)list.append(repoButton(x))}
+  let shown=0;
+  for(const x of homeInstalls){
+    const items=x.repos.filter(match);if(q&&!items.length)continue;
+    const h=el('p',undefined,'dd-group dd-inst');const av=el('span',undefined,'dd-org-av');
+    const src=safeAvatar(x.avatar_url);if(src){const img=document.createElement('img');img.src=src;img.alt='';img.referrerPolicy='no-referrer';av.append(img)}else av.textContent=x.account.slice(0,1).toUpperCase();
+    h.append(av,el('span',x.account),el('small',x.type==='org'?'조직':'내 계정'));list.append(h);
+    if(x.state==='loading'&&!items.length)list.append(el('p','불러오는 중이에요…','dd-msg'));
+    else if(x.state!=='ok'&&!items.length)list.append(el('p',x.state,'dd-msg'));
+    else if(!items.length)list.append(el('p','고른 저장소가 없어요.','dd-msg'));
+    for(const r of items){shown++;list.append(repoButton(r))}
+  }
+  if(q&&!shown&&!recentPicks.length)list.append(none());
+  const foot=el('div',undefined,'dd-app-foot');
+  foot.append(installButton('+ 저장소 추가 · 다른 조직에 연결','dd-install'));
+  const rf=el('button','목록 새로고침','dd-retry dd-refresh');rf.type='button';rf.onclick=()=>loadInstalls(true);foot.append(rf);
+  list.append(foot);
+}
+
 function setSrc(src){
   ddSrc=src;store.set(DDSRC+identity(),src+(ddOrg?':'+ddOrg:''));$('dd-q').value='';
   if(src==='org')loadOrgs();
@@ -141,7 +190,7 @@ function setPicked(r){
   if(r){const [o,n]=r.split('/');v.append(el('span',o+' / ','dd-owner'),el('b',n));v.classList.remove('empty');$('ticket-error').textContent=''}
   else{v.textContent='저장소를 선택하세요';v.classList.add('empty')}
 }
-function openDd(){const p=$('dd-pop');if(!p.hidden)return;{const v=(store.get(DDSRC+identity())||'mine').split(':');ddSrc=v[0]==='org'?'org':'mine';if(v[1]&&/^[A-Za-z0-9-]{1,39}$/.test(v[1]))ddOrg=v[1];if(ddSrc==='org')loadOrgs()}p.hidden=false;$('dd').classList.add('open');$('dd-btn').setAttribute('aria-expanded','true');$('dd-q').value='';drawDd();setTimeout(()=>$('dd-q').focus(),0)}
+function openDd(){const p=$('dd-pop');if(!p.hidden)return;if(auth.mode!=='app'){const v=(store.get(DDSRC+identity())||'mine').split(':');ddSrc=v[0]==='org'?'org':'mine';if(v[1]&&/^[A-Za-z0-9-]{1,39}$/.test(v[1]))ddOrg=v[1];if(ddSrc==='org')loadOrgs()}p.hidden=false;$('dd').classList.add('open');$('dd-btn').setAttribute('aria-expanded','true');$('dd-q').value='';drawDd();setTimeout(()=>$('dd-q').focus(),0)}
 function closeDd(){const p=$('dd-pop');if(p.hidden)return;p.hidden=true;$('dd').classList.remove('open');$('dd-btn').setAttribute('aria-expanded','false')}
 $('dd-btn').onclick=e=>{e.stopPropagation();$('dd-pop').hidden?openDd():closeDd()};
 $('dd-pop').onclick=e=>e.stopPropagation();
@@ -165,6 +214,7 @@ $('dd-manual').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();pickManual()
 function repoButton(x){
   const b=el('button',undefined,'dd-item'+(x.full_name===picked?' on':''));b.type='button';b.setAttribute('role','option');b.setAttribute('aria-selected',String(x.full_name===picked));
   const [o,n]=x.full_name.split('/');const t=el('span',undefined,'dd-name');t.append(el('span',o+' / ','dd-owner'),el('b',n));b.append(t);
+  if(x.private)t.append(el('span','비공개','dd-private'));
   if(x.description)b.append(el('span',x.description,'dd-desc'));
   b.onclick=()=>{setPicked(x.full_name);closeDd();$('ticket').querySelector('.go-btn').focus()};
   return b;
@@ -193,12 +243,14 @@ function drawOrgs(){
   }
 }
 function drawDd(){
+  const appMode=auth.mode==='app';$('dd').classList.toggle('app-mode',appMode);
   for(const b of document.querySelectorAll('.dd-src-b')){const on=b.dataset.src===ddSrc;b.classList.toggle('on',on);b.setAttribute('aria-checked',String(on))}
   drawOrgs();
   const list=$('dd-list');list.replaceChildren();
   const q=$('dd-q').value.trim().toLowerCase(),me=(auth.login||'').toLowerCase();
   const match=x=>!q||x.full_name.toLowerCase().includes(q)||(x.description||'').toLowerCase().includes(q);
   const none=()=>el('p','「'+$('dd-q').value.trim()+'」에 맞는 저장소가 없어요. 아래에 주소를 직접 넣어 보세요.','dd-msg');
+  if(appMode){$('dd-q').placeholder='저장소 검색';drawInstalls(list,q,match,none);return}
   if(ddSrc==='org'){
     $('dd-q').placeholder=ddOrg?ddOrg+' 저장소 검색':'저장소 검색';
     if(!ddOrg){if(homeOrgsState==='ok'||homeOrgsState==='idle')list.append(el('p',orgList().length?'위에서 조직을 골라 주세요.':'불러온 조직이 없어요. 조직 이름을 직접 넣으면 그 조직의 공개 저장소를 볼 수 있어요.','dd-msg'));return}

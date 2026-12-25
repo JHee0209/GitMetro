@@ -54,7 +54,7 @@ export function createMock({ port = 3200 } = {}) {
     // ----- 테스트 제어 -----
     if (p === '/__control' && req.method === 'POST') {
       const c = JSON.parse((await body(req)) || '{}');
-      for (const k of ['nextUser', 'deny', 'accessTtl', 'refreshTtl', 'forceRate', 'grantScope', 'privateOrgs', 'restrictedOrgs']) if (k in c) st[k] = c[k];
+      for (const k of ['nextUser', 'deny', 'accessTtl', 'refreshTtl', 'forceRate', 'grantScope', 'privateOrgs', 'restrictedOrgs', 'installs', 'installsForbidden']) if (k in c) st[k] = c[k];
       if (c.revokeUser) { for (const t of st.access.values()) if (t.user === c.revokeUser) t.revoked = true; for (const t of st.refresh.values()) if (t.user === c.revokeUser) t.used = true; }
       if (c.expireAccessOf) for (const t of st.access.values()) if (t.user === c.expireAccessOf) t.exp = Date.now() - 1;
       if (c.repo) repos.set(c.repo.name, c.repo);
@@ -116,6 +116,25 @@ export function createMock({ port = 3200 } = {}) {
       st.counts.revoke++;
       res.writeHead(204); return res.end();
     }
+    // ----- GitHub App: 설치 목록 · 설치 저장소 -----
+    if (p === '/user/installations') {
+      const u = tokenUser(req);
+      if (!u) return send(res, 401, { message: 'Bad credentials' });
+      st.apiLog.push({ user: u, kind: 'user-installations' });
+      if (st.installsForbidden) return send(res, 403, { message: 'You must authenticate with an access token authorized to a GitHub App in order to list installations' }, rateHeaders(u, true));
+      const list = (st.installs || []).filter((x) => !x.members || x.members.includes(u));
+      return send(res, 200, { total_count: list.length, installations: list.map((x) => ({ id: x.id, account: { login: x.account, type: x.type === 'org' ? 'Organization' : 'User', avatar_url: 'https://avatars.githubusercontent.com/u/' + x.id + '?v=4' }, repository_selection: x.selection || 'selected', app_slug: 'issuro-test', suspended_at: null })) }, rateHeaders(u, true));
+    }
+    const ir = p.match(/^\/user\/installations\/(\d+)\/repositories$/);
+    if (ir) {
+      const u = tokenUser(req);
+      if (!u) return send(res, 401, { message: 'Bad credentials' });
+      st.apiLog.push({ user: u, kind: 'installation-repos', id: Number(ir[1]) });
+      const ins = (st.installs || []).find((x) => x.id === Number(ir[1]) && (!x.members || x.members.includes(u)));
+      if (!ins) return send(res, 404, { message: 'Not Found' });
+      const list = ins.repos.map((name, i) => { const r = repos.get(name) || {}; return { full_name: name, private: !!r.private, description: r.description || null, pushed_at: new Date(Date.now() - i * 3600e3).toISOString(), archived: false, owner: { login: name.split('/')[0], type: ins.type === 'org' ? 'Organization' : 'User' } }; });
+      return send(res, 200, { total_count: list.length, repositories: list }, rateHeaders(u, true));
+    }
     if (p === '/user/orgs') {
       const m2 = (req.headers.authorization || '').match(/^Bearer (.+)$/); const t = m2 && st.access.get(m2[1]);
       const u = tokenUser(req);
@@ -166,7 +185,9 @@ export function createMock({ port = 3200 } = {}) {
       if (st.forceRate === 'primary') return send(res, 403, { message: 'API rate limit exceeded' }, { ...rateHeaders(key, false), 'x-ratelimit-remaining': '0' });
       if (st.forceRate === 'secondary') return send(res, 403, { message: 'secondary rate limit' }, { ...rateHeaders(key, false), 'retry-after': '30' });
       const r = repos.get(m[1] + '/' + m[2]);
-      if (!r || r.private) return send(res, 404, { message: 'Not Found' }, rateHeaders(key, true));
+      // 비공개 저장소는 GitHub App이 그 저장소에 설치돼 있고 사용자가 그 설치에 속할 때만 (사용자 토큰으로) 보인다
+      const viaApp = u && (st.installs || []).some((x) => x.repos.includes(m[1] + '/' + m[2]) && (!x.members || x.members.includes(u)));
+      if (!r || (r.private && !viaApp)) return send(res, 404, { message: 'Not Found' }, rateHeaders(key, true));
       const page = Number(url.searchParams.get('page') || 1);
       const all = m[3] === 'issues' ? r.issues : r.branches;
       const data = all.slice((page - 1) * 100, page * 100);
