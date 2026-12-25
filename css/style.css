@@ -868,3 +868,9 @@ ol.brief-list li,.brief-list li.go{cursor:pointer}.brief-list li.go:hover span{c
   .lo-txt small{font-size:13px}
   .lo-route li{font-size:12px}
 }
+
+/* 담당자 줄 전체가 이름 버튼처럼: 누르면 노선 열기, 올리면 강조 */
+.line-row{cursor:pointer}
+.line-row .st,.line-row .stn{cursor:pointer}
+.line-row.hl .who strong{color:var(--line)}
+.line-row.hl:not(.on):not(.me){background:color-mix(in srgb,var(--line) 4%,transparent)}
