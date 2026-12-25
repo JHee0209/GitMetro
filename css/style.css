@@ -671,7 +671,7 @@ footer code{background:#ECE8FB;border-radius:4px;padding:1px 6px;font-size:12.5p
   .map-pause{right:12px;bottom:8px}
 }
 
-/* ===== 아래 영역 배치 시안 (?layout=tabs | fold | brief) ===== */
+/* ===== 아래 영역: 요약 카드 + 탭 ===== */
 .lay-off,.lay-hide{display:none!important}
 .lay-h{font-size:26px;font-weight:800;letter-spacing:-.03em;margin:44px 0 14px}
 .lay-nav{position:sticky;top:0;z-index:8;display:flex;gap:4px;margin:40px 0 0;padding:8px 0 0;background:var(--bg);border-bottom:1.5px solid #E4E0F5;overflow-x:auto;scrollbar-width:none}
@@ -679,23 +679,10 @@ footer code{background:#ECE8FB;border-radius:4px;padding:1px 6px;font-size:12.5p
 .lay-tab{flex:none;display:inline-flex;align-items:center;gap:6px;border:0;background:none;padding:12px 16px 13px;font-size:16px;font-weight:600;color:var(--muted);border-bottom:3px solid transparent;margin-bottom:-1.5px;border-radius:10px 10px 0 0}
 .lay-tab:hover{color:var(--ink);background:#F1EEFC}
 .lay-tab[aria-selected=true]{color:var(--primary);border-bottom-color:var(--primary);font-weight:800}
-.lay-n{font-size:12px;font-weight:800;background:var(--primary-light);color:var(--primary);border-radius:999px;padding:0 7px;min-width:20px;text-align:center}
-#dash.layout-tabs main>.block>h2,#dash.layout-brief main>.block>h2{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
-#dash.layout-tabs main>.block,#dash.layout-brief main>.block{padding-top:22px}
+#dash.layout-brief main>.block>h2{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+#dash.layout-brief main>.block{padding-top:22px}
 /* 접기 */
-.lay-folds{display:grid;gap:10px}
-.lay-fold{background:var(--surface);border:1.5px solid var(--edge);border-radius:18px;box-shadow:var(--shadow);overflow:hidden}
-.lay-fold>summary{display:flex;align-items:center;gap:14px;padding:18px 22px;cursor:pointer;list-style:none}
-.lay-fold>summary::-webkit-details-marker{display:none}
-.lay-fold>summary b{font-size:18px;font-weight:800;flex:none}
 .lay-sum{flex:1;min-width:0;color:var(--muted);font-size:14.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.lay-fold>summary::after{content:"";flex:none;width:9px;height:9px;border:solid var(--muted);border-width:0 2px 2px 0;transform:rotate(45deg) translateY(-3px);transition:transform .2s}
-.lay-fold[open]>summary::after{transform:rotate(-135deg)}
-.lay-fold[open]>summary{border-bottom:1.5px solid var(--soft)}
-.lay-fold>.block{padding:16px 22px 22px}
-.lay-fold>.block>h2{display:none}
-.lay-fold .panel{box-shadow:none}
-.lay-fold .check{margin:0;box-shadow:none}
 /* 요약 카드 */
 .lay-brief{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
 .brief-card{display:flex;flex-direction:column;background:var(--surface);border:1.5px solid var(--edge);border-radius:18px;box-shadow:var(--shadow);padding:18px 20px}
