@@ -278,9 +278,15 @@ footer code{background:#E3E9F0;border-radius:4px;padding:1px 6px;font-size:12.5p
 .rate-note{color:var(--muted);line-height:1.6}
 .rate-login{display:inline-flex;align-items:center;gap:5px;font-weight:700;color:var(--ink);text-decoration:underline;text-underline-offset:3px;border:0;background:none;padding:0;font-size:inherit;vertical-align:baseline}
 .rate-login .gh-mark{width:14px;height:14px}
-.setup-auth{margin-top:24px;display:flex;flex-direction:column;align-items:flex-start;gap:8px}
-.setup-auth .gh-login{padding:11px 18px;font-size:15px}
-.setup-auth .hint{margin:0}
+.setup-auth{display:flex;flex-direction:column;align-items:stretch;gap:8px;margin-bottom:18px}
+.gh-primary{display:flex;align-items:center;justify-content:center;gap:9px;background:var(--ink);color:#fff;text-decoration:none;border-radius:999px;padding:14px 18px;font-weight:700;font-size:16px}
+.gh-primary .gh-mark{width:19px;height:19px}.gh-primary:hover{background:#000}
+.setup-auth .hint{margin:0;text-align:center;font-size:13px;color:var(--muted)}
+.setup-auth .or{display:flex;align-items:center;gap:12px;margin-top:10px;font-size:13px;color:var(--muted);font-weight:600}
+.setup-auth .or::before,.setup-auth .or::after{content:"";flex:1;height:1px;background:var(--edge)}
+.setup-auth:has(.gh-primary)~.go{background:#fff;color:var(--ink);border:1.5px solid var(--ink)}
+.setup-who{padding-bottom:14px;border-bottom:1px solid #EEF1F4}
+#landing-auth .gh-login{display:none}
 .setup-who{display:flex;align-items:center;gap:8px}
 .setup-who img{border-radius:50%}
 .auth-notice{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:30;width:max-content;max-width:calc(100vw - 32px);background:var(--ink);color:#fff;border-radius:10px;padding:11px 18px;font-size:14px;box-shadow:0 8px 24px rgba(23,32,43,.2)}
@@ -410,9 +416,8 @@ footer code{background:#E3E9F0;border-radius:4px;padding:1px 6px;font-size:12.5p
   .l-top{padding-top:12px;padding-bottom:12px}
   .l-top .btn[data-guide]{display:none}
   .l-legend{display:none}
-  .l-map{order:0;padding:8px 6px 4px;border-radius:14px}
+  .l-map{display:none}
   .l-copy h1{margin-top:12px}
-  .setup-auth .gh-login,.setup-auth .hint{display:none}.setup-auth:not(:has(.setup-who)){display:none}
   .l-ride h2{padding-top:32px;font-size:22px}
   .l-steps{padding-top:22px;padding-bottom:34px;gap:18px}
   .l-steps p{display:none}

@@ -205,8 +205,8 @@ try:
     # ===== 개인 토큰으로 비공개 저장소 (기존 기능) =====
     ctx = setup_ctx(br); pg = watch(ctx.new_page())
     pg.goto(APP + '/'); pg.wait_for_selector('#setup:not([hidden])')
-    check('시작 화면: GitHub로 로그인 버튼', pg.locator('#setup-auth .gh-login').count() == 1)
-    check('시작 화면: 첫 화면 상단에도 GitHub로 로그인 버튼', pg.locator('#landing-auth .gh-login').is_visible() and pg.locator('#landing-auth .gh-login').bounding_box()['y'] < 120)
+    check('시작 화면: GitHub로 로그인 버튼', pg.locator('#setup-auth .gh-primary').count() == 1)
+    check('시작 화면: 첫 화면에서 바로 GitHub 로그인 (저장소 입력 위)', pg.locator('#setup-auth .gh-primary').is_visible() and pg.locator('#setup-auth .gh-primary').bounding_box()['y'] < pg.locator('#repo-input').bounding_box()['y'])
     check('시작 화면: 지하철 노선도 그림 · 이렇게 타요', pg.locator('.l-map .hero-map').is_visible() and pg.locator('.l-steps li').count() == 3)
     pg.screenshot(path=OUT + '/3-setup-desktop.png')
     pg.fill('#repo-input', 't/secret'); pg.click('#token-box summary'); pg.fill('#token-input', 'pat-ok'); pg.click('.go'); loaded(pg)

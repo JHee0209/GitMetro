@@ -93,7 +93,7 @@ function renderAuth(){
   const s=$('setup-auth');if(s){
     s.replaceChildren();const mode=authMode();
     if(auth.available&&mode==='none'){
-      s.append(loginLink(),el('p','로그인하면 같은 와이파이를 쓰는 다른 팀과 상관없이 내 계정의 조회 한도로 불러와요. 로그인하지 않아도 공개 저장소는 볼 수 있어요.','hint'));
+      s.append(loginLink('GitHub로 로그인','gh-primary'),el('p','내 계정의 조회 한도(시간당 5,000회)로 불러와요.','hint'),el('p','또는 로그인 없이 저장소 열기','or'));
     }else if(mode==='oauth'){
       const p=el('p',undefined,'setup-who');
       if(auth.avatar){const img=new Image();img.alt='';img.src=auth.avatar+(auth.avatar.includes('?')?'&':'?')+'s=48';img.width=24;img.height=24;img.onerror=()=>img.remove();p.append(img)}
