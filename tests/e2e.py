@@ -215,7 +215,7 @@ try:
     pg.wait_for_timeout(1700)
     check('예시 노선도: 기본 툴팁 #9 검색 기능', '#9 검색 기능' in pg.inner_text('#map-tip'))
     pg.locator('#map-svg .st.k-xfer').hover(); pg.wait_for_timeout(200)
-    check('예시 노선도: 환승역 Hover 툴팁', '환승역' in pg.inner_text('#map-tip'))
+    check('예시 노선도: 병목 역 Hover 툴팁', '기다려요' in pg.inner_text('#map-tip'))
     pg.screenshot(path=OUT + '/3-setup-desktop.png')
     ex = watch(ctx.new_page()); ex.goto(APP + '/?example=1'); ex.wait_for_selector('.line-row')
     check('예시 보기: GitHub 조회 없이 예시 노선도', '예시 노선도' in ex.inner_text('#title') and ex.locator('.line-row').count() >= 3 and not any('api.github.com' in u or '/api/github' in u for u in ex._reqs) and ex.locator('.track-svg .st.done').count() and ex.locator('.track-svg .st.work').count() and ex.locator('.track-svg .st.blocked').count())

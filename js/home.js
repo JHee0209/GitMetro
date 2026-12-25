@@ -166,7 +166,7 @@ const MAP_ST=[
   {x:251,y:310,line:'coral',kind:'open',no:2,name:'DB 설계',state:'바로 시작'},
   {x:325,y:166,line:'mint',kind:'open',no:4,name:'디자인 시스템',state:'바로 시작'},
   {x:430,y:226,line:'indigo',kind:'done',no:7,name:'인증',label:[436,128],state:'완료'},
-  {x:632,y:242,line:'all',kind:'xfer',no:8,name:'공통 API',state:'환승역 · 세 노선이 이 이슈를 기다려요'},
+  {x:632,y:242,line:'all',kind:'xfer',no:8,name:'공통 API',state:'세 노선이 이 이슈를 기다려요'},
   {x:805,y:312,line:'mint',kind:'open',no:11,name:'알림',state:'기다리는 중'},
   {x:837,y:202,line:'indigo',kind:'work',no:9,name:'검색 기능',state:'진행 중',main:true},
   {x:1056,y:203,line:'indigo',kind:'open',no:12,name:'결제',label:[1062,132],state:'바로 시작'},

@@ -23,7 +23,7 @@ function badge(k,small){
 const tip=$('tip');
 function showTip(e){
   const t=e.currentTarget,r=t.getBoundingClientRect(),d=t.dataset;
-  const st=el('span',undefined,'tip-state ph-'+(d.ph||''));st.append(el('i'),el('span',d.hub?'환승역 · '+d.state:d.state||''));
+  const st=el('span',undefined,'tip-state ph-'+(d.ph||''));st.append(el('i'),el('span',d.state||''));
   tip.replaceChildren(st,el('strong',(d.code||'')+' '+(d.title||'')));
   if(d.who)tip.append(el('small',d.who));
   if(d.deps)tip.append(el('small',d.deps));
@@ -92,10 +92,10 @@ function drawTracks(fromRender){
     if(animate){const L=line.getTotalLength();line.style.strokeDasharray=L;line.style.strokeDashoffset=L;line.classList.add('draw')}
     for(const p of pts){
       const {i,ph}=p,isHub=row._hub===i.number;
-      const g=svgEl('g',{class:'stn st '+ph+(isHub?' hub':''),transform:'translate('+p.x+' '+p.y+')',tabindex:'0',role:'button','aria-label':code(i)+' '+i.title+', '+states[ph]+(isHub?', 환승역':'')},svg);
+      const g=svgEl('g',{class:'stn st '+ph+(isHub?' hub':''),transform:'translate('+p.x+' '+p.y+')',tabindex:'0',role:'button','aria-label':code(i)+' '+i.title+', '+states[ph]+(isHub?', 다른 이슈가 가장 많이 기다리는 이슈':'')},svg);
       const pend=deps(i).filter(n=>!completed(MAP.get(n)));
       g.dataset.code=code(i);g.dataset.title=bare(i);g.dataset.ph=isHub?'hub':ph;g.dataset.who=row._k==='?'?'담당자 없음':'@'+row._k;
-      g.dataset.state=states[ph]+(ph==='work'?' · '+workWhy(i):'');
+      g.dataset.state=states[ph]+(ph==='work'?' · '+workWhy(i):'')+(isHub?' · 다른 이슈가 가장 많이 기다려요':'');
       g.dataset.deps=deps(i).length?(pend.length?'선행 이슈 '+deps(i).length+'개 중 '+pend.length+'개 남음: '+pend.map(n=>MAP.get(n)?code(MAP.get(n)):'#'+n).join(', '):'선행 이슈 '+deps(i).length+'개 모두 완료'):'';
       if(isHub)g.dataset.hub='1';
       if(animate){g.style.animationDelay=Math.round(p.x/W*700+150)+'ms';g.classList.add('pop')}
@@ -103,7 +103,8 @@ function drawTracks(fromRender){
       newPhase.set(i.number,ph);
       if(ph==='work')svgEl('circle',{r:9,class:'s-pulse',style:'stroke:'+color},g);
       svgEl('circle',{r:16,class:'s-hit'},g);
-      stationShape(g,isHub&&ph!=='done'?'hub':ph,color);
+      // 드문 상태는 가까운 모양으로 그린다: 목으로 시작 가능 → 바로 시작, 선행 확인 필요 → 기다리는 중
+      stationShape(g,isHub&&ph!=='done'?'hub':ph==='mock'?'ready':ph==='unknown'?'blocked':ph,color);
       if(ph==='work'){
         // 진행 중인 이슈마다 그 역 위에 작은 열차 (움직이지 않음: 실제 진행 위치)
         const t=svgEl('g',{class:'s-train',transform:'translate(0 -25)'},g);
@@ -354,18 +355,15 @@ function render(){
   $('lede').textContent=!list.length?'아직 불러온 이슈가 없어요.':!open.length?'열린 이슈가 없어요. 이슈 '+list.length+'개가 모두 닫혔어요.':
     '남은 이슈 '+open.length+'개 중 '+startable+'개는 지금 바로 손댈 수 있어요.'+(withDeps?'':' 선행 관계가 적힌 이슈가 없어서, 열린 이슈는 모두 바로 시작할 수 있다고 봤어요.');
 
-  // 환승역 = 가장 큰 병목 (실제 선행 관계가 있는 이슈만)
+  // 가장 큰 병목: 다른 이슈가 가장 많이 기다리는 이슈 (실제 선행 관계가 있는 이슈만)
   const ranking=open.filter(i=>reach(i.number)).sort((a,b)=>reach(b.number)-reach(a.number)).slice(0,8);
   const hub=ranking.length&&reach(ranking[0].number)>=2?ranking[0].number:null;
 
-  // 범례 겸 집계
+  // 범례 겸 집계: 네 가지 상태만. '목으로 시작 가능'은 바로 시작에, '선행 확인 필요'는 기다리는 중에 함께 센다 (말풍선에는 원래 상태를 보여 줌)
   const legend=$('legend');legend.replaceChildren();
-  for(const s of ['done','work','ready','mock','blocked','unknown']){
-    const n=s==='done'?doneAll:count(open,s);
-    if((s==='mock'||s==='unknown')&&!n)continue;
-    const li=el('li');li.append(legendIcon(s),el('span',states[s]),el('b',String(n)));legend.append(li);
+  for(const [s,n,tipText] of [['done',doneAll,'이슈가 닫혔어요'],['work',count(open,'work'),'브랜치 · 열린 PR · 진행 중 라벨이 있어요'],['ready',count(open,'ready')+count(open,'mock'),'선행 이슈가 없거나 모두 끝났어요'+(count(open,'mock')?' (목으로 먼저 시작할 수 있는 이슈 포함)':'')],['blocked',count(open,'blocked')+count(open,'unknown'),'끝나지 않은 선행 이슈가 있어요'+(count(open,'unknown')?' (선행 번호를 확인해야 하는 이슈 포함)':'')]]){
+    const li=el('li');li.title=tipText;li.append(legendIcon(s),el('span',states[s]),el('b',String(n)));legend.append(li);
   }
-  if(hub){const li=el('li');li.append(legendIcon('hub'),el('span','환승역'),el('b','1'));legend.append(li)}
 
   // 노선: 담당자 한 명 = 노선 하나 (SVG)
   const lines=$('lines');lines.replaceChildren();
@@ -394,7 +392,7 @@ function render(){
   $('notice').hidden=!ranking.length;
   if(ranking.length){
     const top=ranking[0];paint($('notice'),owner(top));const t=$('notice-text');t.replaceChildren();
-    t.append(el('b',code(top)+' '+bare(top)),' 이슈가 가장 붐비는 환승역이에요. 이 이슈가 끝나기를 '+reach(top.number)+'개 이슈가 직간접으로 기다려요.');
+    t.append(el('b',code(top)+' '+bare(top)),' 이슈를 다른 이슈 '+reach(top.number)+'개가 기다리고 있어요. 이 이슈부터 끝내면 가장 많은 일이 풀려요.'+(hub?' 노선도에서는 이중 원으로 표시했어요.':''));
   }
 
   const ranks=$('ranks');ranks.replaceChildren();
