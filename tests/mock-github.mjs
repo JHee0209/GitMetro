@@ -22,11 +22,11 @@ export function createMock({ port = 3200 } = {}) {
   const repos = new Map();   // 'owner/name' -> { issues:[], branches:[], private:bool }
   const etagOf = (data) => '"' + createHash('sha1').update(JSON.stringify(data)).digest('hex') + '"';
 
-  function issueTokens(user) {
+  function issueTokens(user, scope = '') {
     const at = rand('ghu_'), rt = rand('ghr_'), now = Date.now();
-    st.access.set(at, { user, exp: now + st.accessTtl * 1000, revoked: false });
-    st.refresh.set(rt, { user, at, exp: now + st.refreshTtl * 1000, used: false });
-    return { access_token: at, token_type: 'bearer', scope: '', expires_in: String(st.accessTtl), refresh_token: rt, refresh_token_expires_in: String(st.refreshTtl) };
+    st.access.set(at, { user, scope, exp: now + st.accessTtl * 1000, revoked: false });
+    st.refresh.set(rt, { user, scope, at, exp: now + st.refreshTtl * 1000, used: false });
+    return { access_token: at, token_type: 'bearer', scope, expires_in: String(st.accessTtl), refresh_token: rt, refresh_token_expires_in: String(st.refreshTtl) };
   }
   function tokenUser(req) {
     const m = (req.headers.authorization || '').match(/^Bearer (.+)$/);
@@ -54,7 +54,7 @@ export function createMock({ port = 3200 } = {}) {
     // ----- 테스트 제어 -----
     if (p === '/__control' && req.method === 'POST') {
       const c = JSON.parse((await body(req)) || '{}');
-      for (const k of ['nextUser', 'deny', 'accessTtl', 'refreshTtl', 'forceRate']) if (k in c) st[k] = c[k];
+      for (const k of ['nextUser', 'deny', 'accessTtl', 'refreshTtl', 'forceRate', 'grantScope', 'privateOrgs']) if (k in c) st[k] = c[k];
       if (c.revokeUser) { for (const t of st.access.values()) if (t.user === c.revokeUser) t.revoked = true; for (const t of st.refresh.values()) if (t.user === c.revokeUser) t.used = true; }
       if (c.expireAccessOf) for (const t of st.access.values()) if (t.user === c.expireAccessOf) t.exp = Date.now() - 1;
       if (c.repo) repos.set(c.repo.name, c.repo);
@@ -73,7 +73,7 @@ export function createMock({ port = 3200 } = {}) {
       if (st.deny) { back.searchParams.set('error', 'access_denied'); back.searchParams.set('state', q.state || ''); }
       else {
         const code = rand('code_');
-        st.codes.set(code, { challenge: q.code_challenge, redirect: q.redirect_uri, user: st.nextUser, exp: Date.now() + 600e3 });
+        st.codes.set(code, { challenge: q.code_challenge, redirect: q.redirect_uri, user: st.nextUser, scope: st.grantScope === false ? '' : (q.scope || ''), exp: Date.now() + 600e3 });
         back.searchParams.set('code', code); back.searchParams.set('state', q.state || '');
       }
       res.writeHead(302, { Location: back.toString() }); return res.end();
@@ -89,7 +89,7 @@ export function createMock({ port = 3200 } = {}) {
         if (!r || r.used || Date.now() > r.exp) { st.counts.refreshRejected++; return send(res, 200, { error: 'bad_refresh_token' }); }
         r.used = true;
         const old = st.access.get(r.at); if (old) old.revoked = true;   // 예전 Access Token도 무효
-        return send(res, 200, issueTokens(r.user));
+        return send(res, 200, issueTokens(r.user, r.scope));
       }
       st.counts.exchange++;
       const c = st.codes.get(b.code);
@@ -98,7 +98,7 @@ export function createMock({ port = 3200 } = {}) {
       if (b.redirect_uri !== c.redirect) return send(res, 200, { error: 'redirect_uri_mismatch' });
       const challenge = b64url(createHash('sha256').update(String(b.code_verifier || '')).digest());
       if (challenge !== c.challenge) return send(res, 200, { error: 'bad_verification_code', error_description: 'code_verifier mismatch' });
-      return send(res, 200, issueTokens(c.user));
+      return send(res, 200, issueTokens(c.user, c.scope));
     }
 
     // ----- REST API -----
@@ -115,6 +115,16 @@ export function createMock({ port = 3200 } = {}) {
       const t = st.access.get(b.access_token); if (t) t.revoked = true;
       st.counts.revoke++;
       res.writeHead(204); return res.end();
+    }
+    if (p === '/user/orgs') {
+      const m2 = (req.headers.authorization || '').match(/^Bearer (.+)$/); const t = m2 && st.access.get(m2[1]);
+      const u = tokenUser(req);
+      if (!u) return send(res, 401, { message: 'Bad credentials' });
+      st.apiLog.push({ user: u, kind: 'user-orgs-all' });
+      if (!String(t.scope || '').split(/[ ,]+/).includes('read:org')) return send(res, 403, { message: 'Missing read:org' });
+      const orgs = new Set([...repos.entries()].filter(([, r]) => r.org && (!r.members || r.members.includes(u))).map(([n]) => n.split('/')[0]));
+      for (const o of (st.privateOrgs || [])) orgs.add(o);
+      return send(res, 200, [...orgs].map((login, i) => ({ login, id: 100 + i, avatar_url: 'https://avatars.githubusercontent.com/u/' + (100 + i) + '?v=4' })), rateHeaders(u, true));
     }
     const uo = p.match(/^\/users\/([^/]+)\/orgs$/);
     if (uo) {

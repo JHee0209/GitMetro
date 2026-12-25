@@ -833,3 +833,11 @@ ol.brief-list li,.brief-list li.go{cursor:pointer}.brief-list li.go:hover span{c
 .adv{font-size:clamp(14px,1.8vh,15.5px);color:#5C5C6E}
 .h-extra{margin-top:clamp(8px,1.6vh,16px)}
 @media(max-width:760px){.gh-merit{font-size:13.5px}.adv{font-size:14px}}
+
+/* 로그인을 쓸 수 있는 곳: 주소 입력 없이 GitHub 로그인 하나만 */
+.login-only .row1,.login-only .or,.login-only #setup-error{display:none}
+.login-only .or-wrap{margin-top:0}
+.login-only .gh-out{margin-top:0;height:clamp(52px,6.8vh,60px);background:#4A2BF3;border-color:#4A2BF3;color:#fff;font-size:clamp(17px,2.2vh,19px);box-shadow:0 10px 22px -10px rgba(74,43,243,.55)}
+.login-only .gh-out:hover{background:#3A1FE0;border-color:#3A1FE0}
+.h-stage:has(.login-only:not([hidden])){max-width:620px}
+.dd-relogin{font-size:12.5px;color:#6B6B7E;margin:8px 4px 0}.dd-relogin a{color:var(--primary);font-weight:700}

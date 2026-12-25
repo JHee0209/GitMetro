@@ -8,13 +8,15 @@ import {
 } from './session.js';
 import { refreshTokens, tokenFields, apiHeaders } from './github.js';
 
+const hasOrgScope = (s) => typeof s?.scope === 'string' && s.scope.split(/[\s,]+/).includes('read:org');
+
 const KINDS = {
   issues: { maxPage: 20, query: (p) => `state=all&per_page=100&page=${p}` },
   branches: { maxPage: 3, query: (p) => `per_page=100&page=${p}` },
   // 내가 소유했거나 협업자 · 조직 멤버인 저장소. 권한(scope)을 요청하지 않으므로 GitHub가 공개 저장소만 돌려준다.
   repos: { maxPage: 3, user: true, query: (p) => `affiliation=owner,collaborator,organization_member&sort=pushed&per_page=100&page=${p}` },
-  // 내가 속한 조직. scope 없이 볼 수 있는 공개 멤버십만 나온다 (/user/orgs는 read:org 권한이 필요해서 쓰지 않는다).
-  orgs: { maxPage: 1, user: true, path: (q, s) => `/users/${encodeURIComponent(s.login)}/orgs`, query: (p) => `per_page=100&page=${p}` },
+  // 내가 속한 조직. read:org 권한이 있으면 비공개 멤버십까지(/user/orgs), 예전 로그인처럼 권한이 없으면 공개 멤버십만(/users/{login}/orgs).
+  orgs: { maxPage: 1, user: true, path: (q, s) => (hasOrgScope(s) ? '/user/orgs' : `/users/${encodeURIComponent(s.login)}/orgs`), query: (p) => `per_page=100&page=${p}` },
   // 고른 조직의 공개 저장소 (최근 작업 순)
   orgrepos: { maxPage: 3, org: true, path: (q) => `/orgs/${encodeURIComponent(q.org)}/repos`, query: (p) => `type=public&sort=pushed&per_page=100&page=${p}` },
 };
@@ -147,6 +149,8 @@ export async function handleRepoList(request, kind) {
   if (!gh) return json({ code: 'upstream_unreachable', message: 'GitHub에 연결하지 못했어요. 잠시 뒤 다시 시도해 주세요.' }, 502, { 'Set-Cookie': cookies, Vary: 'Cookie' });
 
   const headers = { ...passHeaders(gh), 'Set-Cookie': cookies };
+  // 조직 목록이 전체인지(read:org) 공개 멤버십만인지 알려 준다. 화면은 공개만일 때 다시 로그인하라고 안내한다.
+  if (kind === 'orgs') headers['X-GitMetro-Orgs'] = hasOrgScope(s) ? 'all' : 'public';
   if (gh.status === 401) return expired(cfg);
   if (gh.status === 304) return notModified(headers);
   if (gh.status === 200) {

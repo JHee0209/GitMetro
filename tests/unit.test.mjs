@@ -59,7 +59,8 @@ test('토큰 만료 판단', () => {
   assert.equal(isLoggedIn({ at: 'a', atExp: 0, rt: '' }, now), true, '만료 없는 토큰');
   const f = tokenFields({ access_token: 'ghu_x', expires_in: '28800', refresh_token: 'ghr_y', refresh_token_expires_in: 15897600 }, now);
   assert.equal(f.atExp, now + 28800e3); assert.equal(f.rtExp, now + 15897600e3);
-  assert.deepEqual(tokenFields({ access_token: 'gho_x' }, now), { at: 'gho_x', atExp: 0, rt: '', rtExp: 0 });
+  assert.deepEqual(tokenFields({ access_token: 'gho_x' }, now), { at: 'gho_x', scope: '', atExp: 0, rt: '', rtExp: 0 });
+  assert.equal(tokenFields({ access_token: 'gho_x', scope: 'read:org' }, now).scope, 'read:org', '받은 권한을 기록');
 });
 
 test('세션 쿠키: 암호화되고, 위조 · 다른 키로는 읽히지 않는다', async () => {
