@@ -7,7 +7,7 @@ const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..')
 // 로고 · 「내 저장소로 보기」가 가리킬 서비스 주소. 운영 주소를 코드에 박지 않고 실행할 때 받는다.
 // node tools/build-example.mjs [출력 경로] --home=https://서비스주소/   (또는 환경변수 APP_BASE_URL)
 const homeArg = process.argv.find((a) => a.startsWith('--home='));
-const HOME = new URL(homeArg ? homeArg.slice(7) : (process.env.APP_BASE_URL || 'https://gitmetro.vercel.app/')).origin + '/';
+const HOME = new URL(homeArg ? homeArg.slice(7) : (process.env.APP_BASE_URL || 'https://issuro.vercel.app/')).origin + '/';
 const outArg = process.argv.slice(2).find((a) => !a.startsWith('--'));
 const out = outArg || path.join(ROOT, 'dist', 'issuro-example.html');
 const read = (p) => readFileSync(path.join(ROOT, p), 'utf8');

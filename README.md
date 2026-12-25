@@ -4,9 +4,9 @@
 
 이름은 Issue + Route + 路(길 로)에서 왔어요. 영문 표기는 `IssuRO`, 한글은 이슈로예요. (예전 이름: GitMetro)
 
-**사이트:** https://gitmetro.vercel.app (GitHub 로그인 지원 · 새 주소로 옮기면 이 줄을 바꿔 주세요)
+**사이트:** https://issuro.vercel.app (GitHub 로그인 지원)
 
-**예시:** [alley-crm 이슈 노선도 보기](https://gitmetro.vercel.app/?repo=Leave-421/alley-crm) · [예시 데이터 노선도](https://gitmetro.vercel.app/?example=1) (GitHub를 조회하지 않아요)
+**예시:** [alley-crm 이슈 노선도 보기](https://issuro.vercel.app/?repo=Leave-421/alley-crm) · [예시 데이터 노선도](https://issuro.vercel.app/?example=1) (GitHub를 조회하지 않아요)
 
 ## 쓰는 법
 
