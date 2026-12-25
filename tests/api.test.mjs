@@ -272,8 +272,27 @@ test('내 저장소 목록: 로그인해야 하고, 공개 저장소만 필요�
   const list = await r.json();
   assert.ok(list.some((x) => x.full_name === 't/r'));
   assert.ok(!list.some((x) => x.full_name === 't/secret'));
-  assert.deepEqual(Object.keys(list[0]).sort(), ['archived', 'description', 'fork', 'full_name', 'has_issues', 'open_issues', 'pushed_at']);
+  assert.deepEqual(Object.keys(list[0]).sort(), ['archived', 'description', 'fork', 'full_name', 'has_issues', 'open_issues', 'owner_type', 'pushed_at']);
   assert.ok(r.headers.get('x-ratelimit-limit'));
   const cross = await jar.get(APP + '/api/github/repos?page=1', { 'sec-fetch-site': 'cross-site' });
   assert.equal(cross.status, 403);
+});
+
+test('조직 목록 · 조직 저장소: 로그인해야 하고, 공개 저장소만 필요한 값만 돌려준다', async () => {
+  await control({ repo: { name: 'acme/app', org: true, description: '조직 앱', issues: [], branches: [] } });
+  await control({ repo: { name: 'acme/hidden', org: true, issues: [], branches: [], private: true } });
+  assert.equal((await fetch(APP + '/api/github/orgs', { headers: { 'sec-fetch-site': 'same-origin' } })).status, 401);
+  const { jar } = await login('alice');
+  const o = await jar.get(APP + '/api/github/orgs');
+  assert.equal(o.status, 200);
+  const orgs = await o.json();
+  assert.deepEqual(orgs.map((x) => x.login), ['acme']);
+  assert.deepEqual(Object.keys(orgs[0]).sort(), ['avatar_url', 'login']);
+  assert.equal((await jar.get(APP + '/api/github/org-repos?org=bad%2Fname&page=1')).status, 400);
+  assert.equal((await jar.get(APP + '/api/github/org-repos?page=1')).status, 400);
+  const r = await jar.get(APP + '/api/github/org-repos?org=acme&page=1');
+  assert.equal(r.status, 200);
+  const list = await r.json();
+  assert.deepEqual(list.map((x) => x.full_name), ['acme/app']);
+  assert.equal((await jar.get(APP + '/api/github/org-repos?org=acme&page=1', { 'sec-fetch-site': 'cross-site' })).status, 403);
 });

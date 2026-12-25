@@ -31,6 +31,13 @@ export function pageQuery(searchParams, maxPage) {
   return { page };
 }
 
+export function orgQuery(searchParams, maxPage) {
+  const org = searchParams.get('org') || '';
+  if (!OWNER_RE.test(org)) return null;
+  const p = pageQuery(searchParams, maxPage);
+  return p ? { org, page: p.page } : null;
+}
+
 export function validEtag(value) {
   return typeof value === 'string' && ETAG_RE.test(value);
 }

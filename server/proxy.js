@@ -1,7 +1,7 @@
-// 로그인 사용자의 GitHub 조회를 대신한다. 정해진 세 가지 조회(이슈 · 브랜치 · 내 저장소 목록)만 허용한다.
+// 로그인 사용자의 GitHub 조회를 대신한다. 정해진 조회(이슈 · 브랜치 · 내 저장소 · 내 조직 · 조직 저장소)만 허용한다.
 import { getConfig, authActiveFor } from './config.js';
 import { json, notModified, methodNotAllowed, isSameOrigin } from './http.js';
-import { repoQuery, pageQuery, validEtag } from './validate.js';
+import { repoQuery, pageQuery, orgQuery, validEtag } from './validate.js';
 import {
   readSession, sessionCookie, clearSessionCookie, hasSessionCookie,
   accessUsable, accessAlive, canRefresh,
@@ -13,6 +13,10 @@ const KINDS = {
   branches: { maxPage: 3, query: (p) => `per_page=100&page=${p}` },
   // 내가 소유했거나 협업자 · 조직 멤버인 저장소. 권한(scope)을 요청하지 않으므로 GitHub가 공개 저장소만 돌려준다.
   repos: { maxPage: 3, user: true, query: (p) => `affiliation=owner,collaborator,organization_member&sort=pushed&per_page=100&page=${p}` },
+  // 내가 속한 조직. scope 없이 볼 수 있는 공개 멤버십만 나온다 (/user/orgs는 read:org 권한이 필요해서 쓰지 않는다).
+  orgs: { maxPage: 1, user: true, path: (q, s) => `/users/${encodeURIComponent(s.login)}/orgs`, query: (p) => `per_page=100&page=${p}` },
+  // 고른 조직의 공개 저장소 (최근 작업 순)
+  orgrepos: { maxPage: 3, org: true, path: (q) => `/orgs/${encodeURIComponent(q.org)}/repos`, query: (p) => `type=public&sort=pushed&per_page=100&page=${p}` },
 };
 const PASS_HEADERS = ['etag', 'x-ratelimit-limit', 'x-ratelimit-remaining', 'x-ratelimit-reset', 'x-ratelimit-used', 'x-ratelimit-resource', 'retry-after'];
 const BODY_LIMIT = 30000;
@@ -41,6 +45,7 @@ const slimRepos = (list) => list
   .filter((r) => typeof r?.full_name === 'string' && !r.private)
   .map((r) => ({
     full_name: r.full_name,
+    owner_type: r.owner?.type === 'Organization' ? 'org' : 'user',
     description: typeof r.description === 'string' ? r.description.slice(0, 140) : '',
     pushed_at: typeof r.pushed_at === 'string' ? r.pushed_at : null,
     open_issues: Number.isFinite(r.open_issues_count) ? r.open_issues_count : 0,
@@ -48,6 +53,9 @@ const slimRepos = (list) => list
     archived: !!r.archived,
     fork: !!r.fork,
   }));
+const slimOrgs = (list) => list
+  .filter((o) => typeof o?.login === 'string')
+  .map((o) => ({ login: o.login, avatar_url: typeof o.avatar_url === 'string' ? o.avatar_url : '' }));
 const slimBranches = (list) => list.map((b) => ({ name: b?.name })).filter((b) => typeof b.name === 'string');
 
 async function callGitHub(cfg, url, token, etag) {
@@ -83,8 +91,8 @@ export async function handleRepoList(request, kind) {
   if (!isSameOrigin(request)) return json({ code: 'forbidden_origin' }, 403);
 
   const url = new URL(request.url);
-  const q = spec.user ? pageQuery(url.searchParams, spec.maxPage) : repoQuery(url.searchParams, spec.maxPage);
-  if (!q) return json({ code: 'bad_request', message: '저장소 이름이나 페이지 번호가 올바르지 않아요.' }, 400);
+  const q = spec.org ? orgQuery(url.searchParams, spec.maxPage) : spec.user ? pageQuery(url.searchParams, spec.maxPage) : repoQuery(url.searchParams, spec.maxPage);
+  if (!q) return json({ code: 'bad_request', message: '저장소 · 조직 이름이나 페이지 번호가 올바르지 않아요.' }, 400);
   const isRetry = request.headers.get('x-auth-retry') === '1';
 
   let s = await readSession(request, cfg);
@@ -120,7 +128,9 @@ export async function handleRepoList(request, kind) {
     }
   }
 
-  const target = spec.user
+  const target = spec.path
+    ? `${cfg.githubApi}${spec.path(q, s)}?${spec.query(q.page)}`
+    : spec.user
     ? `${cfg.githubApi}/user/repos?${spec.query(q.page)}`
     : `${cfg.githubApi}/repos/${encodeURIComponent(q.owner)}/${encodeURIComponent(q.repo)}/${kind}?${spec.query(q.page)}`;
   const inm = request.headers.get('if-none-match');
@@ -143,7 +153,7 @@ export async function handleRepoList(request, kind) {
     let data;
     try { data = await gh.json(); } catch { data = null; }
     if (!Array.isArray(data)) return json({ code: 'upstream_error', message: 'GitHub 응답을 읽지 못했어요.' }, 502, headers);
-    const slim = kind === 'issues' ? slimIssues : kind === 'repos' ? slimRepos : slimBranches;
+    const slim = kind === 'issues' ? slimIssues : kind === 'repos' || kind === 'orgrepos' ? slimRepos : kind === 'orgs' ? slimOrgs : slimBranches;
     return json(slim(data), 200, headers);
   }
   if (gh.status === 403 || gh.status === 429) {

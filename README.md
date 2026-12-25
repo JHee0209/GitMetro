@@ -12,10 +12,10 @@
 
 1. 첫 화면에서 저장소를 골라요.
    - **로그인 없이:** 공개 저장소 주소(`owner/repo` 또는 GitHub 주소)를 넣고, 필요하면 「마감일 추가」로 날짜를 고른 뒤 「노선도 보기 →」를 눌러요.
-   - **GitHub로 로그인하면:** 같은 자리의 카드가 내 승차권으로 바뀌어요. 저장소 드롭다운에서 최근 선택 · 내 저장소 · 조직/협업 저장소(공개)를 검색해서 고르고, 목록에 없는 공개 저장소는 드롭다운 아래 「주소 직접 입력」으로 열어요.
-   - 헤더의 「예시 보기 ↗」는 GitHub를 조회하지 않고 예시 데이터로 노선도를 보여줘요(`?example=1`).
+   - **GitHub로 로그인하면:** 같은 자리의 카드가 내 승차권으로 바뀌어요. 저장소 드롭다운 위에서 「내 저장소」와 「조직 저장소」 중 고르고 가져와요. 「내 저장소」는 최근 선택 · 내 저장소 · 협업 저장소, 「조직 저장소」는 내가 속한 조직을 고른 뒤 그 조직의 공개 저장소를 보여줘요. 조직 목록은 GitHub에 공개로 표시한 멤버십과 내 저장소 목록에 보이는 조직이에요(권한을 더 요청하지 않아요). 안 보이는 조직은 이름을 직접 넣을 수 있어요. 목록에 없는 공개 저장소는 주소를 직접 넣어요.
+   - `/?example=1`로 열면 GitHub를 조회하지 않고 예시 데이터로 노선도를 보여줘요(소개 · 포트폴리오용 링크).
 2. 주소가 `?repo=owner/repo` 형태로 바뀌어요. 이 링크를 보내면 받은 사람은 바로 같은 노선도를 볼 수 있어요.
-3. 상단의 「마감일 정하기」를 눌러 프로젝트 마감일을 넣으면 D-day가 함께 보여요. 날짜를 누르면 언제든 고치거나 지울 수 있고, 주소(`?due=2026-12-31`)에도 반영돼서 「링크 복사」로 팀원과 같이 볼 수 있어요. 마감 3일 전부터는 D-day가 주황색, 지나면 빨간색으로 바뀌어요.
+3. 상단의 「마감일 정하기」를 눌러 프로젝트 마감일을 넣으면 D-day가 함께 보여요. 날짜를 누르면 언제든 고치거나 지울 수 있고, 주소(`?due=2026-12-31`)에도 반영돼서 「링크 복사」로 팀원과 같이 볼 수 있어요. 마감 3일 전부터는 D-day가 주황색, 지나면 빨간색으로 바뀌어요. 마감일은 저장소마다 이 브라우저에 기억해 둬서, 같은 저장소를 다시 열면 그대로 나와요.
 
 ## 볼 수 있는 것
 
@@ -25,6 +25,7 @@
 - **탭 3개:** 담당자 노선 순서 · 이슈 전체 보기 · 이슈 정리 자세히. 로그인하면 내 노선부터 열려요.
 - **담당자 노선 순서:** 담당자를 누르면 남은 이슈마다 먼저 끝나야 하는 이슈, 이 이슈가 끝나면 시작할 수 있는 이슈, 다음에 할 일을 보여줘요. 이슈끼리 서로 기다리면 경고를 보여줘요.
 - **이슈 전체 보기:** 담당자 · 상태로 이슈를 거르고 눌러서 고르면, 그 이슈를 시작하기 전에 끝나야 하는 이슈를 단계별로 보여줘요.
+- **이슈 정리 자세히:** 노선도가 정확하게 그려지도록 확인할 이슈를 모아 보여줘요. 선행 번호를 못 찾은 이슈, 서로를 선행으로 적어 서로 기다리는 이슈, 담당자가 없는 이슈, 선행이 안 끝났는데 진행 중인 이슈 네 가지이고, 「GitHub에서 고치기」로 그 이슈를 바로 열 수 있어요.
 
 ## 이슈 만드는 법
 
@@ -59,15 +60,20 @@ Blocked by #12, #15
 선행: #12
 ```
 
+- 제목은 `선행` · `선행 이슈` · `의존` · `의존 관계` · `Depends on` · `Dependencies` · `Blocked by` · `Prerequisites` 모두 돼요. 그 제목 아래 적힌 이슈 번호를 다음 제목이 나올 때까지 읽어요.
+- `#12` 대신 같은 저장소의 이슈 주소(`https://github.com/owner/repo/issues/12`)를 적어도 돼요.
+- 자기 자신의 번호는 선행에서 빼요.
+
+
 ## 진행 상태는 저절로 바뀌어요
 
 라벨을 따로 붙이지 않아도 「GitHub에서 업데이트」를 누르면 아래 흔적을 보고 진행 중으로 표시해요.
 
 - **이슈 번호가 들어간 브랜치:** 이슈 화면의 Development → 「Create a branch」로 만든 `12-로그인-화면` 같은 브랜치, 또는 `feat/12-login`처럼 이슈 번호를 넣은 브랜치
 - **`Closes #12`가 적힌 열린 PR** (`Fixes`, `Resolves`도 돼요). PR이 기본 브랜치에 머지되면 GitHub가 이슈를 완료로 닫아 줘요.
-- **`in progress`나 `진행 중` 라벨:** 브랜치나 PR 없이 작업할 때
+- **진행 중 라벨:** 브랜치나 PR 없이 작업할 때. `in progress` · `in review` · `wip` · `doing` · `진행 중` · `리뷰 중` 라벨을 진행 중으로 봐요.
 
-`mock ready`나 `계약 확정` 라벨이 있으면, 선행이 남아 있어도 목으로 시작 가능으로 봐요.
+`mock ready` · `contract ready` · `목으로 시작` · `계약 확정` 라벨이 있으면, 선행이 남아 있어도 목으로 시작 가능으로 봐요.
 
 ## 상태 기준
 
@@ -93,6 +99,7 @@ GitHub는 로그인하지 않은 조회를 **공인 IP마다** 시간당 60번�
 
 - 로그인은 GitHub 공식 인증 화면에서 해요. 권한(scope)은 하나도 요청하지 않아서 **공개 정보 읽기**만 할 수 있고, 저장소 · 이슈 · PR을 바꿀 수 없어요.
 - 화면 위쪽에 마지막 GitHub 응답 기준의 남은 조회 횟수와 초기화 시각(한국 시간)을 보여줘요.
+- 노선도를 열면 이 브라우저에 저장해 둔 결과를 먼저 보여줘요. 마지막으로 불러온 지 30분이 지났을 때만 자동으로 GitHub에서 다시 불러오고, 그 전에는 「GitHub에서 업데이트」를 눌러야 새로 불러와요. 열어 둔 동안 저절로 다시 불러오지는 않아요.
 - 같은 저장소를 30초 안에 다시 불러오지 않고, 바뀐 게 없으면 GitHub에 `If-None-Match`로 물어봐요. 로그인 · 개인 토큰 상태에서 304 응답은 조회 한도를 쓰지 않아요.
 - 로그인 기능은 이 사이트 서버(Vercel Functions)가 있을 때만 보여요. Netlify처럼 정적 파일만 있는 곳에서는 기존처럼 로그인 없이 동작해요.
 
@@ -115,10 +122,12 @@ GitHub 로그인과 개인 토큰이 둘 다 있으면 마지막으로 고른 �
 index.html            화면 뼈대
 css/style.css         디자인
 js/common.js          공통 도구, 저장소 · 인증 방식, 화면 전체가 함께 쓰는 상태
+js/home.js            첫 화면: 저장소 입력 · 로그인 승차권 · 저장소 고르기 · 마감일 · 예시 노선도
 js/auth.js            GitHub 로그인 버튼 · 프로필 메뉴 · 조회 한도 안내
 js/deps.js            선행 관계 읽기, 담당자 정리, 이슈 상태 판단
 js/github.js          GitHub 조회 (로그인 시 서버 경유, ETag 재사용, 조회 한도 처리)
 js/render.js          노선, 담당자 노선 순서, 가는 길, 표 그리기
+js/layout.js          노선도 아래 요약 카드 3개와 탭 3개
 js/main.js            시작 화면, 버튼, 처음 실행
 api/auth/login.js     GET  /api/auth/login     GitHub 인증 화면으로 보내기 (state · PKCE S256)
 api/auth/callback.js  GET  /api/auth/callback  인가 코드를 토큰으로 바꾸고 세션 쿠키 만들기
@@ -126,6 +135,8 @@ api/auth/me.js        GET  /api/auth/me        로그인 상태 (아이디 · �
 api/auth/logout.js    POST /api/auth/logout    토큰 폐기 · 쿠키 삭제
 api/github/issues.js  GET  /api/github/issues    로그인 사용자 토큰으로 이슈 · PR 조회
 api/github/repos.js   GET  /api/github/repos     로그인 사용자가 볼 수 있는 공개 저장소 목록
+api/github/orgs.js    GET  /api/github/orgs      로그인 사용자가 공개로 속한 조직 목록
+api/github/org-repos.js GET /api/github/org-repos 고른 조직의 공개 저장소 목록
 api/github/branches.js GET /api/github/branches  로그인 사용자 토큰으로 브랜치 조회
 server/               함수들이 함께 쓰는 코드 (환경변수, 암호화 세션, 토큰 갱신, 입력 검증)
 templates/task.md     저장소에 넣어 쓸 이슈 양식
@@ -180,7 +191,7 @@ $b = New-Object byte[] 32; [Security.Cryptography.RandomNumberGenerator]::Create
 
 1. https://github.com/settings/developers → **OAuth Apps** → **New OAuth App**
 2. 입력값
-   - **Application name:** 이슈 노선도 (원하는 이름)
+   - **Application name:** GitMetro (원하는 이름)
    - **Homepage URL:** 서비스 주소 (예: `https://gitmetro.vercel.app`)
    - **Authorization callback URL:** 서비스 주소 + `/api/auth/callback` (예: `https://gitmetro.vercel.app/api/auth/callback`)
    - **Enable Device Flow:** 끔
@@ -216,6 +227,6 @@ $b = New-Object byte[] 32; [Security.Cryptography.RandomNumberGenerator]::Create
 
 - Client Secret과 Access · Refresh Token은 서버에만 있어요. 토큰은 iron-session으로 암호화한 `HttpOnly` · `Secure` · `SameSite=Strict` 쿠키에 담겨서 브라우저 JavaScript가 읽을 수 없어요.
 - 로그인할 때 `state`와 PKCE(S256)를 확인하고, 돌아갈 주소는 이 사이트의 첫 화면과 `repo` · `due` 값만 허용해요.
-- 서버가 대신 부르는 GitHub 주소는 이슈 목록과 브랜치 목록 두 가지뿐이고, owner · repo · page 값을 검사해요. 다른 사이트에서 보낸 요청은 거절해요.
+- 서버가 대신 부르는 GitHub 주소는 이슈 · 브랜치 · 내 저장소 · 내 조직 · 조직 저장소 다섯 가지뿐이고, owner · repo · 조직 이름 · page 값을 검사해요. 다른 사이트에서 보낸 요청은 거절해요.
 - Refresh Token은 한 번만 쓸 수 있어서, 같은 브라우저의 요청은 한 번에 하나씩 보내고, 그래도 겹치면 새 쿠키로 한 번 더 시도해요.
 - 인증 관련 응답은 모두 `Cache-Control: no-store`예요. 화면 데이터 캐시는 계정별로 따로 보관해요.
