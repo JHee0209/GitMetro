@@ -73,7 +73,7 @@ function saveDue(){if(!repo||repo==='example/gitmetro')return;if(due)store.set(D
   await initAuth(authResult!==null||justInstalled);
   // 설치하고 돌아왔는데 로그인 전이면 바로 GitHub 로그인으로 이어 준다 (설치만으로는 로그인되지 않는다)
   if(justInstalled&&auth.available&&auth.mode==='app'&&!auth.loggedIn&&!repo){location.replace(loginHref());return}
-  if(authResult==='ok'&&auth.loggedIn)store.set(AUTHPREF,'oauth');
+  if((authResult==='ok'||justInstalled)&&auth.loggedIn)store.set(AUTHPREF,'oauth');
   let notice=authResult==='ok'&&!auth.loggedIn?'error':authResult;
   if(auth.expired&&store.get(AUTHPREF)==='oauth'){store.set(AUTHPREF,'none');notice='session'}
   if(authResult==='ok'&&auth.loggedIn)justLoggedIn=true;

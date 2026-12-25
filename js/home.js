@@ -171,7 +171,7 @@ async function loadPublic(){
   }catch(e){if(e.message==='session')throw e}
   homePub=groups;
 }
-function installButton(text,cls){const a=el('a',undefined,cls);a.href=auth.installUrl;a.append(el('span',text));return a}
+function installButton(text,cls){const a=el('a',undefined,cls);a.href=installHref();a.append(el('span',text));return a}
 function drawInstalls(list,q,match,none){
   const box=$('dd-orgs');box.hidden=true;box.replaceChildren();
   if(homeInstallsState==='loading'&&!homeInstalls.length){list.append(el('p','설치한 계정 · 조직의 저장소를 불러오는 중이에요…','dd-msg'));return}
@@ -210,7 +210,7 @@ function drawInstalls(list,q,match,none){
   }
   if(q&&!shown&&!recentPicks.length)list.append(none());
   const foot=el('div',undefined,'dd-app-foot');
-  foot.append(installButton('+ 저장소 추가 · 다른 조직에 연결','dd-install'));
+  foot.append(installButton('+ 조직 · 저장소 더 가져오기','dd-install'));
   const rf=el('button','목록 새로고침','dd-retry dd-refresh');rf.type='button';rf.onclick=()=>loadInstalls(true);foot.append(rf);
   foot.prepend(el('p','조직의 비공개 저장소나 목록에 없는 조직은 그 조직에 IssuRO를 연결하면 보여요. 관리자는 바로 설치하고, 멤버는 설치를 요청할 수 있어요.','dd-org-help'));
   list.append(foot);

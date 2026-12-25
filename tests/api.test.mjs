@@ -356,3 +356,48 @@ test('GitHub App 방식: scope 없이 로그인, 설치한 계정 · 조직의 �
   assert.match(old.headers.get('set-cookie') || '', /Max-Age=0|Expires=Thu, 01 Jan 1970/i);
   await control({ installsForbidden: false, installs: [] });
 });
+
+test('GitHub App 설치하면서 로그인: IssuRO에서 시작한 설치만 로그인시키고, 설치 정보를 화면에 넘긴다', async () => {
+  await control({ repo: { name: 'team/web', org: true, issues: [], branches: [], private: true } });
+  await control({ installs: [], installFlow: { callback: GHAPP + '/api/auth/callback', user: 'alice', action: 'install', install: { id: 44, account: 'team', type: 'org', repos: ['team/web'], members: ['alice'] } } });
+  const jar = new Jar();
+  const r1 = await jar.get(GHAPP + '/api/auth/install?return=' + encodeURIComponent('/'));
+  assert.equal(r1.status, 303);
+  assert.equal(r1.headers.get('location'), GH + '/apps/issuro-test/installations/select_target');
+  const back = await fetch(r1.headers.get('location'), { redirect: 'manual' });
+  const cbUrl = back.headers.get('location');
+  const cb = new URL(cbUrl);
+  assert.equal(cb.searchParams.get('state'), null, '설치 흐름에서는 GitHub가 state를 주지 않는다');
+  // 다른 브라우저(설치 시작 표시 없음)가 같은 콜백 주소를 열면 로그인시키지 않는다
+  const other = new Jar();
+  const o = await other.get(cbUrl);
+  assert.equal(o.headers.get('location'), '/?installation_id=44&setup_action=install');
+  assert.ok(![...other.c.keys()].some((k) => k.includes('session')));
+  // 시작한 브라우저는 로그인되고, 화면이 방금 설치한 곳을 알 수 있다
+  const r3 = await jar.get(cbUrl);
+  assert.equal(r3.headers.get('location'), '/?auth=ok&installation_id=44&setup_action=install');
+  const me = await (await jar.get(GHAPP + '/api/auth/me')).json();
+  assert.equal(me.loggedIn, true);
+  assert.equal(me.login, 'alice');
+  const ins = await (await jar.get(GHAPP + '/api/github/installs')).json();
+  assert.ok(ins.some((x) => x.id === 44 && x.account === 'team'));
+  // 설치 시작 표시로 보통 로그인(state 있는 콜백)을 받지 않는다
+  const j3 = new Jar();
+  await j3.get(GHAPP + '/api/auth/install?return=/');
+  const fake = await j3.get(GHAPP + '/api/auth/callback?code=x&state=y');
+  assert.equal(fake.headers.get('location'), '/?auth=state');
+  // OAuth App 방식 서버에서는 설치 화면 대신 보통 로그인으로
+  const j4 = new Jar();
+  const r4 = await j4.get(APP + '/api/auth/install?return=/');
+  assert.match(r4.headers.get('location'), /^\/api\/auth\/login\?return=/);
+  // 보통 로그인: 연결된 곳이 없으면 로그인된 채 바로 설치 화면으로, 있으면 IssuRO로
+  await control({ installs: [] });
+  const first = await login('alice', '/', GHAPP);
+  assert.equal(first.r3.headers.get('location'), GH + '/apps/issuro-test/installations/select_target');
+  assert.equal((await (await first.jar.get(GHAPP + '/api/auth/me')).json()).loggedIn, true);
+  const onMap = await login('alice', '/?repo=t/r', GHAPP);
+  assert.match(onMap.r3.headers.get('location'), /auth=ok/);
+  await control({ installs: [{ id: 44, account: 'team', type: 'org', repos: ['team/web'], members: ['alice'] }] });
+  assert.equal((await login('alice', '/', GHAPP)).r3.headers.get('location'), '/?auth=ok');
+  await control({ installs: [], installFlow: null });
+});

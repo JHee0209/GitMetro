@@ -54,7 +54,7 @@ export function createMock({ port = 3200 } = {}) {
     // ----- 테스트 제어 -----
     if (p === '/__control' && req.method === 'POST') {
       const c = JSON.parse((await body(req)) || '{}');
-      for (const k of ['nextUser', 'deny', 'accessTtl', 'refreshTtl', 'forceRate', 'grantScope', 'privateOrgs', 'restrictedOrgs', 'installs', 'installsForbidden']) if (k in c) st[k] = c[k];
+      for (const k of ['nextUser', 'deny', 'accessTtl', 'refreshTtl', 'forceRate', 'grantScope', 'privateOrgs', 'restrictedOrgs', 'installs', 'installsForbidden', 'installFlow']) if (k in c) st[k] = c[k];
       if (c.revokeUser) { for (const t of st.access.values()) if (t.user === c.revokeUser) t.revoked = true; for (const t of st.refresh.values()) if (t.user === c.revokeUser) t.used = true; }
       if (c.expireAccessOf) for (const t of st.access.values()) if (t.user === c.expireAccessOf) t.exp = Date.now() - 1;
       if (c.repo) repos.set(c.repo.name, c.repo);
@@ -79,6 +79,24 @@ export function createMock({ port = 3200 } = {}) {
       res.writeHead(302, { Location: back.toString() }); return res.end();
     }
 
+    // ----- GitHub App 설치 화면 흉내: 사용자가 계정 · 조직과 저장소를 골라 Install(& Authorize)을 누른 것으로 친다 -----
+    const sel = p.match(/^\/apps\/([^/]+)\/installations\/(select_target|new)$/);
+    if (sel) {
+      const f = st.installFlow;
+      if (!f) return send(res, 404, { message: 'no install flow' });
+      st.installLog = [...(st.installLog || []), { slug: sel[1], path: sel[2] }];
+      if (f.action === 'install' && f.install) st.installs = [...(st.installs || []).filter((x) => x.id !== f.install.id), f.install];
+      const back = new URL(f.callback);
+      if (f.withAuth !== false) {
+        const code = rand('code_');
+        st.codes.set(code, { install: true, user: f.user || st.nextUser, scope: '', exp: Date.now() + 600e3 });
+        back.searchParams.set('code', code);
+      }
+      if (f.install && f.action !== 'request') back.searchParams.set('installation_id', String(f.install.id));
+      back.searchParams.set('setup_action', f.action || 'install');
+      res.writeHead(302, { Location: back.toString() }); return res.end();
+    }
+
     // ----- 토큰 발급 · 갱신 -----
     if (p === '/login/oauth/access_token' && req.method === 'POST') {
       const b = JSON.parse((await body(req)) || '{}');
@@ -95,6 +113,7 @@ export function createMock({ port = 3200 } = {}) {
       const c = st.codes.get(b.code);
       if (!c || Date.now() > c.exp) return send(res, 200, { error: 'bad_verification_code' });
       st.codes.delete(b.code);                                          // 1회용
+      if (c.install) return send(res, 200, issueTokens(c.user, c.scope));   // 설치와 함께 받은 코드: PKCE · redirect_uri 없음
       if (b.redirect_uri !== c.redirect) return send(res, 200, { error: 'redirect_uri_mismatch' });
       const challenge = b64url(createHash('sha256').update(String(b.code_verifier || '')).digest());
       if (challenge !== c.challenge) return send(res, 200, { error: 'bad_verification_code', error_description: 'code_verifier mismatch' });

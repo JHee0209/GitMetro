@@ -41,6 +41,9 @@ export function tokenFields(data, now = Date.now()) {
 export const exchangeCode = (cfg, code, verifier) =>
   postToken(cfg, { code, redirect_uri: cfg.callbackUrl, code_verifier: verifier });
 
+// GitHub App 설치와 함께 받은 인가 코드: GitHub가 시작한 흐름이라 PKCE · redirect_uri가 없다.
+export const exchangeInstallCode = (cfg, code) => postToken(cfg, { code });
+
 // Refresh Token은 한 번만 쓸 수 있다. 쓰고 나면 예전 Access Token과 Refresh Token은 둘 다 쓸 수 없다.
 export const refreshTokens = (cfg, refreshToken) =>
   postToken(cfg, { grant_type: 'refresh_token', refresh_token: refreshToken });
@@ -53,6 +56,14 @@ export function apiHeaders(token, extra = {}) {
     Authorization: 'Bearer ' + token,
     ...extra,
   };
+}
+
+// GitHub App이 연결된(설치된) 계정 · 조직이 하나도 없는지. 확인하지 못하면 false (로그인은 그대로 진행)
+export async function hasNoInstallations(cfg, token) {
+  try {
+    const r = await fetch(cfg.githubApi + '/user/installations?per_page=1', { headers: apiHeaders(token), signal: AbortSignal.timeout(8000) });
+    return r.ok && (await r.json()).total_count === 0;
+  } catch { return false; }
 }
 
 export async function fetchUser(cfg, token) {
