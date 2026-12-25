@@ -1,4 +1,4 @@
-:root{--bg:#ECEEF0;--surface:#fff;--ink:#17202B;--muted:#5E6771;--rule:#D3D8DD;--wait:#8E969F;--check:#B57F00;--focus:#0052A4;--r:10px}
+:root{--bg:#fff;--surface:#fff;--edge:#E3E6EA;--ink:#17202B;--muted:#5E6771;--rule:#D3D8DD;--wait:#8E969F;--check:#B57F00;--focus:#0052A4;--r:10px}
 *{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 "Pretendard Variable",Pretendard,system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-feature-settings:"tnum";word-break:keep-all}
 h1,h2,h3,h4,p,ul{margin:0}ul{padding:0;list-style:none}a{color:inherit}button,select,input{font:inherit;color:inherit}button{cursor:pointer}button:disabled{opacity:.5;cursor:default}
@@ -6,8 +6,7 @@ h1,h2,h3,h4,p,ul{margin:0}ul{padding:0;list-style:none}a{color:inherit}button,se
 .wrap{max-width:1480px;margin:0 auto;padding:0 28px}
 
 /* 상단 바 */
-.bar{position:relative;background:var(--surface);border-bottom:1px solid var(--rule)}
-.bar::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:4px;background:linear-gradient(90deg,#0052A4 0 16.6%,#00A84D 0 33.3%,#EF7C1C 0 50%,#00A5DE 0 66.6%,#996CAC 0 83.3%,#CD7C2F 0)}
+.bar{position:relative;background:var(--surface);border-bottom:1px solid var(--edge)}
 .bar .wrap{display:flex;align-items:center;gap:20px;min-height:64px;flex-wrap:wrap;padding-top:10px;padding-bottom:10px}
 .brand{display:flex;align-items:center;gap:9px;font-weight:800;font-size:18px;letter-spacing:-.02em;text-decoration:none}
 .brand svg{width:26px;height:26px}
@@ -36,7 +35,7 @@ h1,h2,h3,h4,p,ul{margin:0}ul{padding:0;list-style:none}a{color:inherit}button,se
 .status{font-size:13px;color:var(--muted);margin-top:8px}.status.error{color:#B3261E;font-weight:600}
 .legend{display:flex;flex-wrap:wrap;gap:8px 22px;margin:28px 0 18px;font-size:14px;color:var(--muted)}
 .legend li{display:flex;align-items:center;gap:8px}.legend b{color:var(--ink);font-size:17px;font-weight:700}
-.lines{background:var(--surface);border-radius:var(--r);padding:10px 0}
+.lines{background:var(--surface);border:1px solid var(--edge);border-radius:var(--r);padding:10px 0}
 .line-row{display:grid;grid-template-columns:200px minmax(0,1fr) 150px;align-items:center;gap:18px;padding:12px 24px}
 .line-row+.line-row{border-top:1px solid #EEF0F2}
 .who{display:flex;align-items:center;gap:10px;min-width:0;border:0;background:none;padding:6px 8px;margin:-6px -8px;border-radius:8px;text-align:left}.who:hover strong{text-decoration:underline;text-underline-offset:3px}
@@ -51,7 +50,7 @@ h1,h2,h3,h4,p,ul{margin:0}ul{padding:0;list-style:none}a{color:inherit}button,se
 .totals div{min-width:0}.totals dt{font-size:13px;color:var(--muted);font-weight:600}.totals dd{margin:0;font-size:40px;font-weight:800;letter-spacing:-.03em;line-height:1.1}
 .totals dd small{font-size:15px;font-weight:600;color:var(--muted);margin-left:3px;letter-spacing:0}
 .totals .prog{flex:1;min-width:220px;padding-bottom:8px}.totals .prog p{font-size:13px;color:var(--muted);margin-bottom:6px}.totals .prog p b{color:var(--ink)}
-.totals .track-bar{height:10px;border-radius:5px;background:#D9DDE1;overflow:hidden}.totals .track-bar i{display:block;height:100%;background:var(--ink);border-radius:5px}
+.totals .track-bar{height:10px;border-radius:5px;background:#EEF0F2;overflow:hidden}.totals .track-bar i{display:block;height:100%;background:var(--ink);border-radius:5px}
 .track{overflow-x:auto;padding:4px 4px 2px;scrollbar-width:thin}
 /* 노선: 지나온 구간은 진하게, 남은 구간은 연하게 */
 .track-in{--done:0%;--st:44px;position:relative;display:flex;align-items:flex-start;justify-content:space-between;gap:4px;padding:22px 0 2px}
@@ -97,10 +96,10 @@ button.stn:hover{transform:scale(1.2)}
 .block{padding:40px 0 8px}
 .block h2{font-size:26px;font-weight:800;letter-spacing:-.025em}
 .block .desc{color:var(--muted);margin:4px 0 18px;max-width:70ch}
-.panel{background:var(--surface);border-radius:var(--r)}
+.panel{background:var(--surface);border:1px solid var(--edge);border-radius:var(--r)}
 
 /* 환승역 안내 */
-.notice{display:flex;gap:16px;align-items:center;background:var(--surface);border-radius:var(--r);padding:16px 22px;margin-top:14px;border-left:8px solid var(--line)}
+.notice{display:flex;gap:16px;align-items:center;background:var(--surface);border:1px solid var(--edge);border-radius:var(--r);padding:16px 22px;margin-top:14px;border-left:8px solid var(--line)}
 .notice .xfer{flex:none;width:34px;height:34px;border-radius:50%;border:5px solid var(--ink);background:#fff}
 .notice p{font-size:16px}.notice b{font-weight:700}
 
@@ -214,7 +213,7 @@ footer code{background:#DFE3E7;border-radius:4px;padding:1px 6px;font-size:12.5p
 .guide-top .btn{margin-left:auto;flex:none}
 .guide h3{font-size:17px;font-weight:800;margin:26px 0 8px}
 .guide p,.guide li{max-width:66ch}.guide ol{padding-left:20px;margin:6px 0 0}.guide li{margin:5px 0}.guide li::marker{font-weight:700}
-.guide code{background:#ECEEF0;border-radius:4px;padding:1px 6px;font-size:13px}
+.guide code{background:#F1F3F5;border-radius:4px;padding:1px 6px;font-size:13px}
 .snippet{position:relative;margin-top:10px}
 .snippet pre{margin:0;background:#F4F5F7;border:1px solid var(--rule);border-radius:9px;padding:14px 16px;font:13px/1.6 ui-monospace,SFMono-Regular,Consolas,monospace;white-space:pre-wrap;word-break:break-word;max-height:300px;overflow:auto}
 .snippet .btn{position:absolute;top:8px;right:8px;padding:5px 12px;font-size:13px}
@@ -226,7 +225,7 @@ footer code{background:#DFE3E7;border-radius:4px;padding:1px 6px;font-size:12.5p
 .start svg.hero-map{width:100%;height:auto;display:block;margin-bottom:22px}
 .start h1{font-size:clamp(46px,8vw,76px);font-weight:800;letter-spacing:-.045em;line-height:1}
 .start .lede{margin-top:12px}
-.form{margin-top:30px;background:var(--surface);border-radius:14px;padding:24px}
+.form{margin-top:30px;background:var(--surface);border:1px solid var(--edge);border-radius:14px;padding:24px}
 .form label{display:block;font-weight:700;margin:16px 0 6px}.form label:first-child{margin-top:0}
 .form input[type=text],.form input[type=password],.form input[type=date]{width:100%;padding:12px 14px;border:1.5px solid var(--rule);border-radius:9px;background:#fff;font-size:16px}
 .form input:focus{border-color:var(--ink);outline:none}
