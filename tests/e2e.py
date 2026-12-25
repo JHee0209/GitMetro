@@ -35,7 +35,7 @@ spawn(['node', 'tools/dev-server.mjs'], {'PORT': '3100', 'GITHUB_CLIENT_ID': 'te
 spawn(['node', 'tools/dev-server.mjs'], {'PORT': '3101'})
 spawn([sys.executable, '-m', 'http.server', '3102', '--bind', '127.0.0.1'])
 time.sleep(1.5)
-ctl(repo={'name': 't/r', 'issues': ISSUES, 'branches': BRANCHES}); ctl(repo={'name': 't/secret', 'issues': [issue(1, '비공개 이슈', ['alice'])], 'branches': [], 'private': True})
+ctl(repo={'name': 't/r', 'issues': ISSUES, 'branches': BRANCHES}); ctl(repo={'name': 'acme/app', 'org': True, 'issues': [], 'branches': []}); ctl(repo={'name': 'acme/hidden', 'org': True, 'issues': [], 'branches': [], 'private': True}); ctl(repo={'name': 't/secret', 'issues': [issue(1, '비공개 이슈', ['alice'])], 'branches': [], 'private': True})
 
 # ---------- 브라우저가 직접 부르는 api.github.com 흉내 (로그인 안 함 · 개인 토큰) ----------
 direct = {'used': 0, 'log': [], 'force': None}
@@ -211,7 +211,9 @@ try:
     pg.goto(APP + '/'); pg.wait_for_selector('#setup:not([hidden])')
     check('시작 화면: GitHub로 로그인하고 내 저장소 선택 버튼', pg.locator('#gh-login').is_visible() and '내 저장소 선택' in pg.inner_text('#gh-login'))
     check('시작 화면: 메인 카피 · 입력 · 노선도 보기', '우리 팀의 이슈를' in pg.inner_text('.h-title') and pg.locator('#repo-input').get_attribute('placeholder') == '공개 저장소 주소 또는 owner/repo' and '노선도 보기' in pg.inner_text('#setup-form .go-btn'))
-    check('시작 화면: 헤더에 로그인 버튼 중복 없음 · 예시 보기', pg.locator('.h-top .gh-login').count() == 0 and pg.locator('.h-nav a[href="/?example=1"]').count() == 1)
+    check('시작 화면: 헤더에 로그인 버튼 중복 없음 · 예시 보기 링크 · 움직임 멈추기 버튼 없음', pg.locator('.h-top .gh-login').count() == 0 and pg.locator('.h-nav a[href="/?example=1"]').count() == 0 and pg.locator('#map-pause').count() == 0)
+    check('시작 화면: 스크롤 없이 한 화면', pg.evaluate('document.documentElement.scrollHeight <= innerHeight + 1'), pg.evaluate('[document.documentElement.scrollHeight, innerHeight]'))
+    check('승차권 로고: GM 글자 대신 GitMetro 로고', pg.locator('.t-gm svg').count() == 1 and 'GM' not in pg.locator('.t-gm').text_content())
     check('시작 화면: 하단 예시 노선도 (API 호출 없음)', pg.locator('#map-svg .st').count() >= 10 and not any('api.github.com' in u or '/api/github' in u for u in pg._reqs))
     pg.wait_for_timeout(1700)
     check('예시 노선도: 기본 툴팁 #9 검색 기능', '#9 검색 기능' in pg.inner_text('#map-tip'))
@@ -249,6 +251,16 @@ try:
     pg.click('#dd-btn'); pg.wait_for_selector('.dd-item', timeout=15000)
     names = pg.locator('.dd-item .dd-name').all_inner_texts()
     check('저장소 드롭다운: 내 저장소 목록 (비공개 제외)', any('t / r' in n for n in names) and not any('secret' in n for n in names), names)
+    check('내 저장소 탭에는 조직 저장소가 섞이지 않음', not any('acme' in n for n in names), names)
+    pg.click('.dd-src-b[data-src="org"]'); pg.wait_for_selector('.dd-org', timeout=15000)
+    check('조직 저장소 탭: 내 조직 목록', 'acme' in pg.inner_text('#dd-orgs'))
+    pg.wait_for_selector('.dd-item', timeout=15000)
+    check('조직이 하나면 바로 그 조직 저장소 (공개만)', any('acme / app' in n.replace('\n',' ') for n in pg.locator('.dd-item .dd-name').all_inner_texts()) and pg.locator('.dd-item', has_text='hidden').count() == 0)
+    olog = [x for x in mstate()['apiLog'] if x['kind'] in ('user-orgs', 'org-repos')]
+    check('조직 목록 · 조직 저장소는 서버가 사용자 토큰으로 조회', any(x['kind'] == 'user-orgs' and x['who'] == 'alice' for x in olog) and any(x['kind'] == 'org-repos' and x['org'] == 'acme' and 'type=public' in x['q'] for x in olog), olog)
+    pg.locator('.dd-item', has_text='app').first.click()
+    check('조직 저장소 고르기', 'acme / app' in pg.inner_text('#dd-val').replace('\n', ' '))
+    pg.evaluate("setPicked('')"); pg.click('#dd-btn'); pg.click('.dd-src-b[data-src="mine"]'); pg.wait_for_selector('.dd-item')
     log = [x for x in mstate()['apiLog'] if x['kind'] == 'user-repos']
     check('저장소 목록은 서버가 사용자 토큰으로 1번 조회 (공개만 · 최근 작업 순)', len(log) == 1 and 'sort=pushed' in log[0]['q'] and 'affiliation=' in log[0]['q'], log)
     pg.fill('#dd-q', 'zzz'); check('검색 결과 없음 안내', pg.locator('.dd-item').count() == 0 and 'zzz' in pg.inner_text('#dd-list'))

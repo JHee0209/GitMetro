@@ -2,7 +2,8 @@
 'use strict';
 
 let justLoggedIn=false,picked='',homeRepos=[],homeReposState='idle',homeShownTicket=null;
-const REPOS='issue-map:repos:',REPOS_TTL=10*60*1000,PICKED='issue-map:picked:';
+const REPOS='issue-map:repos:',REPOS_TTL=10*60*1000,PICKED='issue-map:picked:',DDSRC='issue-map:ddsrc:',ORGS='issue-map:orgs:',ORGREPOS='issue-map:orgrepos:';
+let ddSrc='mine',ddOrg='',homeOrgs=[],homeOrgsState='idle';const orgRepos=new Map();
 const reduceMotion=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // ---------- 화면 전환 ----------
@@ -27,7 +28,7 @@ function renderHome(){
   }else if(homeShownTicket!==null){
     // 로그아웃: 다른 계정 정보가 남지 않게 비운다
     homeShownTicket=null;homeRepos=[];picked='';homeReposState='idle';
-    $('t-login').textContent='';$('t-avatar').replaceChildren();$('dd-list').replaceChildren();setPicked('');closeDd();
+    $('t-login').textContent='';$('t-avatar').replaceChildren();$('dd-list').replaceChildren();setPicked('');closeDd();homeOrgs=[];homeOrgsState='idle';orgRepos.clear();ddOrg='';ddSrc='mine';
     const c=$('setup-form');c.classList.remove('back');void c.offsetWidth;if(!reduceMotion())c.classList.add('back');
   }
 }
@@ -79,6 +80,52 @@ async function fetchRepos(force){
   session.set(REPOS+identity(),JSON.stringify({at:Date.now(),etag:r.headers.get('etag'),items}));
   return items;
 }
+// 조직 목록 · 조직 저장소: 10분 동안 이 탭에 저장해 두고 다시 쓴다
+async function fetchList(url,key,label){
+  try{const c=JSON.parse(session.get(key)||'null');if(c&&Array.isArray(c.items)&&Date.now()-c.at<REPOS_TTL)return c.items}catch{}
+  const r=await withLock(async()=>{
+    let x=await fetch(url,{credentials:'same-origin',cache:'no-store'});
+    if(x.status===409)x=await fetch(url,{headers:{'X-Auth-Retry':'1'},credentials:'same-origin',cache:'no-store'});
+    return x;
+  });
+  noteRate(r.headers);
+  if(r.status===401){auth.loggedIn=false;store.set(AUTHPREF,'none');renderAuth();showAuthResult('session');throw new Error('session')}
+  if(r.status===404)throw new Error('조직을 찾지 못했어요. 이름을 확인해 주세요.');
+  if(!r.ok)throw new Error(r.status===403||r.status===429?'GitHub 조회 한도에 걸렸어요. 잠시 뒤 다시 시도해 주세요.':label+'을(를) 불러오지 못했어요.');
+  const items=await r.json();session.set(key,JSON.stringify({at:Date.now(),items}));return items;
+}
+// 조직: 공개로 속한 조직 + 내 저장소 목록에 보이는 조직 (비공개 멤버십도 저장소가 보이면 포함)
+function orgList(){
+  const m=new Map();
+  for(const o of homeOrgs)if(o&&typeof o.login==='string'&&/^[A-Za-z0-9-]{1,39}$/.test(o.login))m.set(o.login.toLowerCase(),{login:o.login,avatar:safeAvatar(o.avatar_url)});
+  for(const x of homeRepos)if(x.owner_type==='org'){const o=x.full_name.split('/')[0];if(!m.has(o.toLowerCase()))m.set(o.toLowerCase(),{login:o,avatar:''})}
+  if(ddOrg&&!m.has(ddOrg.toLowerCase()))m.set(ddOrg.toLowerCase(),{login:ddOrg,avatar:'',typed:true});
+  return [...m.values()];
+}
+async function loadOrgs(){
+  if(homeOrgsState==='ok'||homeOrgsState==='loading')return;
+  homeOrgsState='loading';drawDd();
+  try{homeOrgs=await fetchList('/api/github/orgs',ORGS+identity(),'조직 목록');homeOrgsState='ok'}
+  catch(e){if(e.message==='session')return;homeOrgsState=e.message}
+  if(!ddOrg){const l=orgList();if(l.length===1)ddOrg=l[0].login}
+  if(ddOrg)loadOrgRepos(ddOrg);else drawDd();
+}
+async function loadOrgRepos(org){
+  const k=org.toLowerCase(),cur=orgRepos.get(k);
+  if(cur&&(cur.state==='ok'||cur.state==='loading')){drawDd();return}
+  orgRepos.set(k,{state:'loading',items:[]});drawDd();
+  try{const items=(await fetchList('/api/github/org-repos?org='+encodeURIComponent(org)+'&page=1',ORGREPOS+identity()+':'+k,'조직 저장소')).filter(x=>x&&typeof x.full_name==='string'&&parseRepo(x.full_name)===x.full_name);orgRepos.set(k,{state:'ok',items})}
+  catch(e){if(e.message==='session')return;orgRepos.set(k,{state:e.message,items:[]})}
+  drawDd();
+}
+function setSrc(src){
+  ddSrc=src;store.set(DDSRC+identity(),src+(ddOrg?':'+ddOrg:''));$('dd-q').value='';
+  if(src==='org')loadOrgs();
+  drawDd();
+}
+function pickOrg(org){ddOrg=org;store.set(DDSRC+identity(),'org:'+org);$('dd-q').value='';loadOrgRepos(org)}
+for(const b of document.querySelectorAll('.dd-src-b'))b.onclick=()=>setSrc(b.dataset.src);
+
 async function loadRepos(force){
   homeReposState='loading';drawDd();
   try{homeRepos=await fetchRepos(force);homeReposState='ok'}
@@ -91,7 +138,7 @@ function setPicked(r){
   if(r){const [o,n]=r.split('/');v.append(el('span',o+' / ','dd-owner'),el('b',n));v.classList.remove('empty');$('ticket-error').textContent=''}
   else{v.textContent='저장소를 선택하세요';v.classList.add('empty')}
 }
-function openDd(){const p=$('dd-pop');if(!p.hidden)return;p.hidden=false;$('dd').classList.add('open');$('dd-btn').setAttribute('aria-expanded','true');$('dd-q').value='';drawDd();setTimeout(()=>$('dd-q').focus(),0)}
+function openDd(){const p=$('dd-pop');if(!p.hidden)return;{const v=(store.get(DDSRC+identity())||'mine').split(':');ddSrc=v[0]==='org'?'org':'mine';if(v[1]&&/^[A-Za-z0-9-]{1,39}$/.test(v[1]))ddOrg=v[1];if(ddSrc==='org')loadOrgs()}p.hidden=false;$('dd').classList.add('open');$('dd-btn').setAttribute('aria-expanded','true');$('dd-q').value='';drawDd();setTimeout(()=>$('dd-q').focus(),0)}
 function closeDd(){const p=$('dd-pop');if(p.hidden)return;p.hidden=true;$('dd').classList.remove('open');$('dd-btn').setAttribute('aria-expanded','false')}
 $('dd-btn').onclick=e=>{e.stopPropagation();$('dd-pop').hidden?openDd():closeDd()};
 $('dd-pop').onclick=e=>e.stopPropagation();
@@ -112,31 +159,60 @@ function pickManual(){
 $('dd-manual-go').onclick=pickManual;
 $('dd-manual').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();pickManual()}};
 
+function repoButton(x){
+  const b=el('button',undefined,'dd-item'+(x.full_name===picked?' on':''));b.type='button';b.setAttribute('role','option');b.setAttribute('aria-selected',String(x.full_name===picked));
+  const [o,n]=x.full_name.split('/');const t=el('span',undefined,'dd-name');t.append(el('span',o+' / ','dd-owner'),el('b',n));b.append(t);
+  if(x.description)b.append(el('span',x.description,'dd-desc'));
+  b.onclick=()=>{setPicked(x.full_name);closeDd();$('ticket').querySelector('.go-btn').focus()};
+  return b;
+}
+function drawOrgs(){
+  const box=$('dd-orgs');box.replaceChildren();box.hidden=ddSrc!=='org';if(ddSrc!=='org')return;
+  const orgs=orgList();
+  if(homeOrgsState==='loading'&&!orgs.length){box.append(el('p','조직을 불러오는 중이에요…','dd-msg'));return}
+  if(homeOrgsState!=='ok'&&homeOrgsState!=='loading'&&homeOrgsState!=='idle'){const m=el('p',homeOrgsState+' ','dd-msg');const b=el('button','다시 불러오기','dd-retry');b.type='button';b.onclick=()=>{homeOrgsState='idle';loadOrgs()};m.append(b);box.append(m)}
+  const row=el('div',undefined,'dd-org-row');
+  for(const o of orgs){
+    const b=el('button',undefined,'dd-org'+(ddOrg.toLowerCase()===o.login.toLowerCase()?' on':''));b.type='button';b.setAttribute('aria-pressed',String(ddOrg.toLowerCase()===o.login.toLowerCase()));
+    const av=el('span',undefined,'dd-org-av');if(o.avatar){const img=document.createElement('img');img.src=o.avatar;img.alt='';img.referrerPolicy='no-referrer';av.append(img)}else av.textContent=o.login.slice(0,1).toUpperCase();
+    b.append(av,el('span',o.login));b.onclick=()=>pickOrg(o.login);row.append(b);
+  }
+  const f=el('div',undefined,'dd-org-add');const inp=document.createElement('input');inp.type='text';inp.placeholder='조직 이름 직접 입력';inp.setAttribute('aria-label','조직 이름 직접 입력');inp.autocomplete='off';inp.spellcheck=false;
+  const go=el('button','열기');go.type='button';
+  f.append(inp,go);inp.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();go.click()}};go.onclick=()=>{const v=inp.value.trim().replace(/^@/,'').replace(/^https?:\/\/github\.com\//i,'').replace(/\/.*$/,'');if(!/^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$/.test(v)){inp.focus();$('ticket-error').textContent='조직 이름을 확인해 주세요.';return}$('ticket-error').textContent='';pickOrg(v)};
+  row.append(f);box.append(row);
+}
 function drawDd(){
+  for(const b of document.querySelectorAll('.dd-src-b')){const on=b.dataset.src===ddSrc;b.classList.toggle('on',on);b.setAttribute('aria-checked',String(on))}
+  drawOrgs();
   const list=$('dd-list');list.replaceChildren();
+  const q=$('dd-q').value.trim().toLowerCase(),me=(auth.login||'').toLowerCase();
+  const match=x=>!q||x.full_name.toLowerCase().includes(q)||(x.description||'').toLowerCase().includes(q);
+  const none=()=>el('p','「'+$('dd-q').value.trim()+'」에 맞는 저장소가 없어요. 아래에 주소를 직접 넣어 보세요.','dd-msg');
+  if(ddSrc==='org'){
+    $('dd-q').placeholder=ddOrg?ddOrg+' 저장소 검색':'저장소 검색';
+    if(!ddOrg){if(homeOrgsState==='ok'||homeOrgsState==='idle')list.append(el('p',orgList().length?'위에서 조직을 골라 주세요.':'공개로 속한 조직이 없어요. 조직 이름을 직접 넣어 보세요.','dd-msg'));return}
+    const st=orgRepos.get(ddOrg.toLowerCase())||{state:'idle',items:[]};
+    if(st.state==='loading'||st.state==='idle'){list.append(el('p',ddOrg+' 저장소를 불러오는 중이에요…','dd-msg'));return}
+    if(st.state!=='ok'){const m=el('p',st.state+' ','dd-msg');const b=el('button','다시 불러오기','dd-retry');b.type='button';b.onclick=()=>{orgRepos.delete(ddOrg.toLowerCase());loadOrgRepos(ddOrg)};m.append(b);list.append(m);return}
+    const items=st.items.filter(match);
+    if(items.length){list.append(el('p',ddOrg+' 저장소','dd-group'));for(const x of items)list.append(repoButton(x))}
+    else list.append(q?none():el('p',ddOrg+'에 볼 수 있는 공개 저장소가 없어요.','dd-msg'));
+    list.append(el('p','조직의 공개 저장소만 보여요. 조직이 안 보이면 GitHub 조직 People 화면에서 내 멤버십을 공개로 바꾸거나 이름을 직접 넣어 주세요.','dd-note'));
+    return;
+  }
+  $('dd-q').placeholder='저장소 검색';
   if(homeReposState==='loading'&&!homeRepos.length){list.append(el('p','내 저장소를 불러오는 중이에요…','dd-msg'));return}
   if(homeReposState!=='ok'&&homeReposState!=='loading'&&homeReposState!=='idle'){
     const m=el('p',homeReposState+' ','dd-msg');const b=el('button','다시 불러오기','dd-retry');b.type='button';b.onclick=()=>loadRepos(true);m.append(b);list.append(m);return;
   }
-  const q=$('dd-q').value.trim().toLowerCase(),me=(auth.login||'').toLowerCase();
-  const match=x=>!q||x.full_name.toLowerCase().includes(q)||(x.description||'').toLowerCase().includes(q);
   const known=new Map(homeRepos.map(x=>[x.full_name.toLowerCase(),x]));
   const recentPicks=[...new Set([store.get(PICKED+identity())||'',...recent()].filter(Boolean))].slice(0,3).map(n=>known.get(n.toLowerCase())||{full_name:n,description:'',recent:true}).filter(match);
   const mine=homeRepos.filter(x=>x.full_name.split('/')[0].toLowerCase()===me&&match(x));
-  const others=homeRepos.filter(x=>x.full_name.split('/')[0].toLowerCase()!==me&&match(x));
-  const group=(title,items)=>{
-    if(!items.length)return;
-    list.append(el('p',title,'dd-group'));
-    for(const x of items){
-      const b=el('button',undefined,'dd-item'+(x.full_name===picked?' on':''));b.type='button';b.setAttribute('role','option');b.setAttribute('aria-selected',String(x.full_name===picked));
-      const [o,n]=x.full_name.split('/');const t=el('span',undefined,'dd-name');t.append(el('span',o+' / ','dd-owner'),el('b',n));b.append(t);
-      if(x.description)b.append(el('span',x.description,'dd-desc'));
-      b.onclick=()=>{setPicked(x.full_name);closeDd();$('ticket').querySelector('.go-btn').focus()};
-      list.append(b);
-    }
-  };
-  group('최근 선택한 저장소',recentPicks);group('내 저장소',mine);group('조직 · 협업 저장소',others);
-  if(!list.childNodes.length)list.append(el('p',homeRepos.length||q?'「'+$('dd-q').value.trim()+'」에 맞는 저장소가 없어요. 아래에 주소를 직접 넣어 보세요.':'볼 수 있는 공개 저장소가 없어요. 아래에 주소를 직접 넣어 보세요.','dd-msg'));
+  const others=homeRepos.filter(x=>x.full_name.split('/')[0].toLowerCase()!==me&&x.owner_type!=='org'&&match(x));
+  const group=(title,items)=>{if(!items.length)return;list.append(el('p',title,'dd-group'));for(const x of items)list.append(repoButton(x))};
+  group('최근 선택한 저장소',recentPicks);group('내 저장소',mine);group('협업 저장소',others);
+  if(!list.childNodes.length)list.append(q?none():el('p','볼 수 있는 공개 저장소가 없어요. 조직 저장소에서 고르거나 아래에 주소를 직접 넣어 보세요.','dd-msg'));
   list.append(el('p','공개 저장소만 보여요.','dd-note'));
 }
 
@@ -241,7 +317,7 @@ function runTrain(){if(trainRaf||trainPaused||!trainVisible||document.hidden||!t
 function stopTrain(){if(trainRaf){cancelAnimationFrame(trainRaf);trainRaf=0}trainElapsed+=performance.now()-trainT0}
 function startMapAnimation(){
   const svg=$('map-svg');
-  if(reduceMotion()){svg.classList.add('static');$('map-pause').hidden=true;return}
+  if(reduceMotion()){svg.classList.add('static');return}
   // 노선이 왼쪽에서 오른쪽으로 그려지고, 역이 차례로 나타난 뒤 열차가 출발한다
   for(const p of svg.querySelectorAll('.ln')){const L=Math.ceil(p.getTotalLength());p.style.strokeDasharray=L;p.style.strokeDashoffset=L}
   svg.classList.add('enter');
@@ -251,10 +327,6 @@ function startMapAnimation(){
   setTimeout(()=>{svg.classList.add('train-on');placeTip();runTrain()},1500);
   if('IntersectionObserver' in window)new IntersectionObserver(es=>{trainVisible=es[0].isIntersecting;trainVisible?runTrain():stopTrain()}).observe($('hmap'));
   document.addEventListener('visibilitychange',()=>document.hidden?stopTrain():runTrain());
-  $('map-pause').onclick=()=>{
-    trainPaused=!trainPaused;$('map-pause').setAttribute('aria-pressed',String(trainPaused));$('map-pause').textContent=trainPaused?'움직임 다시 켜기':'움직임 멈추기';
-    svg.classList.toggle('paused',trainPaused);trainPaused?stopTrain():runTrain();
-  };
 }
 
 // ---------- 예시 보기: API 없이 샘플 데이터로 실제 노선도 화면 ----------
