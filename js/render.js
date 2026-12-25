@@ -4,7 +4,20 @@
 // ---------- 노선 배지 ----------
 const who=k=>k==='?'?'미배정':'@'+k;
 const paint=(n,k)=>{n.style.setProperty('--line',palette[k]||palette['?']);return n};
-function badge(k,small){const b=paint(el('span',k==='?'?'?':k.replace(/[^A-Za-z0-9]/g,'').slice(0,2).toUpperCase()||'?','badge'+(small?' sm':'')),k);b.title=who(k);b.setAttribute('aria-hidden','true');return b}
+// 담당자 배지: GitHub 프로필 사진(이미 받은 이슈 데이터의 주소, GitHub 이미지 서버에서 바로 받음) + 노선 색 테두리.
+// 사진을 못 받으면 아이디 앞 두 글자로 보여 준다. 같은 주소를 써서 브라우저가 사진을 한 번만 받는다.
+function badge(k,small){
+  const txt=k==='?'?'?':k.replace(/[^A-Za-z0-9]/g,'').slice(0,2).toUpperCase()||'?';
+  const b=paint(el('span',undefined,'badge'+(small?' sm':'')),k);b.title=who(k);b.setAttribute('aria-hidden','true');
+  const url=k==='?'?'':safeAvatar(avatars.get(k));
+  if(url){
+    const img=new Image();img.alt='';img.loading='lazy';img.decoding='async';img.referrerPolicy='no-referrer';
+    img.src=url+(url.includes('?')?'&':'?')+'s=96';
+    img.onerror=()=>{img.remove();b.classList.remove('has-photo');b.textContent=txt};
+    b.classList.add('has-photo');b.append(img);
+  }else b.textContent=txt;
+  return b;
+}
 
 // ---------- 공통 조각 ----------
 const tip=$('tip');
@@ -113,7 +126,6 @@ function renderPerson(focus){
   const head=el('div',undefined,'d-head'),txt=el('div');
   const allMine=list.filter(i=>group(i).includes(person));txt.append(el('h3',who(person)+' 노선'),el('p','전체 '+allMine.length+'개 중 '+done.length+'개 완료, '+mine.length+'개 남았어요. 남은 이슈 중 '+(go?go+'개는 지금 손댈 수 있고':'지금 손댈 수 있는 건 없고')+(wait?', '+wait+'개는 선행 이슈를 기다려요.':', 기다리는 이슈는 없어요.')));
   head.append(badge(person),txt);
-  const av=avatars.get(person);if(av){const img=new Image();img.alt='';img.src=av+(av.includes('?')?'&':'?')+'s=88';img.onerror=()=>img.remove();head.append(img)}
   box.append(head);
   const nx=el('div',undefined,'nextup');nx.append(el('h4','다음에 할 일'));
   const cand=mine.filter(i=>['work','mock','ready'].includes(ph.get(i.number))).sort((a,b)=>(ph.get(a.number)==='work'?0:1)-(ph.get(b.number)==='work'?0:1)||opensAfter(b.number,next,m).length-opensAfter(a.number,next,m).length||reach(b.number)-reach(a.number)||a.number-b.number).slice(0,3);

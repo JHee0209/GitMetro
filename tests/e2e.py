@@ -117,6 +117,8 @@ try:
     check('비로그인: 공개 저장소를 브라우저가 직접 조회', any('api.github.com/repos/t/r/issues' in u for u in pg._reqs))
     check('비로그인: 조회 한도 안내 + 로그인 안내', '같은 네트워크' in pg.inner_text('#rate') and pg.locator('#rate .rate-login').count() >= 1, pg.inner_text('#rate'))
     check('XSS: 이슈 제목의 HTML이 실행되지 않음', pg.evaluate('window.__xss===undefined'))
+    check('담당자 배지에 GitHub 프로필 사진 (미배정은 ?)', pg.locator('.line-row .badge.has-photo img').count() == 2 and pg.locator('.line-row .badge:not(.has-photo)').inner_text() == '?')
+    check('프로필 사진은 GitHub 이미지 서버에서 직접 (서버 함수 · API 호출 없음)', any('avatars.githubusercontent.com/u/1' in u for u in pg._reqs) and not any('/api/' in u and 'avatar' in u for u in pg._reqs))
     pg.screenshot(path=OUT + '/1-anon-desktop.png')
     direct_before = len(direct['log'])
 
