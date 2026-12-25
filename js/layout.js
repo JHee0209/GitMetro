@@ -12,7 +12,9 @@ function showTab(id,scroll){
 function drawBrief(){
   const box=$('lay-brief');if(!box)return;box.replaceChildren();
   const N=5;
-  const card=(title,sub,id,body,more)=>{const c=el('div',undefined,'brief-card');c.append(el('h3',title));if(sub)c.append(el('p',sub,'brief-sub'));c.append(body);if(more&&id==='check-sec'){const b=el('button',more,'brief-more');b.type='button';b.onclick=()=>showTab(id,true);c.append(b)}box.append(c)};
+  // 좁은 화면에서는 카드마다 핵심 하나만 보여 주는 작은 칸(mini)을 가로로 세 개 놓는다
+  const miniBox=(label,main,sub,go)=>{const m=el('button',undefined,'brief-mini');m.type='button';const v=el('span',undefined,'bm-main');v.append(...main);m.append(el('span',label,'bm-label'),v,el('span',sub,'bm-sub'));if(go)m.onclick=go;else m.disabled=true;return m};
+  const card=(title,sub,id,body,more,mini)=>{const c=el('div',undefined,'brief-card');c.append(el('h3',title));if(sub)c.append(el('p',sub,'brief-sub'));c.append(body);if(more&&id==='check-sec'){const b=el('button',more,'brief-more');b.type='button';b.onclick=()=>showTab(id,true);c.append(b)}if(mini)c.append(mini);box.append(c)};
   const nick=k=>k==='?'?'미배정':'@'+k;
   // 1) 가장 많이 기다리는 이슈: 담당자 사진 · 닉네임 + 이슈 번호 · 제목
   const ul=el('ol',undefined,'brief-list rank-list');
@@ -22,7 +24,9 @@ function drawBrief(){
     li.title=i.title;li.onclick=()=>selectIssue(i.number);ul.append(li);
   }
   if(!ul.childNodes.length)ul.append(el('li','다른 이슈를 막고 있는 이슈가 없어요','b-empty'));
-  card('가장 많이 기다리는 이슈','이 이슈를 끝내면 많은 이슈가 풀려요','sec-ranks',ul,'전체 순위 보기');
+  const r0=lastRanking[0];
+  card('가장 많이 기다리는 이슈','이 이슈를 끝내면 많은 이슈가 풀려요','sec-ranks',ul,'전체 순위 보기',
+    r0?miniBox('많이 기다리는 이슈',[paint(badge(owner(r0.i),true),owner(r0.i)),el('b',code(r0.i))],r0.n+'개 대기',()=>selectIssue(r0.i.number)):miniBox('많이 기다리는 이슈',[el('b','없음')],'막힌 이슈 없음'));
   // 3) 누가 먼저 끝내야 하나: 먼저 끝내야 하는 사람 → 그 사람을 기다리는 사람들
   const by=new Map();
   for(const r of lastWaitRows){const g=by.get(r.to)||{to:r.to,waiters:new Map(),mine:new Set(),count:0};g.waiters.set(r.from,(g.waiters.get(r.from)||0)+r.items.length);r.items.forEach(([,dep])=>g.mine.add(dep.number));g.count+=r.items.length;by.set(r.to,g)}
@@ -40,11 +44,15 @@ function drawBrief(){
     li.onclick=()=>selectPerson(g.to);wl.append(li);
   }
   if(!wl.childNodes.length)wl.append(el('li','다른 사람을 기다리는 이슈가 없어요','b-empty'));
-  card('누가 먼저 끝내야 하나','왼쪽 사람이 끝내야 오른쪽 사람들이 시작할 수 있어요','sec-waits',wl,'전체 관계 보기');
+  const g0=rows[0];
+  card('누가 먼저 끝내야 하나','왼쪽 사람이 끝내야 오른쪽 사람들이 시작할 수 있어요','sec-waits',wl,'전체 관계 보기',
+    g0?miniBox('먼저 끝낼 사람',[paint(badge(g0.to,true),g0.to),el('b',nick(g0.to),'bm-nick')],g0.count+'개 대기',()=>selectPerson(g0.to)):miniBox('먼저 끝낼 사람',[el('b','없음')],'기다림 없음'));
   // 2) 이슈 정리
   const chk=el('div',undefined,'brief-check');const b=document.querySelector('#check .check-txt b'),sm=document.querySelector('#check .check-sum');
   chk.append(el('strong',b?b.textContent:'-'),el('p',sm?sm.textContent:''));
-  card('이슈 정리','노선도를 정확하게 그리려면 확인해 주세요','check-sec',chk,'자세히 보기');
+  const cn=((b&&b.textContent)||'').match(/(\d+)개/);
+  card('이슈 정리','노선도를 정확하게 그리려면 확인해 주세요','check-sec',chk,'자세히 보기',
+    miniBox('이슈 정리',[el('b',cn?cn[1]+'개':'0개')],cn?'확인 필요':'깔끔해요',()=>showTab('check-sec',true)));
 }
 function setupLayout(){
   const dash=$('dash');dash.classList.add('layout-brief');

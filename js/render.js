@@ -50,7 +50,7 @@ let lastRanking=[],lastWaitRows=[],pickWho='all',pickState='all',pickQ='';
 const withOwner=n=>{const x=MAP.get(n);if(!x)return '#'+n;const a=assignees(x);return (a.length?a.map(k=>'@'+k).join(', ')+'의 ':'담당자 없는 ')+'#'+n};
 // 진행 중으로 본 근거를 짧게: PR #12 / 브랜치 / 라벨
 // 말풍선의 「진행 중」 근거: 무엇을 보고 진행 중이라고 판단했는지 짧고 알아보기 쉽게
-const shortWhy=i=>{const w=workWhy(i);return w.startsWith('PR')?w:w.startsWith('브랜치')?'작업 브랜치 있음':w?'「진행 중」 라벨':''};
+const shortWhy=i=>{const w=workWhy(i);return w.startsWith('PR')?w:w.startsWith('브랜치')?'작업 브랜치 있음':w;};
 // ---------- 담당자별 노선 SVG ----------
 const SVGNS='http://www.w3.org/2000/svg';
 const svgEl=(tag,attrs,parent)=>{const n=document.createElementNS(SVGNS,tag);for(const[k,v]of Object.entries(attrs||{}))n.setAttribute(k,v);if(parent)parent.append(n);return n};
@@ -372,7 +372,7 @@ function render(){
   const legend=$('legend');legend.replaceChildren();
   // 숫자는 팀 전체 합계라는 걸 앞에 밝힌다 (담당자별 숫자가 아님)
   {const t=el('li',undefined,'lg-all');t.append(el('span','전체'));t.title='팀 전체 이슈 기준 숫자예요';legend.append(t)}
-  for(const [s,n,tipText] of [['done',doneAll,'이슈가 닫혔어요'],['work',count(open,'work'),'브랜치 · 열린 PR · 진행 중 라벨이 있어요'],['ready',count(open,'ready')+count(open,'mock'),'선행 이슈가 없거나 모두 끝났어요'+(count(open,'mock')?' (목으로 먼저 시작할 수 있는 이슈 포함)':'')],['blocked',count(open,'blocked')+count(open,'unknown'),'끝나지 않은 선행 이슈가 있어요'+(count(open,'unknown')?' (선행 번호를 확인해야 하는 이슈 포함)':'')]]){
+  for(const [s,n,tipText] of [['done',doneAll,'이슈가 닫혔어요'],['work',count(open,'work'),'브랜치 · 열린 PR · GitHub 진행 중 라벨이 있어요'],['ready',count(open,'ready')+count(open,'mock'),'선행 이슈가 없거나 모두 끝났어요'+(count(open,'mock')?' (목으로 먼저 시작할 수 있는 이슈 포함)':'')],['blocked',count(open,'blocked')+count(open,'unknown'),'끝나지 않은 선행 이슈가 있어요'+(count(open,'unknown')?' (선행 번호를 확인해야 하는 이슈 포함)':'')]]){
     const li=el('li');li.title=tipText;li.append(legendIcon(s),el('span',states[s]),el('b',String(n)));legend.append(li);
   }
 

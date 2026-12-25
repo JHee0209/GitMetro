@@ -886,3 +886,22 @@ ol.brief-list li,.brief-list li.go{cursor:pointer}.brief-list li.go:hover span{c
 }
 .legend .lg-all{font-size:13px;font-weight:800;color:var(--muted);padding-right:14px;margin-right:-10px;border-right:1.5px solid var(--rule)}
 @media(max-width:760px){.legend .lg-all{font-size:12px;padding-right:10px;margin-right:-6px}}
+
+/* 좁은 화면: 「지금 확인할 것」 카드 3개를 가로로, 카드마다 핵심 하나만 */
+.brief-mini{display:none}
+@media(max-width:760px){
+  .lay-brief{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+  .lay-brief .brief-card{padding:0;border-radius:14px;overflow:hidden}
+  .lay-brief .brief-card>:not(.brief-mini){display:none}
+  .brief-mini{display:flex;flex-direction:column;align-items:flex-start;gap:6px;width:100%;height:100%;border:0;background:none;text-align:left;padding:12px 10px 11px;color:var(--ink)}
+  .brief-mini:not(:disabled):active{background:#F4F1FF}
+  .bm-label{font-size:11.5px;font-weight:700;color:var(--muted);line-height:1.3;min-height:2.6em}
+  .bm-main{display:flex;align-items:center;gap:5px;min-width:0;max-width:100%}
+  .bm-main .badge{width:20px;height:20px;font-size:8px;flex:none}
+  .bm-main b{font-size:17px;font-weight:800;letter-spacing:-.02em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+  .bm-sub{font-size:12px;font-weight:700;color:var(--primary)}
+  .brief-mini:disabled .bm-sub{color:var(--muted)}
+  .lay-h{font-size:20px;margin:28px 0 10px}
+}
+@media(max-width:760px){.bm-main b.bm-nick{font-size:14px;letter-spacing:-.01em}}
+@media(max-width:760px){.bm-main{min-height:26px}}
