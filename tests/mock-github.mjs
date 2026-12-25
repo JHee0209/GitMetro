@@ -154,6 +154,15 @@ export function createMock({ port = 3200 } = {}) {
       const orgs = new Set([...repos.entries()].filter(([, r]) => r.org && (!r.members || r.members.includes(uo[1]))).map(([n]) => n.split('/')[0]));
       return send(res, 200, [...orgs].map((login, i) => ({ login, id: 100 + i, avatar_url: 'https://avatars.githubusercontent.com/u/' + (100 + i) + '?v=4' })), rateHeaders(u, true));
     }
+    const ur = p.match(/^\/users\/([^/]+)\/repos$/);
+    if (ur) {
+      const u = tokenUser(req);
+      if (!u) return send(res, 401, { message: 'Bad credentials' });
+      st.apiLog.push({ user: u, kind: 'users-repos', who: ur[1], q: url.search });
+      const list = [...repos.entries()].filter(([n, r]) => n.split('/')[0] === ur[1] && !r.private && !r.org)
+        .map(([name, r], i) => ({ full_name: name, private: false, description: r.description || null, pushed_at: new Date(Date.now() - i * 3600e3).toISOString(), archived: false, fork: false, owner: { login: ur[1], type: 'User' } }));
+      return send(res, 200, list, rateHeaders(u, true));
+    }
     const or = p.match(/^\/orgs\/([^/]+)\/repos$/);
     if (or) {
       const u = tokenUser(req);

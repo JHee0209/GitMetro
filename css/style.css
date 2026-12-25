@@ -963,3 +963,4 @@ ol.brief-list li,.brief-list li.go{cursor:pointer}.brief-list li.go:hover span{c
 
 .dd-app-foot{flex-wrap:wrap}
 .dd-org-help{flex:0 0 100%;margin:0 0 2px;font-size:12.5px;line-height:1.5;color:#6B6B7E}
+.dd-pub-title{margin-top:14px;padding-top:12px;border-top:1.5px dashed #EFECF8}
