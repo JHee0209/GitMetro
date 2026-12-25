@@ -26,7 +26,7 @@ function loginLink(text,cls){const a=el('a',undefined,cls||'btn gh-login');a.hre
 async function initAuth(force){
   auth={available:false,loggedIn:false,login:'',avatar:'',expired:false,mode:'oauth',installUrl:''};
   // 예시 페이지만 따로 올린 곳(포트폴리오 등)에서는 로그인 서버가 없으니 묻지 않는다
-  if(window.GITMETRO_EXAMPLE)return;
+  if(window.ISSURO_EXAMPLE)return;
   if(!force&&Date.now()<Number(store.get(NOAUTH)||0))return;
   try{
     const opt={credentials:'same-origin',cache:'no-store'};

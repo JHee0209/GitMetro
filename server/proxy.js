@@ -172,7 +172,7 @@ export async function handleRepoList(request, kind) {
 
   const headers = { ...passHeaders(gh), 'Set-Cookie': cookies };
   // 조직 목록이 전체인지(read:org) 공개 멤버십만인지 알려 준다. 화면은 공개만일 때 다시 로그인하라고 안내한다.
-  if (kind === 'orgs') headers['X-GitMetro-Orgs'] = hasOrgScope(s) ? 'all' : 'public';
+  if (kind === 'orgs') headers['X-IssuRO-Orgs'] = hasOrgScope(s) ? 'all' : 'public';
   if (gh.status === 401) return expired(cfg);
   if (gh.status === 304) return notModified(headers);
   if (gh.status === 200) {

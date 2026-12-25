@@ -84,12 +84,12 @@ test('세션 쿠키: 암호화되고, 위조 · 다른 키로는 읽히지 않�
 test('요청 주소: Vercel이 넘겨주는 Host 헤더 기준 · APP_BASE_URL과 같을 때만 로그인', async () => {
   const { requestOrigin, authActiveFor } = await import('../server/config.js');
   const req = (url, h = {}) => new Request(url, { headers: h });
-  assert.equal(requestOrigin(req('http://internal:3000/api/auth/me', { 'x-forwarded-host': 'gitmetro.vercel.app', 'x-forwarded-proto': 'https' })), 'https://gitmetro.vercel.app');
+  assert.equal(requestOrigin(req('http://internal:3000/api/auth/me', { 'x-forwarded-host': 'issuro-old.vercel.app', 'x-forwarded-proto': 'https' })), 'https://issuro-old.vercel.app');
   assert.equal(requestOrigin(req('http://localhost:3100/x')), 'http://localhost:3100');
-  const cfg = { enabled: true, baseOrigin: 'https://gitmetro.vercel.app', missing: [] };
-  assert.equal(authActiveFor(req('https://gitmetro.vercel.app/api/auth/me', { host: 'gitmetro.vercel.app' }), cfg), true);
-  assert.equal(authActiveFor(req('https://gitmetro-git-feature-zoohi.vercel.app/api/auth/me', { host: 'gitmetro-git-feature-zoohi.vercel.app' }), cfg), false);
-  assert.equal(authActiveFor(req('https://gitmetro.vercel.app/'), { ...cfg, enabled: false }), false);
+  const cfg = { enabled: true, baseOrigin: 'https://issuro-old.vercel.app', missing: [] };
+  assert.equal(authActiveFor(req('https://issuro-old.vercel.app/api/auth/me', { host: 'issuro-old.vercel.app' }), cfg), true);
+  assert.equal(authActiveFor(req('https://issuro-old-git-feature-zoohi.vercel.app/api/auth/me', { host: 'issuro-old-git-feature-zoohi.vercel.app' }), cfg), false);
+  assert.equal(authActiveFor(req('https://issuro-old.vercel.app/'), { ...cfg, enabled: false }), false);
 });
 
 test('도메인 변경: APP_BASE_URL만 바꾸면 콜백 주소 · 로그인 허용 주소가 함께 바뀐다', async () => {
@@ -103,7 +103,7 @@ test('도메인 변경: APP_BASE_URL만 바꾸면 콜백 주소 · 로그인 허
     assert.equal(cfg.secure, true);
     const req = (host) => new Request('https://' + host + '/api/auth/me', { headers: { host } });
     assert.equal(authActiveFor(req('issuro.vercel.app'), cfg), true);
-    assert.equal(authActiveFor(req('gitmetro.vercel.app'), cfg), false, '예전 주소에서는 콜백이 맞지 않으니 로그인을 끈다');
+    assert.equal(authActiveFor(req('issuro-old.vercel.app'), cfg), false, '예전 주소에서는 콜백이 맞지 않으니 로그인을 끈다');
   } finally {
     for (const k of Object.keys(process.env)) if (!(k in keep)) delete process.env[k];
     Object.assign(process.env, keep);
