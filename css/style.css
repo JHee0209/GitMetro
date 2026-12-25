@@ -916,3 +916,18 @@ ol.brief-list li,.brief-list li.go{cursor:pointer}.brief-list li.go:hover span{c
 .brand-accent{color:#5835ED}
 .t-brand .brand-name{color:#FFFFFF}
 .t-brand .brand-accent{color:#9DFFDE}
+
+/* 상단 프로필: 사진만 (아이디는 화면 읽기용으로만 남기고 메뉴 안에 표시) */
+.profile.is-avatar{border:0;background:none;padding:0;gap:6px}
+.profile.is-avatar .who-name{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.pf-av{width:44px;height:44px;border-radius:50%;overflow:hidden;flex:none;display:grid;place-items:center;background:var(--primary-light);box-shadow:0 0 0 2px #fff,0 0 0 3.5px #DCD3FF;transition:box-shadow .15s}
+.pf-av img{width:100%;height:100%;object-fit:cover;display:block;box-shadow:none}
+.pf-ini{font-size:14px;font-weight:800;color:var(--primary);letter-spacing:-.02em}
+.profile.is-avatar:hover .pf-av,.profile.is-avatar[aria-expanded="true"] .pf-av{box-shadow:0 0 0 2px #fff,0 0 0 3.5px var(--primary)}
+.profile.is-avatar:focus-visible{outline:none}.profile.is-avatar:focus-visible .pf-av{box-shadow:0 0 0 2px #fff,0 0 0 4px var(--primary)}
+.menu-user{font-size:16px;font-weight:800;color:var(--ink);margin:0 0 4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(max-width:760px){.pf-av{width:36px;height:36px}.pf-ini{font-size:12px}}
+/* 좁은 화면: 상단의 「이슈 만드는 법」은 숨긴다 */
+@media(max-width:760px){
+  .h-nav [data-guide],.bar .actions>[data-guide],.bar .actions>[data-guide]+.h-sep{display:none}
+}

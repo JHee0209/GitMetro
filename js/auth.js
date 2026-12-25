@@ -73,9 +73,11 @@ function authBox(){
   const btn=el('button',undefined,'profile');btn.type='button';btn.setAttribute('aria-haspopup','true');btn.setAttribute('aria-expanded','false');
   const menu=el('div',undefined,'auth-menu');menu.hidden=true;
   if(mode==='oauth'){
-    if(auth.avatar){const img=new Image();img.alt='';img.src=auth.avatar+(auth.avatar.includes('?')?'&':'?')+'s=48';img.width=24;img.height=24;img.onerror=()=>img.remove();btn.append(img)}
-    btn.append(el('span','@'+auth.login,'who-name'));btn.setAttribute('aria-label','@'+auth.login+' 로그인 메뉴');
-    menu.append(el('p','GitHub 로그인으로 조회하고 있어요.','menu-head'),el('p','공개 저장소만 볼 수 있어요. 비공개 저장소는 개인 토큰을 써 주세요.','menu-sub'));
+    // 상단에는 프로필 사진만. 사진이 없거나 못 불러오면 아이디 첫 글자 동그라미. 아이디는 메뉴 안에서 보여 준다.
+    const av=el('span',undefined,'pf-av'),ini=()=>{av.replaceChildren(el('span',auth.login.slice(0,2).toUpperCase(),'pf-ini'))};
+    if(auth.avatar){const img=new Image();img.alt='';img.src=auth.avatar+(auth.avatar.includes('?')?'&':'?')+'s=88';img.width=44;img.height=44;img.onerror=ini;av.append(img)}else ini();
+    btn.classList.add('is-avatar');btn.append(av,el('span','@'+auth.login,'who-name'));btn.setAttribute('aria-label','@'+auth.login+' 로그인 메뉴');btn.title='@'+auth.login;
+    menu.append(el('p','@'+auth.login,'menu-user'),el('p','GitHub 로그인으로 조회하고 있어요.','menu-head'),el('p','공개 저장소만 볼 수 있어요. 비공개 저장소는 개인 토큰을 써 주세요.','menu-sub'));
     if(getToken())menu.append(menuButton('저장된 개인 토큰 쓰기',()=>useMode('token')));
     menu.append(menuButton('로그아웃',logout,'menu-item danger'));
   }else{
