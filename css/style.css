@@ -709,3 +709,43 @@ ol.brief-list li,.brief-list li.go{cursor:pointer}.brief-list li.go:hover span{c
 .brief-more{align-self:flex-start;margin-top:12px;border:0;background:none;padding:0;color:var(--primary);font-weight:700;font-size:14px}
 .brief-more::after{content:" →"}
 @media(max-width:900px){.lay-brief{grid-template-columns:1fr}.lay-tab{padding:10px 12px;font-size:14.5px}}
+
+/* 요약 카드: 담당자 · 먼저 끝낼 사람 */
+.brief-sub{font-size:12.5px;color:var(--muted);margin:-6px 0 10px}
+.rank-list li,.first-list li{display:flex;align-items:center;gap:8px;padding:5px 6px;margin:0 -6px;border-radius:8px}
+.rank-list li:hover,.first-list li:hover{background:#F4F1FF}
+.rank-list .badge,.first-list .badge{width:24px;height:24px;font-size:9.5px}
+.b-who{flex:none;font-size:13.5px;color:var(--muted);max-width:92px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.b-who.strong{color:var(--ink);font-weight:700;font-size:14.5px}
+.b-title{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14.5px}
+.rank-list li b,.first-list li b{flex:none;margin-left:auto;color:var(--primary);font-size:13.5px}
+.b-empty{color:var(--muted);font-size:14px}
+.f-lead{display:flex;align-items:center;gap:6px;min-width:0;flex:none}
+.f-tag{flex:none;font-size:11px;font-weight:800;color:#fff;background:var(--line);border-radius:5px;padding:0 5px;line-height:18px}
+.f-arrow{flex:1;min-width:18px;height:3px;background:color-mix(in srgb,var(--line) 55%,#fff);position:relative;border-radius:2px;margin:0 4px}
+.f-arrow::after{content:"";position:absolute;right:-2px;top:50%;transform:translateY(-50%);border-left:8px solid color-mix(in srgb,var(--line) 55%,#fff);border-top:5px solid transparent;border-bottom:5px solid transparent}
+.f-wait{display:flex;align-items:center;flex:none}
+.f-wait .badge{margin-left:-6px;box-shadow:0 0 0 2px #fff}.f-wait .badge:first-child{margin-left:0}
+.f-wait .badge.has-photo{box-shadow:inset 0 0 0 2px var(--line),0 0 0 2px #fff}
+.f-more{font-size:11.5px;color:var(--muted);margin-left:4px}
+/* 이슈 고르기 (담당자 · 상태 거르기) */
+.picker{display:none}
+.pick-ui{background:var(--surface);border:1.5px solid var(--edge);border-radius:18px;box-shadow:var(--shadow);padding:16px 18px;margin-bottom:16px}
+.pk-row{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.pk-lab{flex:none;width:52px;font-size:13px;font-weight:700;color:var(--muted)}
+.pk-chip{display:inline-flex;align-items:center;gap:6px;border:1.5px solid var(--rule);background:#fff;border-radius:999px;padding:3px 12px 3px 4px;font-size:13.5px;font-weight:600}
+.pk-chip:not(:has(.badge,svg)){padding-left:12px}
+.pk-chip .badge{width:22px;height:22px;font-size:9px}.pk-chip .lg-ico{width:18px;height:18px;margin-left:4px}
+.pk-chip:hover{border-color:#B9AEF2}
+.pk-chip.on{background:var(--primary-light);border-color:var(--primary);color:var(--primary)}
+.pk-count{font-size:12.5px;color:var(--muted);margin:6px 0 8px}
+.pk-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:6px;max-height:248px;overflow-y:auto;padding:2px}
+.pk-item{display:flex;align-items:center;gap:8px;text-align:left;border:1.5px solid var(--rule);border-left:4px solid var(--line);background:#fff;border-radius:10px;padding:7px 10px;min-width:0}
+.pk-item:hover{border-color:var(--line)}
+.pk-item.on{background:color-mix(in srgb,var(--line) 10%,#fff);border-color:var(--line);box-shadow:0 0 0 2px color-mix(in srgb,var(--line) 25%,transparent)}
+.pk-item .lg-ico{width:18px;height:18px;flex:none}
+.pk-item b{flex:none;font-size:13.5px}
+.pk-t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13.5px}
+.pk-item .badge{width:20px;height:20px;font-size:8px;flex:none}
+.pk-empty{color:var(--muted);font-size:13.5px;padding:8px}
+@media(max-width:760px){.pk-grid{grid-template-columns:1fr}.pk-lab{width:100%}}

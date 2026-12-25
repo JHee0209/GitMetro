@@ -45,6 +45,7 @@ function station(i,k,ph,interactive=true){
   }else s.setAttribute('aria-hidden','true');
   return s;
 }
+let lastRanking=[],lastWaitRows=[],pickWho='all',pickState='all';
 // 선행 이슈를 「#5 @jiwoo」처럼 번호와 담당자로 (담당자가 여러 명이면 모두)
 const withOwner=n=>{const x=MAP.get(n);if(!x)return '#'+n;const a=assignees(x);return (a.length?a.map(k=>'@'+k).join(', ')+'의 ':'담당자 없는 ')+'#'+n};
 // 진행 중으로 본 근거를 짧게: PR #12 / 브랜치 / 라벨
@@ -133,7 +134,7 @@ let trackTimer=0;
 // 노선 영역 너비가 바뀌면(처음 보일 때 포함) 다시 그린다
 const onTrackResize=()=>{clearTimeout(trackTimer);trackTimer=setTimeout(()=>{if(!$('dash').hidden&&$('lines').clientWidth&&$('lines').clientWidth!==trackW)drawTracks(false)},120)};
 if(window.ResizeObserver)new ResizeObserver(onTrackResize).observe($('lines'));else addEventListener('resize',onTrackResize);
-function selectIssue(n,scroll=true){selected=n;$('pick').value=String(n);renderChain();if(scroll)$('chain').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'})}
+function selectIssue(n,scroll=true){selected=n;$('pick').value=String(n);renderChain();renderPickUI();if(scroll)$('chain').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'})}
 function chip(i){
   const b=paint(el('button',undefined,'chip'),owner(i));
   b.type='button';b.title=i.title;b.append(badge(owner(i),true),el('span',code(i)));
@@ -230,7 +231,7 @@ function renderPerson(focus){
       const p=ph.get(i.number),ul=opensAfter(i.number,next,m),it=el('button',undefined,'nx-item');it.type='button';
       const t=el('span');t.append(el('b',code(i)),bare(i));
       const why=(p==='work'?'진행 중이에요 ('+workWhy(i)+'). ':p==='mock'?'선행이 안 끝났지만 계약이 있어 목으로 시작할 수 있어요. ':'')+
-        (ul.length?'끝내면 '+ul.map(code).join(', ')+'을(를) 바로 시작할 수 있어요.':reach(i.number)?'끝내면 '+reach(i.number)+'개가 한 걸음 가까워져요.':'다른 이슈를 막고 있지는 않아요.');
+        (ul.length?'끝내면 '+ul.map(code).join(', ')+'을(를) 바로 시작할 수 있어요.':reach(i.number)?'끝내면 '+reach(i.number)+'개 이슈의 남은 선행이 줄어요.':'다른 이슈를 막고 있지는 않아요.');
       t.append(el('small',why));
       it.append(station(i,person,p,false),t);it.onclick=()=>selectPerson(person,i.number,false);grid.append(it);
     }
@@ -261,7 +262,7 @@ function renderPerson(focus){
     else if(!pend.length)why.append(p==='work'?'선행 '+ds.length+'개는 모두 끝났어요.':'선행 '+ds.length+'개가 모두 끝나서 바로 시작할 수 있어요.');
     else if(p==='mock')why.append(el('b','선행 '+pend.length+'개'),'가 안 끝났지만 계약이 있어 목으로 먼저 시작할 수 있어요.');
     else why.append(el('b','선행 '+ds.length+'개'),' 중 '+pend.length+'개가 아직 안 끝났어요.');
-    if(!ul.length&&reach(i.number))why.append(' 끝내면 ',el('b',reach(i.number)+'개'),'가 한 걸음 가까워져요.');
+    if(!ul.length&&reach(i.number))why.append(' 끝내면 ',el('b',reach(i.number)+'개'),' 이슈의 남은 선행이 줄어요.');
     card.append(why);
     if(pend.length){const w=el('div',undefined,'rel wait');w.append(el('span','기다리는 이슈','rl'));for(const n of pend)w.append(m.get(n)?jump(m.get(n)):missChip(n));card.append(w)}
     if(ul.length){const w=el('div',undefined,'rel open');w.append(el('span','끝내면 바로 시작','rl'));for(const d of ul)w.append(jump(d));card.append(w)}
@@ -338,7 +339,7 @@ function renderChain(){
     const row=el('div',undefined,'after'),opens=opensAfter(i.number,next,m),rest=downstream.filter(d=>!opens.includes(d));
     row.append(el('p','이 이슈가 끝나기를 직간접으로 '+reach(i.number)+'개 이슈가 기다리고 있어요.'));
     if(opens.length){const r=el('div',undefined,'rel open');r.append(el('span','끝나면 바로 시작','rl'));for(const d of opens)r.append(chip(d));row.append(r)}
-    if(rest.length){const r=el('div',undefined,'rel wait');r.append(el('span','한 걸음 가까워짐 (다른 선행도 남음)','rl'));for(const d of rest)r.append(chip(d));row.append(r)}
+    if(rest.length){const r=el('div',undefined,'rel wait');r.append(el('span','끝나도 다른 선행이 더 남은 이슈','rl'));for(const d of rest)r.append(chip(d));row.append(r)}
     panel.append(row);
   }
 }
@@ -366,6 +367,7 @@ function render(){
   // 가장 큰 병목: 다른 이슈가 가장 많이 기다리는 이슈 (실제 선행 관계가 있는 이슈만)
   const ranking=open.filter(i=>reach(i.number)).sort((a,b)=>reach(b.number)-reach(a.number)).slice(0,8);
   const hub=ranking.length&&reach(ranking[0].number)>=2?ranking[0].number:null;
+  lastRanking=ranking.map(i=>({i,n:reach(i.number)}));
 
   // 범례 겸 집계: 네 가지 상태만. '목으로 시작 가능'은 바로 시작에, '선행 확인 필요'는 기다리는 중에 함께 센다 (말풍선에는 원래 상태를 보여 줌)
   const legend=$('legend');legend.replaceChildren();
@@ -423,7 +425,7 @@ function render(){
     const opt=el('option','#'+i.number+'  '+i.title+(i.state==='open'?'':'  [닫힘]'));opt.value=i.number;picker.append(opt);
   }
   if(!m.has(selected))selected=(ranking[0]||open[0]||list[0])?.number;
-  if(selected!==undefined)picker.value=String(selected);renderChain();
+  if(selected!==undefined)picker.value=String(selected);renderChain();renderPickUI();
 
   // 누가 누구를 기다리나: 기다리는 관계만 화살표로 보여 준다 (기다리는 사람 → 기다려지는 사람)
   const box=$('waits');box.replaceChildren();
@@ -437,6 +439,7 @@ function render(){
     }
   }
   const waitRows=[...pairs.values()].sort((a,b)=>b.items.length-a.items.length||a.from.localeCompare(b.from));
+  lastWaitRows=waitRows;
   if(!waitRows.length){
     box.append(el('p',list.length?'지금은 다른 사람의 이슈를 기다리는 이슈가 없어요. 모두 각자 진행할 수 있어요.':'이슈를 불러오면 누가 누구를 기다리는지 보여줘요.','wait-empty'));
     if(selfWaits)box.append(el('p','자기 이슈끼리 순서가 있는 경우 '+selfWaits+'개는 「노선 자세히 보기」에서 볼 수 있어요.','wait-foot'));
@@ -506,7 +509,7 @@ function renderCheck(m,open){
     ['선행 번호를 못 찾은 이슈',missing.map(([i,x])=>[i,'선행으로 적은 번호('+x.map(n=>'#'+n).join(', ')+')를 이 저장소에서 찾지 못했어요']),'오타, PR 번호, 다른 저장소의 이슈, 지워진 이슈일 수 있어요. 고치기 전까지는 기다리는 중으로 그려요.'+(capped?' 이슈가 많아 일부만 불러온 경우에도 이렇게 보일 수 있어요.':''),'번호 오류'],
     ['서로 기다리는 이슈',cycles.map(g=>[m.get(g[0]),g.map(n=>'#'+n).join(' ↔ ')+': 서로를 선행으로 적었어요']),'서로 끝나기를 기다려서 누구도 시작할 수 없어요. 한쪽의 선행을 지워 주세요.','서로 기다림'],
     ['담당자가 없는 이슈',nobody.map(i=>[i,'담당자가 지정되지 않았어요']),'노선도에서는 「미배정」 줄에 모여요.','담당자 없음'],
-    ['선행이 안 끝났는데 진행 중인 이슈',early.map(i=>[i,'아직 열린 선행: '+deps(i).filter(n=>m.get(n)&&!completed(m.get(n))).map(withOwner).join(', ')]),'먼저 시작해도 되는지 확인해 보세요. 목(mock)으로 시작했다면 contract ready 라벨을 붙이면 돼요.','선행 전 진행'],
+    ['선행이 안 끝났는데 진행 중인 이슈',early.map(i=>[i,'아직 열린 선행: '+deps(i).filter(n=>m.get(n)&&!completed(m.get(n))).map(withOwner).join(', ')]),'먼저 시작해도 되는지 확인해 보세요. 목(mock)으로 시작했다면 contract ready 라벨을 붙이면 돼요.','선행보다 먼저 시작'],
   ].filter(g=>g[1].length);
   const total=groups.reduce((n,g)=>n+g[1].length,0);
   box.hidden=!list.length;box.replaceChildren();
@@ -533,4 +536,30 @@ function renderCheck(m,open){
   }
   box.append(body);
   head.onclick=()=>{checkOpen=!checkOpen;body.hidden=!checkOpen;head.setAttribute('aria-expanded',String(checkOpen));head.querySelector('.check-more').textContent=checkOpen?'접기':'자세히'};
+}
+
+// ---------- 이슈 고르기: 담당자 · 상태로 거르고 눌러서 고른다 ----------
+function renderPickUI(){
+  const box=$('pick-ui');if(!box)return;box.replaceChildren();
+  if(!list.length)return;
+  const m=MAP.size?MAP:byId();
+  const phOf=i=>completed(i)?'done':i.state==='open'?phase(i,m):'closed';
+  const rows=[...people,...(list.some(i=>owner(i)==='?')?['?']:[])];
+  const mk=(label,on,click,extra)=>{const b=el('button',undefined,'pk-chip'+(on?' on':''));b.type='button';b.setAttribute('aria-pressed',String(on));if(extra)b.append(extra);b.append(el('span',label));b.onclick=click;return b};
+  const r1=el('div',undefined,'pk-row');r1.append(el('span','담당자','pk-lab'));
+  r1.append(mk('전체',pickWho==='all',()=>{pickWho='all';renderPickUI()}));
+  for(const k of rows)r1.append(paint(mk(who(k),pickWho===k,()=>{pickWho=k;renderPickUI()},badge(k,true)),k));
+  const r2=el('div',undefined,'pk-row');r2.append(el('span','상태','pk-lab'));
+  for(const [k,l] of [['all','전체'],['work','진행 중'],['ready','바로 시작'],['blocked','기다리는 중'],['done','완료']])
+    r2.append(mk(l,pickState===k,()=>{pickState=k;renderPickUI()},k==='all'?null:legendIcon(k)));
+  const items=[...list].filter(i=>(pickWho==='all'||group(i).includes(pickWho))).filter(i=>{const p=phOf(i);return pickState==='all'||(pickState==='ready'?p==='ready'||p==='mock':pickState==='blocked'?p==='blocked'||p==='unknown':p===pickState)})
+    .sort((a,b)=>(b.state==='open')-(a.state==='open')||a.number-b.number);
+  const grid=el('div',undefined,'pk-grid');
+  for(const i of items){
+    const p=phOf(i),b=paint(el('button',undefined,'pk-item'+(i.number===selected?' on':'')),owner(i));b.type='button';b.title=i.title;
+    b.append(legendIcon(p==='mock'?'ready':p==='unknown'||p==='closed'?'blocked':p),el('b',code(i)),el('span',bare(i),'pk-t'),badge(owner(i),true));
+    b.onclick=()=>selectIssue(i.number,false);grid.append(b);
+  }
+  if(!items.length)grid.append(el('p','조건에 맞는 이슈가 없어요.','pk-empty'));
+  box.append(r1,r2,el('p',items.length+'개 이슈 · 누르면 아래에 가는 길이 나와요','pk-count'),grid);
 }
