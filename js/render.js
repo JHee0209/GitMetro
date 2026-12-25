@@ -39,12 +39,14 @@ addEventListener('scroll',hideTip,{passive:true});
 function station(i,k,ph,interactive=true){
   const s=paint(el(interactive?'button':'span',undefined,'stn '+ph),k);
   if(interactive){
-    s.type='button';s.dataset.code=code(i);s.dataset.title=bare(i);const pend=deps(i).filter(n=>!completed(MAP.get(n)));s.dataset.state=states[ph]+(ph==='work'?': '+workWhy(i):'')+(pend.length&&ph!=='done'?(ph==='work'?', ':': ')+pend.map(n=>MAP.get(n)?code(MAP.get(n)):'#'+n).join(', ')+' 기다리는 중':'');
+    s.type='button';s.dataset.code=code(i);s.dataset.title=bare(i);const pend=deps(i).filter(n=>!completed(MAP.get(n)));s.dataset.state=states[ph]+(ph==='work'?': '+workWhy(i):'')+(pend.length&&ph!=='done'?(ph==='work'?', ':': ')+pend.map(withOwner).join(' · ')+' 기다리는 중':'');
     s.setAttribute('aria-label',code(i)+' '+i.title+', '+states[ph]);
     s.onmouseenter=showTip;s.onfocus=showTip;s.onmouseleave=hideTip;s.onblur=hideTip;s.onclick=()=>{hideTip();selectIssue(i.number)};
   }else s.setAttribute('aria-hidden','true');
   return s;
 }
+// 선행 이슈를 「#5 @jiwoo」처럼 번호와 담당자로 (담당자가 여러 명이면 모두)
+const withOwner=n=>{const x=MAP.get(n);if(!x)return '#'+n;const a=assignees(x);return '#'+n+' '+(a.length?a.map(k=>'@'+k).join(', '):'담당자 없음')};
 // 진행 중으로 본 근거를 짧게: PR #12 / 브랜치 / 라벨
 const shortWhy=i=>{const w=workWhy(i);return w.startsWith('PR')?w.replace(' 열림',''):w.startsWith('브랜치')?'브랜치':w?'라벨':''};
 // ---------- 담당자별 노선 SVG ----------
@@ -102,7 +104,7 @@ function drawTracks(fromRender){
       g.dataset.state=states[ph];
       g.dataset.who=(row._k==='?'?'담당자 없음':'@'+row._k)+(ph==='work'&&shortWhy(i)?' · '+shortWhy(i):'');
       const missing=deps(i).filter(n=>!MAP.get(n)),waiting=pend.filter(n=>MAP.get(n));
-      g.dataset.deps=missing.length?'선행 '+missing.map(n=>'#'+n).join(', ')+' 번호를 못 찾았어요':waiting.length?'선행 '+waiting.map(n=>'#'+n).join(', ')+' 기다리는 중':deps(i).length?'선행 모두 끝남':'';
+      g.dataset.deps=missing.length?'선행 '+missing.map(n=>'#'+n).join(', ')+' 번호를 못 찾았어요':waiting.length?waiting.map(withOwner).join(' · ')+' 기다리는 중':deps(i).length?'선행 모두 끝남':'';
       if(isHub){g.dataset.hub='1';g.dataset.wait='이 이슈를 '+row._hubN+'개가 기다려요'}
       if(animate){g.style.animationDelay=Math.round(p.x/W*700+150)+'ms';g.classList.add('pop')}
       const prev=prevPhase.get(i.number);if(prev&&prev!==ph)g.classList.add('changed');
@@ -504,7 +506,7 @@ function renderCheck(m,open){
     ['선행 번호를 못 찾은 이슈',missing.map(([i,x])=>[i,'선행으로 적은 번호('+x.map(n=>'#'+n).join(', ')+')를 이 저장소에서 찾지 못했어요']),'오타, PR 번호, 다른 저장소의 이슈, 지워진 이슈일 수 있어요. 고치기 전까지는 기다리는 중으로 그려요.'+(capped?' 이슈가 많아 일부만 불러온 경우에도 이렇게 보일 수 있어요.':''),'번호 오류'],
     ['서로 기다리는 이슈',cycles.map(g=>[m.get(g[0]),g.map(n=>'#'+n).join(' ↔ ')+': 서로를 선행으로 적었어요']),'서로 끝나기를 기다려서 누구도 시작할 수 없어요. 한쪽의 선행을 지워 주세요.','서로 기다림'],
     ['담당자가 없는 이슈',nobody.map(i=>[i,'담당자가 지정되지 않았어요']),'노선도에서는 「미배정」 줄에 모여요.','담당자 없음'],
-    ['선행이 안 끝났는데 진행 중인 이슈',early.map(i=>[i,'아직 열린 선행: '+deps(i).filter(n=>m.get(n)&&!completed(m.get(n))).map(n=>'#'+n).join(', ')]),'먼저 시작해도 되는지 확인해 보세요. 목(mock)으로 시작했다면 contract ready 라벨을 붙이면 돼요.','선행 전 진행'],
+    ['선행이 안 끝났는데 진행 중인 이슈',early.map(i=>[i,'아직 열린 선행: '+deps(i).filter(n=>m.get(n)&&!completed(m.get(n))).map(withOwner).join(' · ')]),'먼저 시작해도 되는지 확인해 보세요. 목(mock)으로 시작했다면 contract ready 라벨을 붙이면 돼요.','선행 전 진행'],
   ].filter(g=>g[1].length);
   const total=groups.reduce((n,g)=>n+g[1].length,0);
   box.hidden=!list.length;box.replaceChildren();
