@@ -57,7 +57,11 @@ function saveDue(){if(!repo||repo==='example/gitmetro')return;if(due)store.set(D
   const q=new URLSearchParams(location.search);
   // 로그인에서 돌아왔으면 결과만 읽고 주소에서는 지운다 (저장소 · 마감일은 그대로 둔다).
   // GitHub App 설치 · 설정을 마치고 돌아오면(Setup URL) 저장소 목록을 새로 받는다
+  let justInstalled=false;
   if(q.has('installation_id')||q.has('setup_action')){
+    justInstalled=true;
+    // 방금 설치한 곳의 저장소를 로그인 뒤 바로 고르기 위해 이 탭에 잠시 기억해 둔다
+    const iid=q.get('installation_id')||'';session.set(JUSTINSTALLED,/^\d{1,12}$/.test(iid)?iid:'any');
     q.delete('installation_id');q.delete('setup_action');q.delete('code');q.delete('state');
     history.replaceState(null,'',location.pathname+(q.toString()?'?'+q:''));
     try{for(const k of Object.keys(sessionStorage))if(k.startsWith('issue-map:installs:'))sessionStorage.removeItem(k)}catch{}
@@ -65,7 +69,9 @@ function saveDue(){if(!repo||repo==='example/gitmetro')return;if(due)store.set(D
   const authResult=q.get('auth');
   if(authResult!==null){q.delete('auth');history.replaceState(null,'',location.pathname+(q.toString()?'?'+q:''))}
   repo=parseRepo(q.get('repo')||'');due=/^\d{4}-\d{2}-\d{2}$/.test(q.get('due')||'')?q.get('due'):'';
-  await initAuth(authResult!==null);
+  await initAuth(authResult!==null||justInstalled);
+  // 설치하고 돌아왔는데 로그인 전이면 바로 GitHub 로그인으로 이어 준다 (설치만으로는 로그인되지 않는다)
+  if(justInstalled&&auth.available&&auth.mode==='app'&&!auth.loggedIn&&!repo){location.replace(loginHref());return}
   if(authResult==='ok'&&auth.loggedIn)store.set(AUTHPREF,'oauth');
   let notice=authResult==='ok'&&!auth.loggedIn?'error':authResult;
   if(auth.expired&&store.get(AUTHPREF)==='oauth'){store.set(AUTHPREF,'none');notice='session'}

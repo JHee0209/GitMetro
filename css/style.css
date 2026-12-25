@@ -934,12 +934,12 @@ ol.brief-list li,.brief-list li.go{cursor:pointer}.brief-list li.go:hover span{c
 
 .dd-relogin .dd-help-sub{color:#8A8A9C}
 /* 홈 노선도 말풍선 조금 더 작게 */
-.map-tip{padding:6px 14px 8px;border-radius:12px}
-.mt-state{font-size:12.5px;gap:5px}.mt-state::before{width:8px;height:8px}
-.map-tip b{font-size:16.5px;margin-top:1px}
-.map-tip.is-xfer .mt-state{font-size:12px}
-.map-tip::after{width:11px;height:11px;bottom:-6.5px}
-@media(max-width:760px){.map-tip{padding:4px 10px 5px;border-radius:10px}.mt-state{font-size:11px}.map-tip b{font-size:13.5px}}
+.map-tip{padding:8px 17px 10px;border-radius:13px}
+.mt-state{font-size:13.5px;gap:6px}.mt-state::before{width:9px;height:9px}
+.map-tip b{font-size:18px;margin-top:1px}
+.map-tip.is-xfer .mt-state{font-size:13px}
+.map-tip::after{width:12px;height:12px;bottom:-7px}
+@media(max-width:760px){.map-tip{padding:5px 12px 6px;border-radius:11px}.mt-state{font-size:12px}.map-tip b{font-size:14.5px}}
 
 /* GitHub App 방식: 설치한 계정 · 조직별 저장소 목록 */
 .dd.app-mode .dd-src,.dd.app-mode .dd-orgs{display:none}
@@ -955,3 +955,8 @@ ol.brief-list li,.brief-list li.go{cursor:pointer}.brief-list li.go:hover span{c
 .dd-empty-app{padding:14px 10px 8px;text-align:left}
 .dd-empty-t{font-size:16px;font-weight:800;color:var(--ink);margin:0 0 4px}
 .dd-empty-s{font-size:13.5px;color:#6B6B7E;line-height:1.55;margin:0 0 6px}
+
+/* 모바일: 주소 입력 칸이 세로로 쌓일 때 flex:1 때문에 글자 높이만큼 납작해지던 것 고침 */
+@media(max-width:760px){
+  .row1 .field{flex:none;height:42px}
+}

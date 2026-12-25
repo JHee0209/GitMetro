@@ -5,6 +5,7 @@ const $=id=>document.getElementById(id),el=(tag,txt,cls)=>{const x=document.crea
 const safe=s=>({get(k){try{return s().getItem(k)}catch{return null}},set(k,v){try{s().setItem(k,v);return true}catch{return false}},del(k){try{s().removeItem(k)}catch{}}});
 const store=safe(()=>localStorage),session=safe(()=>sessionStorage);
 // 로그인한 사람의 저장소 · 조직 목록(비공개 멤버십 조직 이름 포함)은 이 탭에만 잠깐 둔다. 로그아웃 · 로그인 만료 때 지운다.
+const JUSTINSTALLED='issue-map:justinstalled';
 function dropAccountLists(){try{for(const k of Object.keys(sessionStorage))if(/^issue-map:(repos|orgs|orgrepos|installs|picked):/.test(k))sessionStorage.removeItem(k)}catch{}}
 const CACHE='issue-map:v2:',OLD_CACHE='issue-map:v1:',RETRY='issue-map:retry:',RECENT='issue-map:recent',TOKEN='issue-map:token',MAX_PAGES=20;
 const AUTHPREF='issue-map:authpref',NOAUTH='issue-map:noauth',RATE='issue-map:rate:';

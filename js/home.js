@@ -138,6 +138,21 @@ async function loadInstalls(force){
     homeInstallsState='ok';
   }catch(e){if(e.message==='session')return;homeInstallsState=e.message}
   drawDd();
+  if(homeInstallsState==='ok')autoPickInstalled();
+}
+// 설치할 때 고른 저장소를 그대로 가져온다.
+// 방금 설치하고 돌아왔으면: 저장소가 하나면 바로 노선도로, 여러 개면 그 계정의 첫 저장소를 골라 두고 목록을 연다.
+// 평소에는: 아직 고른 저장소가 없고 연결된 저장소가 딱 하나면 미리 골라 둔다.
+function autoPickInstalled(){
+  const just=session.get(JUSTINSTALLED);session.del(JUSTINSTALLED);
+  const all=homeInstalls.flatMap(x=>x.repos.map(r=>r.full_name));
+  if(just){
+    const ins=homeInstalls.find(x=>String(x.id)===just)||(homeInstalls.length===1?homeInstalls[0]:null);
+    const list=ins?ins.repos.map(r=>r.full_name):all;
+    if(list.length===1){setPicked(list[0]);goRepo(list[0],$('ticket').querySelector('.go-btn'));return}
+    if(list.length){setPicked(list[0]);openDd();return}
+  }
+  if(!picked&&all.length===1)setPicked(all[0]);
 }
 function installButton(text,cls){const a=el('a',undefined,cls);a.href=auth.installUrl;a.append(el('span',text));return a}
 function drawInstalls(list,q,match,none){

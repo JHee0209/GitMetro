@@ -31,7 +31,8 @@ async function initAuth(force){
     const r=await fetch('/api/auth/me',opt);
     if(!r.ok||!(r.headers.get('content-type')||'').includes('application/json')){store.set(NOAUTH,String(Date.now()+24*3600e3));return}
     const d=await r.json();
-    if(!d||d.enabled!==true){store.set(NOAUTH,String(Date.now()+10*60e3));return}
+    // 서버는 있는데 설정이 덜 된 상태(setup: incomplete)면 곧 고쳐질 수 있으니 30초만 기억한다
+    if(!d||d.enabled!==true){store.set(NOAUTH,String(Date.now()+(d&&d.setup==='incomplete'?30e3:10*60e3)));return}
     store.del(NOAUTH);auth.available=true;
     // GitHub App 방식이면 설치 화면 주소를 받는다 (https://github.com/apps/<이름>/installations/new 모양만)
     if(d.mode==='app'&&typeof d.install_url==='string'){try{const u=new URL(d.install_url);if(/^https?:$/.test(u.protocol)&&/^\/apps\/[a-z0-9-]+\/installations\/new$/.test(u.pathname)){auth.mode='app';auth.installUrl=u.href}}catch{}}
