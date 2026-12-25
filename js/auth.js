@@ -17,6 +17,8 @@ const AUTH_MESSAGES={
 function svgIcon(d,cls){const ns='http://www.w3.org/2000/svg',s=document.createElementNS(ns,'svg');s.setAttribute('viewBox','0 0 16 16');s.setAttribute('aria-hidden','true');if(cls)s.setAttribute('class',cls);const p=document.createElementNS(ns,'path');p.setAttribute('d',d);p.setAttribute('fill','currentColor');s.append(p);return s}
 const safeAvatar=u=>typeof u==='string'&&u.startsWith('https://avatars.githubusercontent.com/')?u:'';
 function loginHref(){return '/api/auth/login?return='+encodeURIComponent('/'+location.search)}
+// GitHub App 방식: GitHub에서 계정 · 조직과 저장소를 고르고(설치) 로그인까지 한 번에 끝내고 돌아온다
+function installHref(){return '/api/auth/install?return='+encodeURIComponent('/'+location.search)}
 function loginLink(text,cls){const a=el('a',undefined,cls||'btn gh-login');a.href=loginHref();a.append(svgIcon(GH_MARK,'gh-mark'),el('span',text||'GitHub로 로그인'));return a}
 
 // 로그인 기능이 있는 서버(Vercel)인지, 로그인했는지 확인한다.

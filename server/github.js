@@ -41,6 +41,9 @@ export function tokenFields(data, now = Date.now()) {
 export const exchangeCode = (cfg, code, verifier) =>
   postToken(cfg, { code, redirect_uri: cfg.callbackUrl, code_verifier: verifier });
 
+// GitHub App 설치와 함께 받은 인가 코드: GitHub가 시작한 흐름이라 PKCE · redirect_uri가 없다.
+export const exchangeInstallCode = (cfg, code) => postToken(cfg, { code });
+
 // Refresh Token은 한 번만 쓸 수 있다. 쓰고 나면 예전 Access Token과 Refresh Token은 둘 다 쓸 수 없다.
 export const refreshTokens = (cfg, refreshToken) =>
   postToken(cfg, { grant_type: 'refresh_token', refresh_token: refreshToken });

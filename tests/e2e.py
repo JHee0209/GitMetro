@@ -340,7 +340,7 @@ try:
     check('App 방식: 내가 속하지 않은 설치는 안 보인다', 'other' not in txt and 'secret' not in txt)
     check('App 방식: 비공개 저장소 표시', pg.locator('.dd-item:has-text("priv") .dd-private').count() == 1)
     href = pg.get_attribute('.dd-app-foot .dd-install', 'href') or ''
-    check('App 방식: 「저장소 추가 · 다른 조직에 연결」은 GitHub 설치 화면으로', href == GH + '/apps/issuro-e2e/installations/select_target', href)
+    check('App 방식: 「조직 · 저장소 더 가져오기」는 설치(+로그인) 흐름으로', href.startswith('/api/auth/install?return='), href)
     check('App 방식: 내 저장소/조직 저장소 탭은 숨김, 주소 직접 입력은 남김', not pg.is_visible('.dd-src') and pg.is_visible('#dd-manual'))
     pg.screenshot(path=OUT + '/9-app-dropdown.png')
     pg.click('.dd-item:has-text("priv")'); pg.click('#ticket .go-btn'); loaded(pg)
@@ -354,6 +354,16 @@ try:
     left = pg.evaluate("Object.keys(sessionStorage).filter(k=>k.startsWith('issue-map:installs:')).length")
     check('App 방식: 설치 목록은 탭에만 두고 로그아웃 때 지운다', keys > 0 and left == 0, (keys, left))
     ctx.close()
+    # 한 번에: 첫 화면 큰 버튼 → GitHub에서 조직 · 저장소 고르고 Install & Authorize → 로그인된 채 돌아와 그 저장소 노선도
+    ctl(installFlow={'callback': APPX + '/api/auth/callback', 'user': 'alice', 'action': 'install', 'install': {'id': 55, 'account': 'acme', 'type': 'org', 'selection': 'selected', 'repos': ['acme/priv'], 'members': ['alice']}})
+    ctx = setup_ctx(br); pg = watch(ctx.new_page())
+    pg.goto(APPX + '/'); pg.wait_for_selector('#gh-login', state='visible', timeout=15000)
+    check('App 방식: 첫 화면 큰 버튼은 GitHub에서 조직 · 저장소 고르기, 로그인만 하기 링크도 있다', (pg.get_attribute('#gh-login', 'href') or '').startswith('/api/auth/install') and pg.is_visible('#gh-login-only') and '조직' in pg.inner_text('#gh-login'))
+    pg.screenshot(path=OUT + '/9-app-start.png')
+    pg.click('#gh-login'); loaded(pg)
+    check('App 방식: GitHub에서 설치하면서 로그인까지 끝내고 돌아오면 그 저장소 노선도가 바로 열린다', 'acme/priv' in unquote(pg.url) and pg.locator('#map-svg .st').count() > 0 and 'installation_id' not in pg.url, pg.url)
+    ctx.close()
+    ctl(installFlow=None)
     # 설치하고 돌아오면(로그인 전, 예전에 '로그인 없음'을 기억해 둔 브라우저여도) 바로 로그인 → 설치한 저장소 노선도
     ctx = setup_ctx(br); pg = watch(ctx.new_page())
     pg.goto(APPX + '/'); pg.evaluate("localStorage.setItem('issue-map:noauth', String(Date.now()+600000))")

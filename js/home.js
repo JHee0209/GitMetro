@@ -16,7 +16,12 @@ function renderHome(){
   // 로그인을 쓸 수 있는 곳(Vercel)에서는 GitHub 로그인 하나만 보여 준다. 로그인이 없는 곳(정적 파일만 올린 곳)은 주소 입력을 그대로 둔다.
   const loginOnly=!logged&&auth.available;
   $('setup-form').classList.toggle('login-only',loginOnly);
-  $('gh-login').href=loginHref();
+  // GitHub App 방식: 큰 버튼은 GitHub에서 조직 · 저장소 고르기와 로그인을 한 번에, 작은 링크는 로그인만
+  const appMode=auth.mode==='app';
+  $('gh-login').href=appMode?installHref():loginHref();
+  $('gh-login-web').textContent=appMode?'GitHub에서 조직 · 저장소 고르고 시작하기':'GitHub로 로그인하고 내 저장소 선택';
+  $('gh-login-mob').textContent=appMode?'GitHub에서 저장소 고르기':'GitHub로 로그인';
+  $('gh-login-only').hidden=!appMode;$('gh-login-only').href=loginHref();
   // 최근 저장소: 비로그인 카드 아래에만 (로그인하면 목록 안 「최근 선택」에 보여 준다)
   const r=recent(),box=$('recent');box.replaceChildren();
   for(const x of r.slice(0,6)){const b=el('button',x);b.type='button';b.onclick=()=>{if(loginOnly)goRepo(x);else{$('repo-input').value=x;$('repo-input').focus()}};box.append(b)}
@@ -171,7 +176,7 @@ async function loadPublic(){
   }catch(e){if(e.message==='session')throw e}
   homePub=groups;
 }
-function installButton(text,cls){const a=el('a',undefined,cls);a.href=auth.installUrl;a.append(el('span',text));return a}
+function installButton(text,cls){const a=el('a',undefined,cls);a.href=installHref();a.append(el('span',text));return a}
 function drawInstalls(list,q,match,none){
   const box=$('dd-orgs');box.hidden=true;box.replaceChildren();
   if(homeInstallsState==='loading'&&!homeInstalls.length){list.append(el('p','설치한 계정 · 조직의 저장소를 불러오는 중이에요…','dd-msg'));return}
@@ -210,7 +215,7 @@ function drawInstalls(list,q,match,none){
   }
   if(q&&!shown&&!recentPicks.length)list.append(none());
   const foot=el('div',undefined,'dd-app-foot');
-  foot.append(installButton('+ 저장소 추가 · 다른 조직에 연결','dd-install'));
+  foot.append(installButton('+ 조직 · 저장소 더 가져오기','dd-install'));
   const rf=el('button','목록 새로고침','dd-retry dd-refresh');rf.type='button';rf.onclick=()=>loadInstalls(true);foot.append(rf);
   foot.prepend(el('p','조직의 비공개 저장소나 목록에 없는 조직은 그 조직에 IssuRO를 연결하면 보여요. 관리자는 바로 설치하고, 멤버는 설치를 요청할 수 있어요.','dd-org-help'));
   list.append(foot);

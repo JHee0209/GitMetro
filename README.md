@@ -204,16 +204,16 @@ $b = New-Object byte[] 32; [Security.Cryptography.RandomNumberGenerator]::Create
    - **Homepage URL:** 서비스 주소 (예: `https://<프로젝트 이름>.vercel.app`)
    - **Callback URL:** 서비스 주소 + `/api/auth/callback`
    - **Expire user authorization tokens:** 켬
-   - **Request user authorization (OAuth) during installation:** **끔** (켜면 설치 직후 GitHub가 IssuRO의 보안 확인값 없이 로그인을 시도해서 실패해요. 로그인은 IssuRO 화면에서 따로 해요)
+   - **Request user authorization (OAuth) during installation:** **켬** (GitHub에서 조직 · 저장소를 고르고 Install & Authorize를 누르면 로그인까지 한 번에 끝나고 IssuRO로 돌아와요. GitHub가 이 흐름에서는 state를 주지 않아서, IssuRO는 그 브라우저에서 IssuRO가 설치 화면으로 보낸 경우에만 로그인시켜요)
    - **Enable Device Flow:** 끔
-   - **Setup URL:** 서비스 주소 + `/` , **Redirect on update:** 켬 (설치 · 저장소 선택을 마치면 IssuRO로 돌아와 목록을 새로 불러와요)
+   - **Setup URL:** 위 옵션을 켜면 비활성화돼요. 끈 채로 쓸 때만 서비스 주소 + `/`, **Redirect on update** 켬
    - **Webhook → Active:** 끔
    - **Repository permissions:** **Contents**, **Issues**, **Pull requests**를 **Read-only**로 (Metadata는 자동으로 Read-only). Organization · Account permissions는 하나도 안 켜요
    - **Where can this GitHub App be installed?:** Any account (다른 조직에도 설치할 수 있게)
 3. 만든 뒤 화면의 **Client ID**(`Iv…`)를 복사하고, **Generate a new client secret**으로 Client Secret을 만들어 바로 복사해요. **Private key는 만들 필요 없어요** (IssuRO는 사용자 토큰만 써요).
 4. 앱 화면 주소 `https://github.com/apps/<slug>`에서 `<slug>`를 확인해요.
 5. Vercel 환경변수: `GITHUB_CLIENT_ID` · `GITHUB_CLIENT_SECRET`을 GitHub App 값으로 바꾸고 `GITHUB_APP_SLUG=<slug>`를 추가한 뒤 **Redeploy**.
-6. `https://github.com/apps/<slug>/installations/select_target`에서 내 계정이나 조직을 고르고 볼 저장소를 골라요. 조직 관리자가 아니면 「Request」로 설치를 요청하고, 관리자가 승인하면 그 조직 저장소가 보여요.
+6. IssuRO 첫 화면의 「GitHub에서 조직 · 저장소 고르고 시작하기」를 누르면 GitHub 설치 화면(`installations/select_target`)으로 가요. 조직과 저장소를 고르고 Install & Authorize를 누르면 로그인된 채 IssuRO로 돌아와 그 저장소가 바로 열려요. 조직마다 처음 한 번만 하면 되고, 같은 조직 팀원은 「로그인만 하기」로 바로 써요. 조직 관리자가 아니면 「Request」로 설치를 요청하고, 관리자가 승인하면 그 조직 저장소가 보여요.
 
 GitHub App 사용자 토큰은 **앱과 사용자 둘 다 접근할 수 있는 저장소**만 읽을 수 있어요. 그래서 설치되지 않은 저장소나 내가 권한 없는 저장소는 보이지 않아요. OAuth App 방식에서 바꾸면 이미 로그인한 사람은 다음에 목록을 열 때 한 번 다시 로그인하라는 안내를 봐요.
 
