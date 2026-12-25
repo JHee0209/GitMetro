@@ -905,3 +905,8 @@ ol.brief-list li,.brief-list li.go{cursor:pointer}.brief-list li.go:hover span{c
 }
 @media(max-width:760px){.bm-main b.bm-nick{font-size:14px;letter-spacing:-.01em}}
 @media(max-width:760px){.bm-main{min-height:26px}}
+/* 넓은 화면: 선행 카드를 역보다 살짝 위에 두어 「먼저」인 느낌이 나게. 선이 위에서 역으로 내려와 들어간다 */
+@media(min-width:761px){
+  .xrow .feeds{transform:translateY(-26px)}
+  .xrow .feeds:has(.nofeed:only-child){transform:none}
+}
