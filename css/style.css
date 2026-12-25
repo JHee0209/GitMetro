@@ -758,3 +758,10 @@ ol.brief-list li,.brief-list li.go{cursor:pointer}.brief-list li.go:hover span{c
 .dcard .d-id .badge{width:22px;height:22px;font-size:9px}
 .dcard .d-id .c-who{font-size:14px;color:var(--muted);font-weight:600}
 .loop-warn{margin:8px 0 4px;padding:8px 10px;border-radius:8px;background:#FFF4E5;color:#8A4B00;font-size:13px;line-height:1.5}
+
+/* 이슈 찾기 · 내 노선 표시 */
+.pk-search{display:flex;align-items:center;gap:8px;border:1.5px solid var(--rule);background:#fff;border-radius:12px;padding:0 12px;margin-bottom:12px;max-width:420px}
+.pk-search:focus-within{border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-light)}
+.pk-search svg{width:18px;height:18px;fill:none;stroke:var(--muted);stroke-width:2;stroke-linecap:round;flex:none}
+.pk-search input{flex:1;border:0;outline:0;background:none;font:inherit;font-size:14.5px;padding:10px 0;min-width:0}
+.me-tag{font-style:normal;font-size:11px;font-weight:800;color:#fff;background:var(--primary);border-radius:5px;padding:0 5px;line-height:17px}

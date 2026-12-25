@@ -45,7 +45,7 @@ function station(i,k,ph,interactive=true){
   }else s.setAttribute('aria-hidden','true');
   return s;
 }
-let lastRanking=[],lastWaitRows=[],pickWho='all',pickState='all';
+let lastRanking=[],lastWaitRows=[],pickWho='all',pickState='all',pickQ='';
 // 선행 이슈를 「#5 @jiwoo」처럼 번호와 담당자로 (담당자가 여러 명이면 모두)
 const withOwner=n=>{const x=MAP.get(n);if(!x)return '#'+n;const a=assignees(x);return (a.length?a.map(k=>'@'+k).join(', ')+'의 ':'담당자 없는 ')+'#'+n};
 // 진행 중으로 본 근거를 짧게: PR #12 / 브랜치 / 라벨
@@ -207,12 +207,14 @@ function renderPerson(focus){
   const cycleOf=new Map();for(const g of issueCycles(list.filter(x=>x.state==='open')))for(const n of g)cycleOf.set(n,g);
   const m=byId(),open=list.filter(i=>i.state==='open'),{reach,next}=graph(open);
   const ks=[...people.filter(k=>open.some(i=>group(i).includes(k))),...(open.some(i=>owner(i)==='?')?['?']:[])];
-  if(!ks.includes(person))person=ks[0];
+  // 처음 열 때는 로그인한 사람의 노선부터
+  if(!ks.includes(person)){const me=auth.loggedIn?ks.find(k=>k.toLowerCase()===auth.login.toLowerCase()):null;person=me||ks[0]}
+  const meKey=auth.loggedIn?auth.login.toLowerCase():'';
   const tabs=$('tabs');tabs.replaceChildren();
   for(const k of ks){
     const n=open.filter(i=>group(i).includes(k)).length;
     const t=paint(el('button',undefined,'tab'),k);t.type='button';t.setAttribute('aria-pressed',String(k===person));
-    const all=list.filter(i=>group(i).includes(k));t.append(badge(k,true),el('span',who(k)),el('small',all.filter(completed).length+'/'+all.length+' 완료'));t.onclick=()=>selectPerson(k,null,false);tabs.append(t);
+    const all=list.filter(i=>group(i).includes(k));t.append(badge(k,true),el('span',who(k)));if(k.toLowerCase()===meKey)t.append(el('em','나','me-tag'));t.append(el('small',all.filter(completed).length+'/'+all.length+' 완료'));t.onclick=()=>selectPerson(k,null,false);tabs.append(t);
   }
   markRows();
   const box=$('detail');box.replaceChildren();
@@ -548,7 +550,8 @@ function renderPickUI(){
   const r2=el('div',undefined,'pk-row');r2.append(el('span','상태','pk-lab'));
   for(const [k,l] of [['all','전체'],['work','진행 중'],['ready','바로 시작'],['blocked','기다리는 중'],['done','완료']])
     r2.append(mk(l,pickState===k,()=>{pickState=k;renderPickUI()},k==='all'?null:legendIcon(k)));
-  const items=[...list].filter(i=>(pickWho==='all'||group(i).includes(pickWho))).filter(i=>{const p=phOf(i);return pickState==='all'||(pickState==='ready'?p==='ready'||p==='mock':pickState==='blocked'?p==='blocked'||p==='unknown':p===pickState)})
+  const q=pickQ.trim().toLowerCase().replace(/^#/,''),hit=i=>!q||(/^\d+$/.test(q)?String(i.number).startsWith(q):i.title.toLowerCase().includes(q));
+  const items=[...list].filter(hit).filter(i=>(pickWho==='all'||group(i).includes(pickWho))).filter(i=>{const p=phOf(i);return pickState==='all'||(pickState==='ready'?p==='ready'||p==='mock':pickState==='blocked'?p==='blocked'||p==='unknown':p===pickState)})
     .sort((a,b)=>(b.state==='open')-(a.state==='open')||a.number-b.number);
   const grid=el('div',undefined,'pk-grid');
   for(const i of items){
@@ -556,6 +559,7 @@ function renderPickUI(){
     b.append(legendIcon(p==='mock'?'ready':p==='unknown'||p==='closed'?'blocked':p),el('b',code(i)),el('span',bare(i),'pk-t'),badge(owner(i),true));
     b.onclick=()=>selectIssue(i.number,false);grid.append(b);
   }
-  if(!items.length)grid.append(el('p','조건에 맞는 이슈가 없어요.','pk-empty'));
+  if(!items.length)grid.append(el('p',q?'「'+pickQ.trim()+'」에 맞는 이슈가 없어요.'+(pickWho!=='all'||pickState!=='all'?' 담당자 · 상태를 「전체」로 바꿔 보세요.':''):'조건에 맞는 이슈가 없어요.','pk-empty'));
   box.append(r1,r2,el('p',items.length+'개 이슈 · 누르면 아래에 가는 길이 나와요','pk-count'),grid);
 }
+{const q=document.getElementById('pick-q');if(q)q.addEventListener('input',()=>{pickQ=q.value;renderPickUI()});}
