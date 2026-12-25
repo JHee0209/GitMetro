@@ -704,7 +704,7 @@ footer code{background:#ECE8FB;border-radius:4px;padding:1px 6px;font-size:12.5p
 .brief-list li{display:flex;gap:10px;justify-content:space-between;font-size:15px;cursor:default}
 .brief-list li span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .brief-list li b{flex:none;color:var(--primary)}
-ol.brief-list li{cursor:pointer}ol.brief-list li:hover span{color:var(--primary)}
+ol.brief-list li,.brief-list li.go{cursor:pointer}.brief-list li.go:hover span{color:var(--primary)}ol.brief-list li:hover span{color:var(--primary)}
 .brief-check{flex:1}.brief-check strong{display:block;font-size:22px;font-weight:800}.brief-check p{color:var(--muted);font-size:14px;margin-top:4px}
 .brief-more{align-self:flex-start;margin-top:12px;border:0;background:none;padding:0;color:var(--primary);font-weight:700;font-size:14px}
 .brief-more::after{content:" →"}

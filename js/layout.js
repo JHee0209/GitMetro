@@ -1,5 +1,6 @@
 // 노선도 아래 영역 배치 시안: ?layout=tabs | fold | brief (없으면 지금처럼 길게)
 'use strict';
+const SLIM=new URLSearchParams(location.search).has('slim');
 const LAYOUT=(()=>{const v=new URLSearchParams(location.search).get('layout');return ['tabs','fold','brief'].includes(v)?v:''})();
 const SECS=[['sec-ranks','먼저 풀 이슈'],['person','노선 자세히'],['chain','이 이슈까지 가는 길'],['sec-waits','누가 누구를 기다리나'],['check','정리 체크']];
 let layoutTab='sec-ranks';
@@ -16,7 +17,7 @@ function showTab(id,scroll){
   layoutTab=id;
   for(const [sid] of SECS){const sec=$(sid);if(sec)sec.classList.toggle('lay-off',sid!==id)}
   for(const b of document.querySelectorAll('.lay-tab'))b.setAttribute('aria-selected',String(b.dataset.id===id));
-  if(id==='check'){const h=document.querySelector('#check .check-head');if(h&&h.getAttribute('aria-expanded')!=='true')h.click()}
+  if(id==='check-sec'){const h=document.querySelector('#check .check-head');if(h&&h.getAttribute('aria-expanded')!=='true')h.click()}
   if(scroll)$('lay-nav').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});
 }
 function openFold(id){for(const d of document.querySelectorAll('.lay-fold'))d.open=d.dataset.id===id}
@@ -30,10 +31,11 @@ function refreshLayout(){
 }
 function drawBrief(){
   const box=$('lay-brief');if(!box)return;box.replaceChildren();
-  const card=(title,id,body,more)=>{const c=el('div',undefined,'brief-card');c.append(el('h3',title),body);const b=el('button',more,'brief-more');b.type='button';b.onclick=()=>showTab(id,true);c.append(b);box.append(c)};
+  const card=(title,id,body,more)=>{const c=el('div',undefined,'brief-card');c.append(el('h3',title),body);if(more&&!(SLIM&&id!=='check-sec')){const b=el('button',more,'brief-more');b.type='button';b.onclick=()=>showTab(id,true);c.append(b)}box.append(c)};
+  const N=SLIM?5:3;
   // 1) 가장 많이 기다리는 이슈 3개
   const ul=el('ol',undefined,'brief-list');
-  for(const r of [...document.querySelectorAll('#ranks .rank')].slice(0,3)){const li=el('li');const t=r.querySelector('.t span')?.textContent||'';li.append(el('span',t),el('b',r.querySelector('.cnt')?.textContent||''));li.onclick=()=>r.click();ul.append(li)}
+  for(const r of [...document.querySelectorAll('#ranks .rank')].slice(0,N)){const li=el('li');const t=r.querySelector('.t span')?.textContent||'';li.append(el('span',t),el('b',r.querySelector('.cnt')?.textContent||''));li.onclick=()=>r.click();ul.append(li)}
   if(!ul.childNodes.length)ul.append(el('li','기다리는 이슈가 없어요'));
   card('가장 많이 기다리는 이슈','sec-ranks',ul,'전체 순위 보기');
   // 2) 정리할 이슈
@@ -42,7 +44,7 @@ function drawBrief(){
   card('이슈 정리','check-sec',chk,'자세히 보기');
   // 3) 기다림 관계
   const wl=el('ul',undefined,'brief-list');
-  for(const r of [...document.querySelectorAll('#waits .wait-row')].slice(0,3)){const nm=q=>r.querySelector(q+'>span:not(.badge)')?.textContent||'';const f=nm('.wait-who:not(.to)'),t=nm('.wait-who.to'),c=r.querySelector('.wait-count')?.textContent;const li=el('li');li.append(el('span',f+' → '+t),el('b',c||''));wl.append(li)}
+  for(const r of [...document.querySelectorAll('#waits .wait-row')].slice(0,N)){const nm=q=>r.querySelector(q+'>span:not(.badge)')?.textContent||'';const f=nm('.wait-who:not(.to)'),t=nm('.wait-who.to'),c=r.querySelector('.wait-count')?.textContent;const li=el('li');li.append(el('span',f+' → '+t),el('b',c||''));if(SLIM){li.classList.add('go');const btn=r.querySelector('.wait-who:not(.to)');li.onclick=()=>btn&&btn.click()}wl.append(li)}
   if(!wl.childNodes.length)wl.append(el('li','다른 사람을 기다리는 이슈가 없어요'));
   card('누가 누구를 기다리나','sec-waits',wl,'전체 관계 보기');
 }
@@ -65,7 +67,8 @@ function setupLayout(){
     wrap.before(el('h2','자세히 보기','lay-h'));
   }else{
     const nav=el('nav',undefined,'lay-nav');nav.id='lay-nav';nav.setAttribute('role','tablist');
-    const tabs=LAYOUT==='brief'?[SECS[1],SECS[2],SECS[0],SECS[3],SECS[4]]:SECS;
+    const tabs=LAYOUT==='brief'?(SLIM?[SECS[1],SECS[2],SECS[4]]:[SECS[1],SECS[2],SECS[0],SECS[3],SECS[4]]):SECS;
+    if(SLIM)for(const id of ['sec-ranks','sec-waits'])$(id).classList.add('lay-hide');
     for(const [id,title] of tabs){const b=el('button',undefined,'lay-tab');b.type='button';b.dataset.id=id;b.setAttribute('role','tab');b.append(el('span',title),el('span','','lay-n'));b.onclick=()=>showTab(id,false);nav.append(b)}
     const first=$(tabs[0][0]);first.before(nav);
     if(LAYOUT==='brief'){const bx=el('div',undefined,'lay-brief');bx.id='lay-brief';nav.before(bx);bx.before(el('h2','지금 확인할 것','lay-h'))}
