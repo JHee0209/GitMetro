@@ -1,8 +1,10 @@
-# 이슈 노선도
+# GitMetro (이슈 노선도)
 
-**사이트:** https://github-issue-route.netlify.app
+**사이트:** https://gitmetro.vercel.app (GitHub 로그인 지원)
 
-**예시:** [alley-crm 이슈 노선도 보기](https://github-issue-route.netlify.app/?repo=Leave-421/alley-crm)
+**예시:** [alley-crm 이슈 노선도 보기](https://gitmetro.vercel.app/?repo=Leave-421/alley-crm)
+
+예전 주소 https://github-issue-route.netlify.app 도 당분간 그대로 열려 있어요 (로그인 없이 동작).
 
 팀 프로젝트의 GitHub 이슈를 지하철 노선도처럼 보여줘요. 누가 무엇을 맡았고, 어떤 이슈가 막혀 있고, 다음에 무엇을 하면 되는지 한눈에 볼 수 있어요. 담당자 한 명이 노선 하나, 이슈 하나가 역 하나예요.
 
@@ -10,16 +12,16 @@
 
 1. 페이지를 열고 저장소를 넣어요. `owner/repo` 형식이나 GitHub 주소 모두 돼요.
 2. 주소가 `?repo=owner/repo` 형태로 바뀌어요. 이 링크를 보내면 받은 사람은 바로 같은 노선도를 볼 수 있어요.
-3. 마감일을 넣으면 D-day가 함께 보여요 (`?due=2026-12-31`).
+3. 상단의 「마감일 정하기」를 눌러 프로젝트 마감일을 넣으면 D-day가 함께 보여요. 날짜를 누르면 언제든 고치거나 지울 수 있고, 주소(`?due=2026-12-31`)에도 반영돼서 「링크 복사」로 팀원과 같이 볼 수 있어요. 마감 3일 전부터는 D-day가 주황색, 지나면 빨간색으로 바뀌어요.
 
 ## 볼 수 있는 것
 
 - **팀 현황:** 팀 전체 이슈 수, 완료한 수, 남은 수와 진행률을 보여줘요.
-- **노선:** 담당자별로 남은 이슈와 끝낸 이슈를 역으로 보여주고, 사람마다 전체 몇 개 중 몇 개를 완료했는지 보여줘요. 역 모양이 상태를 나타내요. 이슈는 GitHub 이슈 번호(#12)로 표시해요.
+- **노선:** 담당자의 GitHub 프로필 사진과 함께, 담당자별로 남은 이슈와 끝낸 이슈를 역으로 보여주고, 사람마다 전체 몇 개 중 몇 개를 완료했는지 보여줘요. 담당자마다 「1호선, 2호선」처럼 노선 번호가 붙어요. 역 모양이 상태를 나타내고, 역 아래에 이슈 번호(#12)가 적혀요. 진행 중인 역 위에는 열차가 서 있고, 열차가 지나온 구간(완료 · 진행 중까지)은 진하게, 남은 구간은 연하게 그려요.
 - **노선 자세히 보기:** 담당자를 누르면 남은 이슈마다 들어오는 선행 이슈, 기다리는 이슈, 끝내면 바로 시작할 수 있는 이슈, 다음에 할 일을 보여줘요.
 - **먼저 풀어야 할 이슈:** 뒤에서 기다리는 이슈가 많은 순서예요.
 - **이 이슈까지 가는 길:** 고른 이슈를 시작하기 전에 끝나야 하는 이슈를 단계별로 보여줘요.
-- **누가 누구를 기다리나:** 담당자 사이의 대기 관계를 표로 보여줘요.
+- **누가 누구를 기다리나:** 왼쪽에 기다리는 사람, 오른쪽에 먼저 끝내야 하는 사람을 두고 화살표로 이어요. 줄마다 「@minsu의 이슈 2개가 @jhee의 이슈가 끝나기를 기다리고 있어요.」처럼 문장으로 풀어 주고, 어떤 이슈가 어떤 이슈를 기다리는지도 함께 보여줘요. 먼저 끝내 주면 좋은 사람(다른 사람이 가장 많이 기다리는 사람)도 위에 모아 보여줘요.
 
 ## 이슈 만드는 법
 
@@ -66,34 +68,143 @@ Blocked by #12, #15
 
 ## 상태 기준
 
-| 상태 | 뜻 |
-| --- | --- |
-| 바로 시작 | 적힌 선행 이슈가 없거나, 모두 닫혔어요 |
-| 진행 중 | 이슈 번호가 들어간 브랜치나 열린 PR, 또는 진행 중 라벨이 있어요 |
-| 목으로 시작 가능 | 선행이 남았지만 계약 라벨이 있어요 |
-| 기다리는 중 | 열려 있는 선행 이슈가 남아 있어요 |
-| 선행 확인 필요 | 적힌 선행 번호가 이슈 목록에 없어요 (잘못 적은 번호, PR 번호 등) |
-| 완료 | 이슈가 닫혔어요 (어떤 이유로 닫혔든) |
+| 상태 | 역 모양 | 뜻 |
+| --- | --- | --- |
+| 바로 시작 | 굵은 테두리의 흰 역 | 적힌 선행 이슈가 없거나, 모두 닫혔어요 |
+| 진행 중 | 노선 색으로 채운 큰 역 + 위에 열차 | 이슈 번호가 들어간 브랜치나 열린 PR, 또는 진행 중 라벨이 있어요 |
+| 목으로 시작 가능 | 반만 채운 역 | 선행이 남았지만 계약 라벨이 있어요 |
+| 기다리는 중 | 회색 점선 역 | 열려 있는 선행 이슈가 남아 있어요 |
+| 선행 확인 필요 | 노란 점선 역 | 적힌 선행 번호가 이슈 목록에 없어요 (잘못 적은 번호, PR 번호 등) |
+| 완료 | 노선 색으로 채운 역 + 체크 | 이슈가 닫혔어요 (어떤 이유로 닫혔든) |
 
-## 토큰 (선택)
+## 로그인과 조회 한도
 
-공개 저장소는 토큰 없이 시간당 60번 조회할 수 있어요. Issues 읽기 권한만 있는 토큰을 넣으면 비공개 저장소도 보이고 시간당 5,000번까지 조회돼요. 토큰은 사용자 브라우저에만 보관하고 `api.github.com`에만 보내요.
+GitHub는 로그인하지 않은 조회를 **공인 IP마다** 시간당 60번으로 제한해요. 같은 와이파이를 쓰는 사람들은 이 한도를 함께 써서, 다른 팀이 조회하면 내 한도도 줄어요.
+
+| | 로그인 안 함 | GitHub로 로그인 | 개인 토큰 (고급 설정) |
+| --- | --- | --- | --- |
+| 조회 한도 | 공인 IP마다 시간당 60번 | 내 계정 한도 (시간당 5,000번) | 토큰 주인 계정 한도 |
+| 볼 수 있는 저장소 | 공개 | 공개 | 토큰 권한에 따라 비공개까지 |
+| 조회 경로 | 브라우저 → GitHub | 브라우저 → 이 사이트 서버 → GitHub | 브라우저 → GitHub |
+| 토큰 위치 | 없음 | 서버의 암호화 쿠키 (브라우저 JS에서 읽을 수 없음) | 내 브라우저 저장소 |
+
+- 로그인은 GitHub 공식 인증 화면에서 해요. 권한(scope)은 하나도 요청하지 않아서 **공개 정보 읽기**만 할 수 있고, 저장소 · 이슈 · PR을 바꿀 수 없어요.
+- 화면 위쪽에 마지막 GitHub 응답 기준의 남은 조회 횟수와 초기화 시각(한국 시간)을 보여줘요.
+- 같은 저장소를 30초 안에 다시 불러오지 않고, 바뀐 게 없으면 GitHub에 `If-None-Match`로 물어봐요. 로그인 · 개인 토큰 상태에서 304 응답은 조회 한도를 쓰지 않아요.
+- 로그인 기능은 이 사이트 서버(Vercel Functions)가 있을 때만 보여요. Netlify처럼 정적 파일만 있는 곳에서는 기존처럼 로그인 없이 동작해요.
+
+## 개인 토큰 (고급 설정)
+
+비공개 저장소를 볼 때만 필요해요. 시작 화면의 「고급 설정: 개인 토큰」에 Issues 읽기 권한만 있는 토큰을 넣으면 돼요. 토큰은 브라우저에만 보관하고 `api.github.com`에만 보내요.
+
+GitHub 로그인과 개인 토큰이 둘 다 있으면 마지막으로 고른 쪽을 써요. 지금 쓰는 방식은 상단(프로필 또는 「개인 토큰」)에 표시돼요. GitHub에서 로그아웃해도 저장된 개인 토큰을 저절로 쓰지 않고, 「저장된 개인 토큰 쓰기」를 눌러야 써요.
 
 ## 파일 구조
 
 ```
-index.html        화면 뼈대
-css/style.css     디자인
-js/common.js      공통 도구, 저장소·토큰, 화면 전체가 함께 쓰는 상태
-js/deps.js        선행 관계 읽기, 담당자 정리, 이슈 상태 판단
-js/github.js      GitHub에서 이슈 · PR · 브랜치 불러오기
-js/render.js      노선, 노선 자세히 보기, 가는 길, 표 그리기
-js/main.js        시작 화면, 버튼, 처음 실행
-templates/task.md 저장소에 넣어 쓸 이슈 양식
+index.html            화면 뼈대
+css/style.css         디자인
+js/common.js          공통 도구, 저장소 · 인증 방식, 화면 전체가 함께 쓰는 상태
+js/auth.js            GitHub 로그인 버튼 · 프로필 메뉴 · 조회 한도 안내
+js/deps.js            선행 관계 읽기, 담당자 정리, 이슈 상태 판단
+js/github.js          GitHub 조회 (로그인 시 서버 경유, ETag 재사용, 조회 한도 처리)
+js/render.js          노선, 노선 자세히 보기, 가는 길, 표 그리기
+js/main.js            시작 화면, 버튼, 처음 실행
+api/auth/login.js     GET  /api/auth/login     GitHub 인증 화면으로 보내기 (state · PKCE S256)
+api/auth/callback.js  GET  /api/auth/callback  인가 코드를 토큰으로 바꾸고 세션 쿠키 만들기
+api/auth/me.js        GET  /api/auth/me        로그인 상태 (아이디 · 프로필 사진만)
+api/auth/logout.js    POST /api/auth/logout    토큰 폐기 · 쿠키 삭제
+api/github/issues.js  GET  /api/github/issues    로그인 사용자 토큰으로 이슈 · PR 조회
+api/github/branches.js GET /api/github/branches  로그인 사용자 토큰으로 브랜치 조회
+server/               함수들이 함께 쓰는 코드 (환경변수, 암호화 세션, 토큰 갱신, 입력 검증)
+templates/task.md     저장소에 넣어 쓸 이슈 양식
+tests/                단위 · API · 브라우저 테스트와 모의 GitHub 서버
+tools/dev-server.mjs  로컬 개발 서버 (정적 파일 + api 함수)
+vercel.json           Vercel 함수 설정 · 보안 헤더
 ```
 
-스크립트는 위 순서대로 읽혀요. 빌드 도구나 설치할 패키지는 없어요.
+## 로컬에서 실행하기
 
-## 배포
+Node.js 22.13 이상이 필요해요.
 
-빌드 없이 저장소 그대로 올리면 동작해요. Netlify, GitHub Pages 같은 정적 호스팅에서 빌드 명령은 비워 두고, 배포 폴더는 저장소 맨 위(`/`)로 두면 돼요.
+```bash
+npm install
+cp .env.example .env.local   # 값 채우기 (아래 환경변수 참고)
+npm run dev                  # http://localhost:3000
+```
+
+로컬에서 GitHub 로그인까지 시험하려면 GitHub OAuth App을 하나 더 만들어 callback을 `http://localhost:3000/api/auth/callback`으로, `APP_BASE_URL`을 `http://localhost:3000`으로 두면 돼요. `.env.local`이 없으면 로그인 없이 기존 기능만 동작해요.
+
+테스트:
+
+```bash
+npm test                     # 단위 + API 테스트 (모의 GitHub 서버 사용)
+python3 tests/e2e.py         # 브라우저 테스트 (Playwright 필요)
+```
+
+## 환경변수
+
+| 이름 | 용도 |
+| --- | --- |
+| `GITHUB_CLIENT_ID` | GitHub OAuth App의 Client ID |
+| `GITHUB_CLIENT_SECRET` | GitHub OAuth App의 Client Secret. 서버에서만 써요 |
+| `SESSION_SECRET` | 세션 쿠키 암호화 키. 32자 이상 임의 문자열 |
+| `APP_BASE_URL` | 서비스 주소 (끝에 `/` 없이). 로그인 callback 주소를 만들 때 써요 |
+
+네 값 중 하나라도 없으면 로그인 기능이 꺼지고 기존 기능만 동작해요. 실제 값은 Vercel 환경변수에만 넣고, `.env`, `.env.local`은 Git에 올리지 않아요(`.gitignore`에 등록돼 있어요).
+
+`SESSION_SECRET` 만들기:
+
+```bash
+node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"
+```
+
+Windows PowerShell:
+
+```powershell
+$b = New-Object byte[] 32; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b); [Convert]::ToBase64String($b)
+```
+
+## GitHub OAuth App 설정
+
+1. https://github.com/settings/developers → **OAuth Apps** → **New OAuth App**
+2. 입력값
+   - **Application name:** 이슈 노선도 (원하는 이름)
+   - **Homepage URL:** 서비스 주소 (예: `https://gitmetro.vercel.app`)
+   - **Authorization callback URL:** 서비스 주소 + `/api/auth/callback` (예: `https://gitmetro.vercel.app/api/auth/callback`)
+   - **Enable Device Flow:** 끔
+3. 만든 뒤 화면의 **Client ID**를 복사해요.
+4. **Generate a new client secret**을 눌러 Client Secret을 만들고 바로 복사해요. 이 값은 한 번만 보여요.
+5. **Expire user access tokens**를 켜 두면 Access Token이 8시간마다 바뀌고, 서버가 Refresh Token으로 알아서 갱신해요. Refresh Token(6개월)까지 만료되거나 폐기됐을 때만 다시 로그인하라고 안내해요.
+
+권한(scope)은 설정할 곳이 없고, 이 앱은 로그인할 때 scope를 요청하지 않아요.
+
+## Vercel 배포
+
+1. https://vercel.com/new → **Import Git Repository**에서 이 저장소를 골라요. 기존 프로젝트가 아니라 **새 프로젝트**로 만들어요.
+2. 설정
+   - **Project Name:** 원하는 이름 (예: `gitmetro`)
+   - **Framework Preset:** Other
+   - **Root Directory:** `./`
+   - **Build Command:** Override를 켜고 비워 두기
+   - **Output Directory:** 기본값 (비워 두기)
+   - **Install Command:** 기본값
+3. **Environment Variables**에 위 네 값을 넣어요. 대상은 **Production**. 값을 바꾼 뒤에는 **Redeploy**해야 반영돼요.
+4. **Deploy**를 눌러요. 그 뒤로는 연결된 브랜치에 push할 때마다 다시 배포돼요. 직접 다시 배포하려면 Deployments 목록에서 **Redeploy**를 눌러요.
+
+배포 뒤 `https://<운영 주소>/api/auth/me`를 열면 설정 상태를 확인할 수 있어요. `{"enabled":true,...}`면 로그인이 켜진 거고, `{"enabled":false,"setup":"incomplete"}`면 환경변수 중 빠지거나 잘못된 값이 있다는 뜻이에요(`SESSION_SECRET`은 32자 이상, `APP_BASE_URL`은 끝에 경로 없이 `https://…`). 어떤 변수가 문제인지는 Vercel의 Runtime Logs에 변수 이름만 남겨요.
+
+로그인은 `APP_BASE_URL`과 같은 주소에서만 켜져요. Vercel 미리보기 주소(Preview)에서는 callback 주소가 맞지 않아 로그인이 꺼지고, 로그인 없는 기능만 동작해요.
+
+## Netlify와 함께 운영할 때
+
+- Netlify에는 서버 함수가 없어서 로그인이 보이지 않고 기존처럼 동작해요. 로그인 서버가 있는지는 처음 한 번만 확인하고(`/api/auth/me`), 없으면 하루 동안 다시 묻지 않아요.
+- 이 저장소에 `package.json`이 생겨서, Netlify가 배포할 때 의존성을 설치할 수 있어요. 빌드 명령은 없으므로 결과는 같아요.
+
+## 보안 정리
+
+- Client Secret과 Access · Refresh Token은 서버에만 있어요. 토큰은 iron-session으로 암호화한 `HttpOnly` · `Secure` · `SameSite=Strict` 쿠키에 담겨서 브라우저 JavaScript가 읽을 수 없어요.
+- 로그인할 때 `state`와 PKCE(S256)를 확인하고, 돌아갈 주소는 이 사이트의 첫 화면과 `repo` · `due` 값만 허용해요.
+- 서버가 대신 부르는 GitHub 주소는 이슈 목록과 브랜치 목록 두 가지뿐이고, owner · repo · page 값을 검사해요. 다른 사이트에서 보낸 요청은 거절해요.
+- Refresh Token은 한 번만 쓸 수 있어서, 같은 브라우저의 요청은 한 번에 하나씩 보내고, 그래도 겹치면 새 쿠키로 한 번 더 시도해요.
+- 인증 관련 응답은 모두 `Cache-Control: no-store`예요. 화면 데이터 캐시는 계정별로 따로 보관해요.

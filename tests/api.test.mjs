@@ -1,0 +1,263 @@
+// node --test tests/api.test.mjs
+// 실제 api/*.js 함수를 로컬 서버로 띄우고 모의 GitHub와 연결해 OAuth 흐름 전체를 시험한다.
+import test, { before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { createHash, randomBytes } from 'node:crypto';
+import { createMock } from './mock-github.mjs';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+import net from 'node:net';
+// 다른 프로그램이 쓰는 포트와 겹치지 않게 빈 포트를 고른다
+const freePort = () => new Promise((res, rej) => { const s = net.createServer(); s.once('error', rej); s.listen(0, '127.0.0.1', () => { const { port } = s.address(); s.close(() => res(port)); }); });
+const [P_APP, P_NOENV, P_GH] = [await freePort(), await freePort(), await freePort()];
+const APP = `http://localhost:${P_APP}`, GH = `http://127.0.0.1:${P_GH}`, NOENV = `http://localhost:${P_NOENV}`;
+const SECRET = 'test-session-secret-0123456789-abcdefghij';
+const mock = createMock({ port: P_GH });
+const servers = []; let logs = '';
+
+function startServer(port, env) {
+  // 비밀값이 섞이지 않도록 실행에 꼭 필요한 시스템 변수만 넘긴다 (Windows는 SystemRoot 등이 없으면 실행이 안 됨)
+  const base = {};
+  for (const k of ['PATH', 'Path', 'PATHEXT', 'SystemRoot', 'SYSTEMROOT', 'windir', 'TEMP', 'TMP', 'HOME', 'USERPROFILE', 'APPDATA', 'LOCALAPPDATA', 'ComSpec']) if (process.env[k] !== undefined) base[k] = process.env[k];
+  const p = spawn(process.execPath, ['tools/dev-server.mjs'], { cwd: ROOT, env: { ...base, PORT: String(port), ...env } });
+  p.stdout.on('data', (d) => { logs += d; }); p.stderr.on('data', (d) => { logs += d; });
+  servers.push(p);
+  return new Promise((res, rej) => {
+    const t = setTimeout(() => rej(new Error('개발 서버가 시작되지 않았어요 (포트 ' + port + ')\n' + logs)), 10000);
+    p.stdout.once('data', () => { clearTimeout(t); res(); });
+    p.once('exit', (code) => { clearTimeout(t); rej(new Error('개발 서버가 종료됐어요 (코드 ' + code + ')\n' + logs)); });
+  });
+}
+const control = (c) => fetch(GH + '/__control', { method: 'POST', body: JSON.stringify(c) });
+const state = () => fetch(GH + '/__state').then((r) => r.json());
+
+before(async () => {
+  await mock.listen();
+  await control({ repo: { name: 't/r', issues: Array.from({ length: 3 }, (_, i) => ({ number: i + 1, title: 'Issue ' + (i + 1), state: 'open', state_reason: null, body: '## 선행\n- #1', user: { login: 'x' }, assignees: [{ login: 'alice', avatar_url: 'https://avatars.githubusercontent.com/u/1' }], labels: [{ name: 'bug' }], reactions: { '+1': 0 } })), branches: [{ name: 'main' }, { name: '2-fix' }] } });
+  await control({ repo: { name: 't/secret', issues: [], branches: [], private: true } });
+  await startServer(P_APP, { GITHUB_CLIENT_ID: 'test-client-id', GITHUB_CLIENT_SECRET: 'test-client-secret', SESSION_SECRET: SECRET, APP_BASE_URL: APP, GITHUB_WEB_BASE_URL: GH, GITHUB_API_BASE_URL: GH });
+  await startServer(P_NOENV, {});
+});
+after(async () => { servers.forEach((p) => p.kill()); await mock.close(); });
+
+// 브라우저처럼 쿠키를 기억하는 간단한 클라이언트
+class Jar {
+  constructor() { this.c = new Map(); }
+  header() { return [...this.c].map(([k, v]) => `${k}=${v}`).join('; '); }
+  take(res) {
+    for (const sc of res.headers.getSetCookie()) {
+      const [nv] = sc.split(';'); const i = nv.indexOf('=');
+      const k = nv.slice(0, i), v = nv.slice(i + 1);
+      if (/Max-Age=0/.test(sc) || v === '') this.c.delete(k); else this.c.set(k, v);
+    }
+    return res;
+  }
+  async get(url, headers = {}) { return this.take(await fetch(url, { redirect: 'manual', headers: { cookie: this.header(), 'sec-fetch-site': 'same-origin', ...headers } })); }
+  async post(url, headers = {}) { return this.take(await fetch(url, { method: 'POST', redirect: 'manual', headers: { cookie: this.header(), 'sec-fetch-site': 'same-origin', ...headers } })); }
+}
+
+async function login(user = 'alice', ret = '/?repo=t/r&due=2026-12-31') {
+  await control({ nextUser: user, deny: false });
+  const jar = new Jar();
+  const r1 = await jar.get(APP + '/api/auth/login?return=' + encodeURIComponent(ret));
+  assert.equal(r1.status, 303);
+  const authorize = new URL(r1.headers.get('location'));
+  const r2 = await fetch(authorize, { redirect: 'manual' });
+  const callback = r2.headers.get('location');
+  const r3 = await jar.get(callback);
+  return { jar, authorize, r1, r3, callback };
+}
+const issues = (jar, extra = '', headers = {}) => jar.get(APP + '/api/github/issues?owner=t&repo=r&page=1' + extra, headers);
+
+test('로그인 전: 상태만 알려 주고 캐시하지 않는다', async () => {
+  const r = await fetch(APP + '/api/auth/me');
+  assert.deepEqual(await r.json(), { enabled: true, loggedIn: false, expired: false });
+  assert.equal(r.headers.get('cache-control'), 'no-store');
+});
+
+test('로그인: PKCE S256 · state · scope 없음 · 정해진 콜백 주소', async () => {
+  const { jar, authorize, r1, r3 } = await login();
+  const q = authorize.searchParams;
+  assert.equal(authorize.origin + authorize.pathname, GH + '/login/oauth/authorize');
+  assert.equal(q.get('code_challenge_method'), 'S256');
+  assert.match(q.get('code_challenge'), /^[A-Za-z0-9_-]{43}$/);
+  assert.ok(q.get('state').length >= 32);
+  assert.equal(q.get('scope'), null, 'scope를 요청하지 않는다');
+  assert.equal(q.get('redirect_uri'), APP + '/api/auth/callback');
+  const tx = r1.headers.getSetCookie()[0];
+  assert.match(tx, /HttpOnly/); assert.match(tx, /SameSite=Lax/);
+  assert.equal(r3.status, 303);
+  assert.equal(r3.headers.get('location'), '/?repo=t%2Fr&due=2026-12-31&auth=ok', '저장소와 마감일을 그대로 두고 돌아간다');
+  const sc = r3.headers.getSetCookie().join('\n');
+  assert.match(sc, /inr_session=.*HttpOnly.*SameSite=Strict/);
+  assert.ok(!/ghu_|ghr_/.test(sc), '쿠키에 토큰 평문 없음');
+  const me = await jar.get(APP + '/api/auth/me');
+  const text = await me.text();
+  assert.deepEqual(JSON.parse(text), { enabled: true, loggedIn: true, login: 'alice', avatar_url: 'https://avatars.githubusercontent.com/u/1?v=4' });
+  assert.ok(!/ghu_|ghr_|token/i.test(text), '응답에 토큰 없음');
+});
+
+test('로그인 취소 · state 위조 · 진행 쿠키 없음', async () => {
+  await control({ deny: true });
+  let jar = new Jar();
+  let r = await jar.get(APP + '/api/auth/login?return=' + encodeURIComponent('/?repo=t/r'));
+  let back = await fetch(r.headers.get('location'), { redirect: 'manual' });
+  r = await jar.get(back.headers.get('location'));
+  assert.equal(r.headers.get('location'), '/?repo=t%2Fr&auth=cancelled');
+  assert.equal(jar.c.size, 0, '세션이 생기지 않는다');
+  await control({ deny: false });
+
+  jar = new Jar();
+  r = await jar.get(APP + '/api/auth/login?return=/');
+  back = await fetch(r.headers.get('location'), { redirect: 'manual' });
+  const cb = new URL(back.headers.get('location')); cb.searchParams.set('state', 'forged-state-value');
+  r = await jar.get(cb);
+  assert.equal(r.headers.get('location'), '/?auth=state');
+  assert.ok(![...jar.c.keys()].some((k) => k.includes('session')));
+
+  r = await fetch(APP + '/api/auth/callback?code=x&state=y', { redirect: 'manual' });
+  assert.equal(r.headers.get('location'), '/?auth=expired');
+});
+
+test('PKCE: 다른 challenge로 받은 코드는 토큰으로 바꿀 수 없다 · 코드는 1회용', async () => {
+  const jar = new Jar();
+  const r = await jar.get(APP + '/api/auth/login?return=/');
+  const a = new URL(r.headers.get('location'));
+  const otherChallenge = createHash('sha256').update(randomBytes(32).toString('base64url')).digest('base64url');
+  a.searchParams.set('code_challenge', otherChallenge);
+  const back = await fetch(a, { redirect: 'manual' });
+  const cb = await jar.get(back.headers.get('location'));
+  assert.equal(cb.headers.get('location'), '/?auth=error');
+  assert.ok(![...jar.c.keys()].some((k) => k.includes('session')));
+
+  // 같은 콜백 주소를 다시 열어도(진행 쿠키를 되살려도) 코드는 다시 쓸 수 없다
+  const fresh = new Jar();
+  const start = await fresh.get(APP + '/api/auth/login?return=/');
+  const auth2 = new URL(start.headers.get('location'));
+  const back2 = await fetch(auth2, { redirect: 'manual' });
+  const cbUrl = back2.headers.get('location');
+  const savedTx = fresh.header();
+  assert.equal((await fresh.get(cbUrl)).headers.get('location'), '/?auth=ok');
+  const replayJar = new Jar(); replayJar.c = new Map(savedTx.split('; ').map((kv) => [kv.slice(0, kv.indexOf('=')), kv.slice(kv.indexOf('=') + 1)]));
+  const replay = await replayJar.get(cbUrl);
+  assert.equal(replay.headers.get('location'), '/?auth=error', '이미 쓴 코드는 거절된다');
+});
+
+test('Open Redirect: 다른 사이트 주소로는 돌아가지 않는다', async () => {
+  for (const ret of ['https://evil.com/', '//evil.com', '/\\evil.com']) {
+    const { r3 } = await login('alice', ret);
+    assert.equal(r3.headers.get('location'), '/?auth=ok', ret);
+  }
+});
+
+test('조회 대행: 정해진 경로 · 입력 검증 · 같은 출처 · 로그인 필요', async () => {
+  const { jar } = await login();
+  const r = await issues(jar);
+  assert.equal(r.status, 200);
+  const data = await r.json();
+  assert.equal(data.length, 3);
+  assert.deepEqual(Object.keys(data[0]).sort(), ['assignees', 'body', 'labels', 'number', 'state', 'state_reason', 'title']);
+  assert.equal(r.headers.get('x-ratelimit-limit'), '5000');
+  assert.ok(r.headers.get('x-ratelimit-remaining'));
+  assert.match(r.headers.get('vary'), /Cookie/);
+  assert.equal(r.headers.get('cache-control'), 'no-store');
+  const etag = r.headers.get('etag');
+  const before = (await state()).counts.api304;
+  const r304 = await issues(jar, '', { 'if-none-match': etag });
+  assert.equal(r304.status, 304);
+  assert.equal((await state()).counts.api304, before + 1);
+  assert.equal((await jar.get(APP + '/api/github/branches?owner=t&repo=r&page=1')).status, 200);
+
+  assert.equal((await jar.get(APP + '/api/github/issues?owner=..&repo=r&page=1')).status, 400);
+  assert.equal((await jar.get(APP + '/api/github/issues?owner=t&repo=r&page=21')).status, 400);
+  assert.equal((await jar.get(APP + '/api/github/branches?owner=t&repo=r&page=4')).status, 400);
+  assert.equal((await jar.get(APP + '/api/github/issues?owner=t&repo=r&page=1&url=https://evil.com')).status, 200, '추가 값은 무시하고 정해진 주소만 부른다');
+  assert.equal((await issues(jar, '', { 'sec-fetch-site': 'cross-site' })).status, 403);
+  assert.equal((await new Jar().get(APP + '/api/github/issues?owner=t&repo=r&page=1')).status, 401);
+  assert.equal((await jar.post(APP + '/api/github/issues?owner=t&repo=r&page=1')).status, 405);
+  const priv = await jar.get(APP + '/api/github/issues?owner=t&repo=secret&page=1');
+  assert.equal(priv.status, 404, 'scope 없는 로그인으로는 비공개 저장소를 볼 수 없다');
+});
+
+test('토큰 갱신: Access Token이 곧 끝나면 Refresh Token으로 바꾸고 쿠키를 교체한다', async () => {
+  await control({ accessTtl: 60, reset: true });
+  const { jar } = await login();
+  const old = jar.header();
+  const r = await issues(jar);
+  assert.equal(r.status, 200);
+  assert.equal((await state()).counts.refresh, 1);
+  assert.match(r.headers.getSetCookie().join(), /inr_session=/);
+  assert.notEqual(jar.header(), old, '새 세션 쿠키로 바뀐다');
+  await control({ accessTtl: 28800 });
+  // 새 Access Token은 길게 유효 → 다시 갱신하지 않는다
+  await control({ accessTtl: 28800 });
+});
+
+test('동시 갱신: 같은 쿠키로 두 요청이 겹쳐도 로그아웃되지 않는다', async () => {
+  await control({ accessTtl: 60, reset: true });
+  const { jar } = await login();
+  const [a, b] = await Promise.all([issues(jar), issues(jar)]);
+  const statuses = [a.status, b.status].sort();
+  console.log('# 동시 요청 결과:', statuses.join(', '));
+  assert.ok(statuses.every((s) => s === 200 || s === 409), String(statuses));
+  const s = await state();
+  assert.ok(s.counts.refresh >= 1);
+  if (statuses.includes(409)) {
+    const retry = await issues(jar, '', { 'x-auth-retry': '1' });   // 브라우저가 새 쿠키로 한 번 더
+    assert.equal(retry.status, 200);
+  }
+  assert.equal((await (await jar.get(APP + '/api/auth/me')).json()).loggedIn, true);
+  await control({ accessTtl: 28800 });
+});
+
+test('Refresh Token까지 폐기되면 그때만 다시 로그인하게 한다', async () => {
+  const { jar } = await login('bob');
+  assert.equal((await issues(jar)).status, 200);
+  await control({ revokeUser: 'bob', expireAccessOf: 'bob' });
+  const first = await issues(jar);
+  assert.equal(first.status, 409, '먼저 새 쿠키로 다시 시도하게 한다');
+  const second = await issues(jar, '', { 'x-auth-retry': '1' });
+  assert.equal(second.status, 401);
+  assert.equal((await second.json()).code, 'session_expired');
+  assert.match(second.headers.getSetCookie().join(), /Max-Age=0/);
+  assert.equal((await (await jar.get(APP + '/api/auth/me')).json()).loggedIn, false);
+});
+
+test('로그아웃: 같은 사이트 요청만 받고, 토큰을 폐기하고, 쿠키를 지운다', async () => {
+  await control({ reset: true });
+  const { jar } = await login();
+  assert.equal((await jar.post(APP + '/api/auth/logout', { 'sec-fetch-site': 'cross-site' })).status, 403);
+  assert.equal((await jar.get(APP + '/api/auth/logout')).status, 405);
+  const r = await jar.post(APP + '/api/auth/logout');
+  assert.equal(r.status, 200);
+  assert.match(r.headers.getSetCookie().join(), /Max-Age=0/);
+  assert.equal((await state()).counts.revoke, 1);
+  assert.equal((await (await jar.get(APP + '/api/auth/me')).json()).loggedIn, false);
+});
+
+test('사용자 격리: 각자 자기 토큰으로만 조회한다', async () => {
+  await control({ reset: true });
+  const A = (await login('alice')).jar, B = (await login('bob')).jar;
+  await issues(A); await issues(B); await issues(A);
+  const users = (await state()).apiLog.filter((x) => x.kind === 'issues').map((x) => x.user);
+  assert.deepEqual(users, ['alice', 'bob', 'alice']);
+  assert.equal((await (await A.get(APP + '/api/auth/me')).json()).login, 'alice');
+  assert.equal((await (await B.get(APP + '/api/auth/me')).json()).login, 'bob');
+});
+
+test('미리보기 주소 · 환경변수 없음: 로그인을 끄고 기존 기능에 맡긴다', async () => {
+  assert.deepEqual(await (await fetch(`http://127.0.0.1:${P_APP}/api/auth/me`)).json(), { enabled: false });
+  assert.deepEqual(await (await fetch(NOENV + '/api/auth/me')).json(), { enabled: false });
+  const r = await fetch(NOENV + '/api/auth/login?return=' + encodeURIComponent('/?repo=t/r'), { redirect: 'manual' });
+  assert.equal(r.headers.get('location'), '/?repo=t%2Fr&auth=unavailable');
+  assert.equal((await fetch(NOENV + '/api/github/issues?owner=t&repo=r&page=1', { headers: { 'sec-fetch-site': 'same-origin' } })).status, 404);
+  const page = await fetch(NOENV + '/');
+  assert.equal(page.status, 200);
+});
+
+test('서버 로그에 토큰 · 비밀값이 남지 않는다', () => {
+  assert.ok(!/ghu_|ghr_|test-client-secret|test-session-secret/.test(logs), logs.slice(0, 500));
+});

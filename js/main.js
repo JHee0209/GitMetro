@@ -3,7 +3,7 @@
 
 // ---------- 시작 화면 ----------
 function showSetup(){
-  $('setup').hidden=false;$('dash').hidden=true;document.title='이슈 노선도';
+  $('setup').hidden=false;$('dash').hidden=true;document.title='GitMetro';
   const r=recent();$('repo-input').value=parseRepo(new URLSearchParams(location.search).get('repo')||'')||'';
   $('token-saved').hidden=!getToken();
   $('recent-wrap').hidden=!r.length;const box=$('recent');box.replaceChildren();
@@ -15,10 +15,10 @@ $('setup-form').onsubmit=e=>{
   const r=parseRepo($('repo-input').value);
   if(!r){$('setup-error').textContent='owner/repo 형식(예: facebook/react)이나 GitHub 주소로 넣어 주세요.';$('repo-input').focus();return}
   const t=$('token-input').value.trim();
-  if(t){if($('remember').checked){store.set(TOKEN,t);session.del(TOKEN)}else{session.set(TOKEN,t);store.del(TOKEN)}store.del(RETRY)}
+  if(t){dropCaches('token');if($('remember').checked){store.set(TOKEN,t);session.del(TOKEN)}else{session.set(TOKEN,t);store.del(TOKEN)}store.set(AUTHPREF,'token')}
   openRepo(r,$('due-input').value);
 };
-$('token-clear').onclick=()=>{store.del(TOKEN);session.del(TOKEN);$('token-saved').hidden=true};
+$('token-clear').onclick=clearToken;
 $('change').onclick=()=>{location.search='?change=1&repo='+encodeURIComponent(repo)};
 $('share').onclick=async()=>{
   const u=new URL(location.href);u.searchParams.delete('change');
@@ -34,22 +34,43 @@ for(const b of document.querySelectorAll('[data-copy]'))b.onclick=async()=>{
   try{await navigator.clipboard.writeText(t);b.textContent='복사했어요'}catch{const r=document.createRange();r.selectNodeContents($(b.dataset.copy));getSelection().removeAllRanges();getSelection().addRange(r);b.textContent='선택했어요'}
   setTimeout(()=>b.textContent='복사',1800);
 };
+// 마감일 고치기: 주소의 due 값만 바꾸고 다시 불러오지 않는다
+function setDue(v){
+  due=/^\d{4}-\d{2}-\d{2}$/.test(v||'')?v:'';
+  const q=new URLSearchParams(location.search);if(due)q.set('due',due);else q.delete('due');
+  history.replaceState(null,'',location.pathname+'?'+q.toString());updateDeadline();
+  $('due-pop').hidden=true;$('due-btn').setAttribute('aria-expanded','false');
+}
+$('due-btn').onclick=e=>{e.stopPropagation();const p=$('due-pop'),open=p.hidden;closeMenus();p.hidden=!open;$('due-btn').setAttribute('aria-expanded',String(open));if(open){$('due-edit').value=due;$('due-edit').focus()}};
+$('due-pop').onclick=e=>e.stopPropagation();
+$('due-save').onclick=()=>setDue($('due-edit').value);
+$('due-clear').onclick=()=>setDue('');
+$('due-edit').onkeydown=e=>{if(e.key==='Enter')setDue($('due-edit').value)};
+document.addEventListener('click',()=>{if(!$('due-pop').hidden){$('due-pop').hidden=true;$('due-btn').setAttribute('aria-expanded','false')}});
 $('pick').onchange=event=>selectIssue(Number(event.target.value),false);
-$('refresh').onclick=refresh;
+$('refresh').onclick=()=>refresh(true);
 
 // ---------- 시작 ----------
-(function boot(){
+(async function boot(){
   const q=new URLSearchParams(location.search);
+  // 로그인에서 돌아왔으면 결과만 읽고 주소에서는 지운다 (저장소 · 마감일은 그대로 둔다).
+  const authResult=q.get('auth');
+  if(authResult!==null){q.delete('auth');history.replaceState(null,'',location.pathname+(q.toString()?'?'+q:''))}
   repo=parseRepo(q.get('repo')||'');due=/^\d{4}-\d{2}-\d{2}$/.test(q.get('due')||'')?q.get('due'):'';
+  await initAuth(authResult!==null);
+  if(authResult==='ok'&&auth.loggedIn)store.set(AUTHPREF,'oauth');
+  let notice=authResult==='ok'&&!auth.loggedIn?'error':authResult;
+  if(auth.expired&&store.get(AUTHPREF)==='oauth'){store.set(AUTHPREF,'none');notice='session'}
+  renderAuth();showAuthResult(notice);
   if(!repo||q.has('change')){showSetup();return}
   $('setup').hidden=true;$('dash').hidden=false;
-  const name=repo.split('/')[1];document.title=name+' 이슈 노선도';$('title').textContent=name+' 이슈 노선도';
+  const name=repo.split('/')[1];document.title=name+' 노선도 | GitMetro';$('title').textContent=name+' 이슈 노선도';
   const a=$('repo-link');a.href='https://github.com/'+repo+'/issues';a.textContent=repo;
   $('brand').href='?change=1&repo='+encodeURIComponent(repo);
-  updateDeadline();
-  let cached=null;try{cached=JSON.parse(store.get(CACHE+repo.toLowerCase())||'null')}catch{}
-  if(Array.isArray(cached?.list)){
-    list=cached.list;last=cached.last||'';capped=!!cached.capped;render();
+  updateDeadline();renderRate();
+  const cached=readCache();
+  if(cached){
+    list=assemble(cached.pages,cached.branches||[]);last=cached.last||'';capped=!!cached.capped;render();
     setStatus(last+'에 불러온 내용이에요. 최신으로 보려면 「GitHub에서 업데이트」를 눌러 주세요.');
     if(!(Date.now()-cached.at<30*60000))refresh();
   }else{render();refresh()}

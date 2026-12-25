@@ -1,0 +1,262 @@
+# 브라우저 테스트 (Playwright, Chromium). 실행: python3 tests/e2e.py
+# 3100: 로그인 켜진 Vercel 흉내 / 3101: 환경변수 없는 Vercel 흉내 / 3102: Netlify처럼 정적 파일만
+import json, os, re, subprocess, sys, time, urllib.request
+from urllib.parse import urlparse, parse_qs
+from playwright.sync_api import sync_playwright
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+APP, NOENV, STATIC, GH = 'http://localhost:3100', 'http://localhost:3101', 'http://localhost:3102', 'http://127.0.0.1:3200'
+OUT = os.environ.get('E2E_OUT', '/tmp/e2e-shots'); os.makedirs(OUT, exist_ok=True)
+results = []
+def check(name, ok, detail=''):
+    results.append((name, bool(ok), detail)); print(('PASS ' if ok else 'FAIL ') + name + ('' if ok else '  -> ' + str(detail)))
+
+# ---------- 테스트 데이터 ----------
+def issue(n, title, who, state='open', body='', labels=()):
+    return {'number': n, 'title': title, 'state': state, 'state_reason': 'completed' if state == 'closed' else None, 'body': body,
+            'assignees': [{'login': w, 'avatar_url': 'https://avatars.githubusercontent.com/u/%d?v=4' % (1 if w == 'alice' else 2)} for w in who],
+            'labels': [{'name': l} for l in labels]}
+ISSUES = [issue(1, '[Feature] 로그인 API', ['alice'], 'closed'), issue(2, '[Feature] 이슈 조회', ['alice'], body='## 선행\n- #1'),
+          issue(3, '[Feature] 노선 화면', ['bob'], body='## 선행\n- #2'), issue(4, '<img src=x onerror="window.__xss=1">', ['bob'], body='선행: #3'),
+          issue(5, '[Feature] 브랜치 감지', ['alice'], body='## 선행\n- 없음'), issue(6, '문서 정리', [])]
+ISSUES.append({**issue(7, 'PR: 이슈 조회', ['alice']), 'pull_request': {'url': 'x'}, 'body': 'Closes #2'})
+BRANCHES = [{'name': 'main'}, {'name': '5-branch-detect'}]
+def ctl(**c):
+    urllib.request.urlopen(urllib.request.Request(GH + '/__control', data=json.dumps(c).encode(), method='POST')).read()
+def mstate(): return json.loads(urllib.request.urlopen(GH + '/__state').read())
+
+# ---------- 서버 띄우기 ----------
+procs = []
+def spawn(cmd, env=None):
+    p = subprocess.Popen(cmd, cwd=ROOT, env={**os.environ, **(env or {})}, stdout=subprocess.PIPE, stderr=subprocess.STDOUT); procs.append(p); return p
+spawn(['node', 'tests/mock-github.mjs'], {'MOCK_PORT': '3200'})
+spawn(['node', 'tools/dev-server.mjs'], {'PORT': '3100', 'GITHUB_CLIENT_ID': 'test-client-id', 'GITHUB_CLIENT_SECRET': 'test-client-secret',
+      'SESSION_SECRET': 'e2e-session-secret-0123456789-abcdefghijk', 'APP_BASE_URL': APP, 'GITHUB_WEB_BASE_URL': GH, 'GITHUB_API_BASE_URL': GH})
+spawn(['node', 'tools/dev-server.mjs'], {'PORT': '3101'})
+spawn([sys.executable, '-m', 'http.server', '3102', '--bind', '127.0.0.1'])
+time.sleep(1.5)
+ctl(repo={'name': 't/r', 'issues': ISSUES, 'branches': BRANCHES}); ctl(repo={'name': 't/secret', 'issues': [issue(1, '비공개 이슈', ['alice'])], 'branches': [], 'private': True})
+
+# ---------- 브라우저가 직접 부르는 api.github.com 흉내 (로그인 안 함 · 개인 토큰) ----------
+direct = {'used': 0, 'log': [], 'force': None}
+REPOS = {'t/r': (ISSUES, BRANCHES, False), 't/secret': ([issue(1, '비공개 이슈', ['alice'])], [], True)}
+CORS = {'access-control-allow-origin': '*', 'access-control-expose-headers': 'ETag, X-RateLimit-Limit, X-RateLimit-Remaining, X-RateLimit-Reset, X-RateLimit-Used, Retry-After'}
+RESET = int(time.time()) + 1800
+def gh_route(route):
+    req = route.request
+    if req.method == 'OPTIONS':
+        return route.fulfill(status=204, headers={**CORS, 'access-control-allow-headers': 'Authorization, If-None-Match, Accept', 'access-control-allow-methods': 'GET'})
+    u = urlparse(req.url); m = re.match(r'^/repos/([^/]+)/([^/]+)/(issues|branches)$', u.path)
+    auth = req.headers.get('authorization'); inm = req.headers.get('if-none-match')
+    direct['log'].append({'auth': auth, 'path': u.path, 'inm': inm})
+    limit = 5000 if auth else 60
+    if not auth: direct['used'] += 1
+    rh = {**CORS, 'x-ratelimit-limit': str(limit), 'x-ratelimit-remaining': str(max(0, limit - direct['used'])) if not auth else '4990', 'x-ratelimit-reset': str(RESET)}
+    if direct['force'] == 'primary': return route.fulfill(status=403, headers={**rh, 'x-ratelimit-remaining': '0', 'content-type': 'application/json'}, body='{"message":"API rate limit exceeded"}')
+    if direct['force'] == 'secondary': return route.fulfill(status=403, headers={**rh, 'retry-after': '30', 'content-type': 'application/json'}, body='{"message":"secondary"}')
+    key = m.group(1) + '/' + m.group(2) if m else ''
+    if key not in REPOS or (REPOS[key][2] and auth != 'Bearer pat-ok'): return route.fulfill(status=404, headers={**rh, 'content-type': 'application/json'}, body='{"message":"Not Found"}')
+    page = int(parse_qs(u.query).get('page', ['1'])[0]); data = (REPOS[key][0] if m.group(3) == 'issues' else REPOS[key][1])[(page - 1) * 100: page * 100]
+    etag = '"%x"' % (hash(json.dumps(data)) & 0xffffffff)
+    if inm == etag: return route.fulfill(status=304, headers={**rh, 'etag': etag})
+    route.fulfill(status=200, headers={**rh, 'etag': etag, 'content-type': 'application/json'}, body=json.dumps(data))
+
+PNG = bytes.fromhex('89504e470d0a1a0a0000000d4948445200000001000000010806000000' '1f15c4890000000d49444154789c6360f8cfc0f01f0005000201e2a3f4' '0000000049454e44ae426082')
+def setup_ctx(browser, vp=(1440, 900), bypass=True):
+    # 테스트 도구(wait_for_function)가 문자열 평가를 쓰므로 테스트에서만 CSP를 우회한다. CSP 자체는 아래에서 따로 확인한다.
+    ctx = browser.new_context(viewport={'width': vp[0], 'height': vp[1]}, permissions=['clipboard-read', 'clipboard-write'], bypass_csp=bypass)
+    ctx.route('https://api.github.com/**', gh_route)
+    ctx.route('https://avatars.githubusercontent.com/**', lambda r: r.fulfill(status=200, body=PNG, headers={'content-type': 'image/png'}))
+    ctx.route('https://cdn.jsdelivr.net/**', lambda r: r.fulfill(status=200, body='', headers={'content-type': 'text/css'}))
+    return ctx
+def watch(page):
+    page._errs, page._reqs = [], []
+    page.on('pageerror', lambda e: page._errs.append(str(e)))
+    page.on('console', lambda m: m.type == 'error' and page._errs.append(m.text))
+    page.on('request', lambda r: page._reqs.append(r.url))
+    return page
+def loaded(page): page.wait_for_function("document.getElementById('status').textContent.includes('불러왔어요')||document.getElementById('status').textContent.includes('불러온 내용')||document.getElementById('status').classList.contains('error')", timeout=15000)
+def no_hscroll(page): return page.evaluate('document.documentElement.scrollWidth<=window.innerWidth+1')
+
+try:
+  with sync_playwright() as pw:
+    br = pw.chromium.launch()
+
+    # ===== CSP를 켠 채로 실제 화면이 정상 동작하는지 =====
+    ctx = setup_ctx(br, bypass=False); pg = watch(ctx.new_page())
+    pg.goto(APP + '/?repo=t/r&due=2026-12-31'); pg.wait_for_selector('.line-row', timeout=15000); pg.wait_for_selector('#auth-slot .gh-login')
+    csp = [e for e in pg._errs if 'Content Security Policy' in e]
+    check('CSP 적용 상태에서 화면 · 로그인 버튼 정상, CSP 위반 없음', not csp and pg.locator('.line-row').count() >= 2, csp[:2])
+    ctx.close()
+
+    # ===== Netlify처럼: /api가 없다 =====
+    ctx = setup_ctx(br); pg = watch(ctx.new_page())
+    pg.goto(STATIC + '/?repo=t/r&due=2026-12-31'); loaded(pg)
+    me_calls = [u for u in pg._reqs if '/api/auth/me' in u]
+    check('Netlify: 로그인 서버 확인은 한 번만 시도', len(me_calls) == 1, me_calls)
+    check('Netlify: 로그인 버튼 없음', pg.locator('.gh-login').count() == 0)
+    check('Netlify: 노선도 정상', pg.locator('.line-row').count() >= 2 and '이슈 6개' in pg.text_content('#status'), pg.text_content('#status'))
+    check('Netlify: 조회 한도 표시(응답 헤더 값)', re.search(r'남은 GitHub 조회\s*\d+ / 60회', pg.inner_text('#rate')) and '초기화 예정' in pg.inner_text('#rate'), pg.inner_text('#rate'))
+    check('Netlify: 같은 네트워크 안내 + 개인 토큰 안내', '같은 네트워크' in pg.inner_text('#rate') and '개인 토큰' in pg.inner_text('#rate'))
+    pg._reqs.clear(); pg.reload(); loaded(pg)
+    check('Netlify: 새로고침 뒤 /api 요청 반복 없음', not [u for u in pg._reqs if '/api/' in u], [u for u in pg._reqs if '/api/' in u])
+    check('Netlify: 404 외 오류 없음', all('404' in e for e in pg._errs), pg._errs)
+    ctx.close()
+
+    # ===== 환경변수 없는 Vercel =====
+    ctx = setup_ctx(br); pg = watch(ctx.new_page())
+    pg.goto(NOENV + '/?repo=t/r'); loaded(pg)
+    check('환경변수 없음: 로그인 버튼 없이 기존 기능', pg.locator('.gh-login').count() == 0 and pg.locator('.line-row').count() >= 2)
+    check('환경변수 없음: 콘솔 오류 없음', not pg._errs, pg._errs)
+    ctx.close()
+
+    # ===== 로그인 켜진 Vercel =====
+    ctx = setup_ctx(br); pg = watch(ctx.new_page())
+    pg.goto(APP + '/?repo=t/r&due=2026-12-31'); loaded(pg)
+    check('비로그인: 상단 GitHub로 로그인 버튼', pg.locator('#auth-slot .gh-login').count() == 1)
+    check('비로그인: 공개 저장소를 브라우저가 직접 조회', any('api.github.com/repos/t/r/issues' in u for u in pg._reqs))
+    check('비로그인: 조회 한도 안내 + 로그인 안내', '같은 네트워크' in pg.inner_text('#rate') and pg.locator('#rate .rate-login').count() >= 1, pg.inner_text('#rate'))
+    check('XSS: 이슈 제목의 HTML이 실행되지 않음', pg.evaluate('window.__xss===undefined'))
+    check('담당자 배지에 GitHub 프로필 사진 (미배정은 ?)', pg.locator('.line-row .badge.has-photo img').count() == 2 and pg.locator('.line-row .badge:not(.has-photo)').inner_text() == '?')
+    check('프로필 사진은 GitHub 이미지 서버에서 직접 (서버 함수 · API 호출 없음)', any('avatars.githubusercontent.com/u/1' in u for u in pg._reqs) and not any('/api/' in u and 'avatar' in u for u in pg._reqs))
+    pg.screenshot(path=OUT + '/1-anon-desktop.png')
+    direct_before = len(direct['log'])
+
+    pg.click('#auth-slot .gh-login'); pg.wait_for_url(re.compile(r'localhost:3100/\?repo='), timeout=15000); loaded(pg)
+    q = parse_qs(urlparse(pg.url).query)
+    check('로그인 후 같은 저장소 · 마감일로 복귀', q.get('repo') == ['t/r'] and q.get('due') == ['2026-12-31'] and 'auth' not in q, pg.url)
+    check('로그인 성공 안내', '로그인했어요' in pg.text_content('#auth-notice'))
+    check('로그인 상태: @아이디 + 프로필 사진', pg.inner_text('#auth-slot .profile').startswith('@alice') and pg.locator('#auth-slot .profile img').count() == 1, pg.inner_text('#auth-slot'))
+    check('로그인 후 조회는 서버(/api/github)를 거침', any('/api/github/issues' in u for u in pg._reqs) and len(direct['log']) == direct_before, (len(direct['log']), direct_before))
+    check('로그인 후 조회 한도: 개인 한도 표시', re.search(r'@alice\s*남은 GitHub 조회\s*[\d,]+ / 5,000회', pg.inner_text('#rate')), pg.inner_text('#rate'))
+    check('D-Day 유지', 'D-' in pg.inner_text('#due-btn') and '12월 31일 마감' in pg.inner_text('#due-btn'), pg.inner_text('#due-btn'))
+    # 마감일 고치기 · 지우기 (다시 불러오지 않고 주소만 바뀜)
+    n_api = len(pg._reqs)
+    pg.click('#due-btn'); check('마감일 팝업 열림', pg.locator('#due-pop').is_visible() and pg.input_value('#due-edit') == '2026-12-31')
+    pg.fill('#due-edit', '2027-01-10'); pg.click('#due-save')
+    check('마감일 저장: 주소 · 표시 갱신', parse_qs(urlparse(pg.url).query).get('due') == ['2027-01-10'] and '1월 10일 마감' in pg.inner_text('#due-btn') and pg.locator('#due-pop').is_hidden(), pg.url)
+    pg.click('#due-btn'); pg.click('#due-clear')
+    check('마감일 지우기', 'due' not in parse_qs(urlparse(pg.url).query) and '마감일 정하기' in pg.inner_text('#due-btn'), pg.url)
+    pg.click('#due-btn'); pg.keyboard.press('Escape'); check('Esc로 마감일 팝업 닫힘', pg.locator('#due-pop').is_hidden())
+    pg.click('#due-btn'); pg.fill('#due-edit', '2026-12-31'); pg.keyboard.press('Enter')
+    check('마감일 바꿔도 GitHub 다시 조회 안 함', not any('/api/github' in u or 'api.github.com' in u for u in pg._reqs[n_api:]))
+    check('역 상태가 구분됨 (완료 체크 · 진행 중 열차 · 역 번호)', pg.locator('.line-row .st.work .train').count() >= 1 and pg.locator('.line-row .st-label').count() >= 1 and pg.locator('.line-row .stn.done').count() >= 1)
+    leak = pg.evaluate("JSON.stringify({c:document.cookie,l:{...localStorage},s:{...sessionStorage}})")
+    check('토큰이 브라우저 JS에 노출되지 않음 (쿠키 · 저장소)', not re.search(r'ghu_|ghr_|inr_session', leak), leak[:300])
+    n_auth = len(mstate()['authorizeLog'])
+    pg.reload(); loaded(pg)
+    check('새로고침 후 로그인 유지 (다시 인증하지 않음)', pg.inner_text('#auth-slot .profile').startswith('@alice') and len(mstate()['authorizeLog']) == n_auth)
+    pg.click('#auth-slot .profile'); pg.wait_for_timeout(150)
+    check('프로필 메뉴: 인증 상태 · 조회 한도 · 로그아웃', '로그인으로 조회' in pg.inner_text('#auth-slot .auth-menu') and '로그아웃' in pg.inner_text('#auth-slot .auth-menu') and '5,000회' in pg.inner_text('#auth-slot .auth-menu'), pg.inner_text('#auth-slot .auth-menu'))
+    pg.screenshot(path=OUT + '/2-login-menu-desktop.png'); pg.keyboard.press('Escape')
+
+    # 중복 클릭 · 30초 안 다시 누르기 · ETag 304
+    pg.evaluate('lastFetchAt=0'); ctl(reset=True); pg._reqs.clear()
+    pg.click('#refresh'); pg.click('#refresh', force=True); loaded(pg)
+    calls = [u for u in pg._reqs if '/api/github/issues' in u]
+    check('업데이트 연속 클릭: 요청 한 번만', len(calls) == 1, calls)
+    pg.click('#refresh'); pg.wait_for_timeout(200)
+    check('30초 안에 다시 누르면 기다리라고 안내', '방금 불러왔어요' in pg.text_content('#status'), pg.text_content('#status'))
+    check('변경 없으면 ETag로 304 (조회 한도 아낌)', mstate()['counts']['api304'] >= 1, mstate()['counts'])
+
+    # 저장소 바꾸기 · 링크 복사
+    pg.click('#share'); pg.wait_for_timeout(200)
+    check('링크 복사 동작', '복사했어요' in pg.text_content('#share') and 'repo=t%2Fr' in pg.evaluate('navigator.clipboard.readText()'))
+
+    # 만료 토큰 자동 갱신 + 두 탭 동시 업데이트
+    ctl(accessTtl=60, reset=True)
+    pg.click('#auth-slot .profile'); pg.click('#auth-slot .menu-item.danger'); pg.wait_for_timeout(300)
+    check('로그아웃: 로그인 버튼으로 돌아오고 데이터는 유지', pg.locator('#auth-slot .gh-login').count() == 1 and pg.locator('.line-row').count() >= 2)
+    check('로그아웃: 서버에서 토큰 폐기', mstate()['counts']['revoke'] == 1, mstate()['counts'])
+    pg.click('#auth-slot .gh-login'); pg.wait_for_url(re.compile(r'\?repo='), timeout=15000); loaded(pg)
+    pg2 = watch(ctx.new_page()); pg2.goto(APP + '/?repo=t/r'); loaded(pg2)
+    # 갱신으로 새로 받는 토큰은 실제처럼 길게(8시간) 두고, 지금 토큰만 만료시킨다
+    ctl(accessTtl=28800); ctl(expireAccessOf='alice'); ctl(reset=True)
+    pg.evaluate('lastFetchAt=0'); pg2.evaluate('lastFetchAt=0')
+    pg.click('#refresh'); pg2.click('#refresh'); loaded(pg); loaded(pg2); pg.wait_for_timeout(300)
+    c = mstate()['counts']
+    check('만료된 Access Token을 자동 갱신 (재로그인 없음)', c['refresh'] >= 1 and '불러왔어요' in pg.text_content('#status') and '불러왔어요' in pg2.text_content('#status'), (c, pg.text_content('#status'), pg2.text_content('#status')))
+    check('두 탭 동시 업데이트: 갱신 충돌 없음', c['refreshRejected'] == 0 and c['refresh'] == 1, c)
+    pg2.close(); ctl(accessTtl=28800)
+
+    # Refresh Token까지 폐기 → 그때만 재로그인 안내
+    ctl(revokeUser='alice', expireAccessOf='alice')
+    pg.evaluate('lastFetchAt=0'); pg.click('#refresh'); loaded(pg)
+    check('Refresh Token 폐기 시 재로그인 안내', '로그인이 만료' in pg.text_content('#status') and pg.locator('#auth-slot .gh-login').count() == 1, pg.text_content('#status'))
+    check('만료돼도 기존 데이터 유지', pg.locator('.line-row').count() >= 2)
+
+    # 로그인 취소
+    ctl(deny=True); pg.click('#auth-slot .gh-login'); pg.wait_for_url(re.compile(r'\?repo='), timeout=15000); pg.wait_for_timeout(300)
+    check('로그인 취소: 안내 + 저장소 유지 + 비로그인', '취소' in pg.text_content('#auth-notice') and 'repo=t' in pg.url and pg.locator('#auth-slot .gh-login').count() == 1, pg.text_content('#auth-notice'))
+    ctl(deny=False)
+
+    # 개인 토큰과 충돌 방지: 저장된 토큰은 로그아웃 뒤 저절로 쓰지 않는다
+    pg.evaluate("localStorage.setItem('issue-map:token','pat-ok')")
+    pg.click('#auth-slot .gh-login'); pg.wait_for_url(re.compile(r'\?repo='), timeout=15000); loaded(pg)
+    check('토큰이 있어도 방금 로그인하면 GitHub 로그인 사용', pg.inner_text('#auth-slot .profile').startswith('@alice'))
+    pg.click('#auth-slot .profile'); pg.click('#auth-slot .menu-item.danger'); pg.wait_for_timeout(300)
+    check('로그아웃 뒤 개인 토큰 자동 적용 안 함', pg.locator('#auth-slot .gh-login').count() == 1 and pg.locator('#rate >> text=저장된 개인 토큰 쓰기').count() == 1, pg.inner_text('#rate'))
+    direct['log'].clear(); pg.evaluate('lastFetchAt=0'); pg.click('#refresh'); loaded(pg)
+    check('로그아웃 뒤 요청에 토큰 없음', direct['log'] and all(x['auth'] is None for x in direct['log']), direct['log'][:2])
+    pg.click('#rate >> text=저장된 개인 토큰 쓰기'); pg.wait_for_timeout(100)
+    check('개인 토큰을 직접 고르면 상단에 「개인 토큰」 표시', '개인 토큰' in pg.inner_text('#auth-slot'), pg.inner_text('#auth-slot'))
+    ctx.close()
+
+    # ===== 개인 토큰으로 비공개 저장소 (기존 기능) =====
+    ctx = setup_ctx(br); pg = watch(ctx.new_page())
+    pg.goto(APP + '/'); pg.wait_for_selector('#setup:not([hidden])')
+    check('시작 화면: GitHub로 로그인 버튼', pg.locator('#setup-auth .gh-primary').count() == 1)
+    check('시작 화면: 첫 화면에서 바로 GitHub 로그인 (저장소 입력 위)', pg.locator('#setup-auth .gh-primary').is_visible() and pg.locator('#setup-auth .gh-primary').bounding_box()['y'] < pg.locator('#repo-input').bounding_box()['y'])
+    check('시작 화면: 지하철 노선도 그림 · 이렇게 타요', pg.locator('.l-map .hero-map').is_visible() and pg.locator('.l-steps li').count() == 3)
+    pg.screenshot(path=OUT + '/3-setup-desktop.png')
+    pg.fill('#repo-input', 't/secret'); pg.click('#token-box summary'); pg.fill('#token-input', 'pat-ok'); pg.click('.go'); loaded(pg)
+    check('개인 토큰: 비공개 저장소 조회', '이슈 1개' in pg.text_content('#status') and all(x['auth'] == 'Bearer pat-ok' for x in direct['log'][-2:]), pg.text_content('#status'))
+    check('개인 토큰: 인증 방식 표시', '개인 토큰' in pg.inner_text('#auth-slot'))
+    ctx.close()
+
+    # ===== 사용자 격리 =====
+    ctxA, ctxB = setup_ctx(br), setup_ctx(br)
+    ctl(nextUser='alice'); a = watch(ctxA.new_page()); a.goto(APP + '/api/auth/login?return=' + '/%3Frepo%3Dt/r'); loaded(a)
+    ctl(nextUser='bob'); b = watch(ctxB.new_page()); b.goto(APP + '/api/auth/login?return=' + '/%3Frepo%3Dt/r'); loaded(b)
+    check('사용자 격리: 각자 자기 계정', a.inner_text('#auth-slot .profile').startswith('@alice') and b.inner_text('#auth-slot .profile').startswith('@bob'))
+    keysA = a.evaluate("Object.keys(localStorage).filter(k=>k.startsWith('issue-map:v2:'))")
+    check('사용자 격리: 캐시를 계정별로 따로 보관', keysA == ['issue-map:v2:oauth:alice:t/r'], keysA)
+    ctxA.close(); ctxB.close()
+
+    # ===== 조회 한도 초과 (비로그인) =====
+    ctx = setup_ctx(br); pg = watch(ctx.new_page())
+    pg.goto(STATIC + '/?repo=t/r'); loaded(pg)
+    direct['force'] = 'primary'; pg.evaluate('lastFetchAt=0'); pg.click('#refresh'); pg.wait_for_timeout(400)
+    st = pg.text_content('#status')
+    check('기본 한도 초과: 초기화 시각 · 남은 시간 안내', '조회 한도를 다 썼어요' in st and '초기화돼요' in st and '남음' in st, st)
+    check('한도 초과에도 기존 데이터 유지', pg.locator('.line-row').count() >= 2)
+    pg.evaluate("localStorage.removeItem('issue-map:retry:anon');localStorage.removeItem('issue-map:retry:anon:kind')")
+    direct['force'] = 'secondary'; pg.click('#refresh'); pg.wait_for_timeout(400)
+    check('일시적 요청 제한: 따로 안내 (약 30초)', '잠시 조회를 막았어요' in pg.text_content('#status') and '30초' in pg.text_content('#status'), pg.text_content('#status'))
+    direct['force'] = None
+    ctx.close()
+
+    # ===== 모바일 =====
+    for label, base in [('비로그인', STATIC), ('로그인', APP)]:
+        ctx = setup_ctx(br, (390, 844)); pg = watch(ctx.new_page())
+        if label == '로그인': pg.goto(APP + '/api/auth/login?return=/%3Frepo%3Dt/r%26due%3D2026-12-31')
+        else: pg.goto(base + '/?repo=t/r&due=2026-12-31')
+        loaded(pg)
+        check('모바일(' + label + '): 가로 스크롤 없음', no_hscroll(pg))
+        pg.screenshot(path=OUT + '/4-mobile-' + ('anon' if label == '비로그인' else 'login') + '.png')
+        if label == '로그인':
+            pg.click('#auth-slot .profile'); pg.wait_for_timeout(150)
+            box = pg.locator('#auth-slot .auth-menu').bounding_box()
+            check('모바일: 프로필 메뉴가 화면 안에', box and box['x'] >= 0 and box['x'] + box['width'] <= 390, box)
+            pg.screenshot(path=OUT + '/5-mobile-menu.png')
+        ctx.close()
+    br.close()
+except Exception as e:
+    import traceback; traceback.print_exc(); check('테스트 진행 중 예외', False, repr(e)[:300])
+finally:
+    for p in procs: p.terminate()
+    logs = b''.join(p.stdout.read() or b'' for p in procs if p.stdout)
+    check('서버 로그에 토큰 · 비밀값 없음', not re.search(rb'ghu_|ghr_|test-client-secret|e2e-session-secret', logs), logs[-300:])
+    fails = [r for r in results if not r[1]]
+    print('\n%d개 중 %d개 통과' % (len(results), len(results) - len(fails)))
+    sys.exit(1 if fails else 0)

@@ -1,0 +1,146 @@
+// 테스트 전용 모의 GitHub 서버 (OAuth · REST API 일부)
+// 실제 GitHub처럼: PKCE S256 확인, 인가 코드 1회용, Refresh Token 1회용(쓰면 예전 토큰 둘 다 무효), ETag 304, 조회 한도 헤더.
+import http from 'node:http';
+import { createHash, randomBytes } from 'node:crypto';
+
+const CLIENT_ID = 'test-client-id';
+const CLIENT_SECRET = 'test-client-secret';
+const b64url = (b) => Buffer.from(b).toString('base64url');
+const rand = (p) => p + randomBytes(18).toString('hex');
+
+export function createMock({ port = 3200 } = {}) {
+  const st = {
+    nextUser: 'alice', deny: false, accessTtl: 28800, refreshTtl: 15897600,
+    codes: new Map(), access: new Map(), refresh: new Map(),
+    counts: { exchange: 0, refresh: 0, refreshRejected: 0, revoke: 0, api: 0, api304: 0 },
+    apiLog: [], authorizeLog: [], rate: new Map(), forceRate: null,
+  };
+  const users = {
+    alice: { login: 'alice', id: 1, avatar_url: 'https://avatars.githubusercontent.com/u/1?v=4' },
+    bob: { login: 'bob', id: 2, avatar_url: 'https://avatars.githubusercontent.com/u/2?v=4' },
+  };
+  const repos = new Map();   // 'owner/name' -> { issues:[], branches:[], private:bool }
+  const etagOf = (data) => '"' + createHash('sha1').update(JSON.stringify(data)).digest('hex') + '"';
+
+  function issueTokens(user) {
+    const at = rand('ghu_'), rt = rand('ghr_'), now = Date.now();
+    st.access.set(at, { user, exp: now + st.accessTtl * 1000, revoked: false });
+    st.refresh.set(rt, { user, at, exp: now + st.refreshTtl * 1000, used: false });
+    return { access_token: at, token_type: 'bearer', scope: '', expires_in: String(st.accessTtl), refresh_token: rt, refresh_token_expires_in: String(st.refreshTtl) };
+  }
+  function tokenUser(req) {
+    const m = (req.headers.authorization || '').match(/^Bearer (.+)$/);
+    if (!m) return null;
+    const t = st.access.get(m[1]);
+    if (!t || t.revoked || Date.now() > t.exp) return false;
+    return t.user;
+  }
+  function rateHeaders(key, count) {
+    let r = st.rate.get(key);
+    if (!r || Date.now() > r.reset) { r = { limit: 5000, used: 0, reset: Date.now() + 3600e3 }; st.rate.set(key, r); }
+    if (count) r.used++;
+    return { 'x-ratelimit-limit': String(r.limit), 'x-ratelimit-remaining': String(Math.max(0, r.limit - r.used)), 'x-ratelimit-reset': String(Math.floor(r.reset / 1000)), 'x-ratelimit-used': String(r.used), 'x-ratelimit-resource': 'core' };
+  }
+  const body = (req) => new Promise((res) => { let d = ''; req.on('data', (c) => { d += c; }); req.on('end', () => res(d)); });
+  const send = (res, status, data, headers = {}) => {
+    res.writeHead(status, { 'content-type': 'application/json; charset=utf-8', ...headers });
+    res.end(data === undefined ? '' : JSON.stringify(data));
+  };
+
+  const server = http.createServer(async (req, res) => {
+    const url = new URL(req.url, `http://127.0.0.1:${port}`);
+    const p = url.pathname;
+
+    // ----- 테스트 제어 -----
+    if (p === '/__control' && req.method === 'POST') {
+      const c = JSON.parse((await body(req)) || '{}');
+      for (const k of ['nextUser', 'deny', 'accessTtl', 'refreshTtl', 'forceRate']) if (k in c) st[k] = c[k];
+      if (c.revokeUser) { for (const t of st.access.values()) if (t.user === c.revokeUser) t.revoked = true; for (const t of st.refresh.values()) if (t.user === c.revokeUser) t.used = true; }
+      if (c.expireAccessOf) for (const t of st.access.values()) if (t.user === c.expireAccessOf) t.exp = Date.now() - 1;
+      if (c.repo) repos.set(c.repo.name, c.repo);
+      if (c.reset) { st.counts = { exchange: 0, refresh: 0, refreshRejected: 0, revoke: 0, api: 0, api304: 0 }; st.apiLog = []; st.authorizeLog = []; }
+      return send(res, 200, { ok: true });
+    }
+    if (p === '/__state') return send(res, 200, { counts: st.counts, apiLog: st.apiLog, authorizeLog: st.authorizeLog, liveAccess: [...st.access.values()].filter((t) => !t.revoked && Date.now() < t.exp).length });
+
+    // ----- OAuth 인가 화면 (사용자가 승인 / 취소했다고 치고 바로 돌려보낸다) -----
+    if (p === '/login/oauth/authorize') {
+      const q = Object.fromEntries(url.searchParams);
+      st.authorizeLog.push(q);
+      if (q.client_id !== CLIENT_ID) return send(res, 400, { error: 'bad client' });
+      if (q.code_challenge_method !== 'S256' || !/^[A-Za-z0-9_-]{43}$/.test(q.code_challenge || '')) return send(res, 400, { error: 'pkce required' });
+      const back = new URL(q.redirect_uri);
+      if (st.deny) { back.searchParams.set('error', 'access_denied'); back.searchParams.set('state', q.state || ''); }
+      else {
+        const code = rand('code_');
+        st.codes.set(code, { challenge: q.code_challenge, redirect: q.redirect_uri, user: st.nextUser, exp: Date.now() + 600e3 });
+        back.searchParams.set('code', code); back.searchParams.set('state', q.state || '');
+      }
+      res.writeHead(302, { Location: back.toString() }); return res.end();
+    }
+
+    // ----- 토큰 발급 · 갱신 -----
+    if (p === '/login/oauth/access_token' && req.method === 'POST') {
+      const b = JSON.parse((await body(req)) || '{}');
+      if (b.client_id !== CLIENT_ID || b.client_secret !== CLIENT_SECRET) return send(res, 200, { error: 'incorrect_client_credentials' });
+      if (b.grant_type === 'refresh_token') {
+        st.counts.refresh++;
+        const r = st.refresh.get(b.refresh_token);
+        if (!r || r.used || Date.now() > r.exp) { st.counts.refreshRejected++; return send(res, 200, { error: 'bad_refresh_token' }); }
+        r.used = true;
+        const old = st.access.get(r.at); if (old) old.revoked = true;   // 예전 Access Token도 무효
+        return send(res, 200, issueTokens(r.user));
+      }
+      st.counts.exchange++;
+      const c = st.codes.get(b.code);
+      if (!c || Date.now() > c.exp) return send(res, 200, { error: 'bad_verification_code' });
+      st.codes.delete(b.code);                                          // 1회용
+      if (b.redirect_uri !== c.redirect) return send(res, 200, { error: 'redirect_uri_mismatch' });
+      const challenge = b64url(createHash('sha256').update(String(b.code_verifier || '')).digest());
+      if (challenge !== c.challenge) return send(res, 200, { error: 'bad_verification_code', error_description: 'code_verifier mismatch' });
+      return send(res, 200, issueTokens(c.user));
+    }
+
+    // ----- REST API -----
+    if (p === '/user') {
+      const u = tokenUser(req);
+      if (!u) return send(res, 401, { message: 'Bad credentials' });
+      return send(res, 200, users[u]);
+    }
+    const tokDel = p.match(/^\/applications\/([^/]+)\/token$/);
+    if (tokDel && req.method === 'DELETE') {
+      const basic = Buffer.from(CLIENT_ID + ':' + CLIENT_SECRET).toString('base64');
+      if (req.headers.authorization !== 'Basic ' + basic) return send(res, 401, { message: 'Bad credentials' });
+      const b = JSON.parse((await body(req)) || '{}');
+      const t = st.access.get(b.access_token); if (t) t.revoked = true;
+      st.counts.revoke++;
+      res.writeHead(204); return res.end();
+    }
+    const m = p.match(/^\/repos\/([^/]+)\/([^/]+)\/(issues|branches)$/);
+    if (m) {
+      const u = tokenUser(req);
+      if (u === false) return send(res, 401, { message: 'Bad credentials' });
+      const key = u || 'ip';
+      st.counts.api++;
+      st.apiLog.push({ user: u, kind: m[3], repo: m[1] + '/' + m[2], page: url.searchParams.get('page'), inm: req.headers['if-none-match'] || null });
+      if (st.forceRate === 'primary') return send(res, 403, { message: 'API rate limit exceeded' }, { ...rateHeaders(key, false), 'x-ratelimit-remaining': '0' });
+      if (st.forceRate === 'secondary') return send(res, 403, { message: 'secondary rate limit' }, { ...rateHeaders(key, false), 'retry-after': '30' });
+      const r = repos.get(m[1] + '/' + m[2]);
+      if (!r || r.private) return send(res, 404, { message: 'Not Found' }, rateHeaders(key, true));
+      const page = Number(url.searchParams.get('page') || 1);
+      const all = m[3] === 'issues' ? r.issues : r.branches;
+      const data = all.slice((page - 1) * 100, page * 100);
+      const etag = etagOf(data);
+      if (req.headers['if-none-match'] === etag) { st.counts.api304++; res.writeHead(304, { etag, ...rateHeaders(key, false) }); return res.end(); }
+      return send(res, 200, data, { etag, ...rateHeaders(key, true) });
+    }
+    send(res, 404, { message: 'Not Found' });
+  });
+  return { server, st, listen: () => new Promise((r) => server.listen(port, '127.0.0.1', r)), close: () => new Promise((r) => server.close(r)) };
+}
+
+if (import.meta.url === `file://${process.argv[1]}`) {
+  const mock = createMock({ port: Number(process.env.MOCK_PORT || 3200) });
+  await mock.listen();
+  console.log('mock github on', mock.server.address().port);
+}
