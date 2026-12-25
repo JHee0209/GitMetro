@@ -12,8 +12,8 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 import net from 'node:net';
 // 다른 프로그램이 쓰는 포트와 겹치지 않게 빈 포트를 고른다
 const freePort = () => new Promise((res, rej) => { const s = net.createServer(); s.once('error', rej); s.listen(0, '127.0.0.1', () => { const { port } = s.address(); s.close(() => res(port)); }); });
-const [P_APP, P_NOENV, P_GH] = [await freePort(), await freePort(), await freePort()];
-const APP = `http://localhost:${P_APP}`, GH = `http://127.0.0.1:${P_GH}`, NOENV = `http://localhost:${P_NOENV}`;
+const [P_APP, P_NOENV, P_GH, P_GHAPP] = [await freePort(), await freePort(), await freePort(), await freePort()];
+const APP = `http://localhost:${P_APP}`, GH = `http://127.0.0.1:${P_GH}`, NOENV = `http://localhost:${P_NOENV}`, GHAPP = `http://localhost:${P_GHAPP}`;
 const SECRET = 'test-session-secret-0123456789-abcdefghij';
 const mock = createMock({ port: P_GH });
 const servers = []; let logs = '';
@@ -40,6 +40,8 @@ before(async () => {
   await control({ repo: { name: 't/secret', issues: [], branches: [], private: true } });
   await startServer(P_APP, { GITHUB_CLIENT_ID: 'test-client-id', GITHUB_CLIENT_SECRET: 'test-client-secret', SESSION_SECRET: SECRET, APP_BASE_URL: APP, GITHUB_WEB_BASE_URL: GH, GITHUB_API_BASE_URL: GH });
   await startServer(P_NOENV, {});
+  // GitHub App 방식 (GITHUB_APP_SLUG만 더 넣은 같은 설정)
+  await startServer(P_GHAPP, { GITHUB_CLIENT_ID: 'test-client-id', GITHUB_CLIENT_SECRET: 'test-client-secret', SESSION_SECRET: SECRET, APP_BASE_URL: GHAPP, GITHUB_WEB_BASE_URL: GH, GITHUB_API_BASE_URL: GH, GITHUB_APP_SLUG: 'issuro-test' });
 });
 after(async () => { servers.forEach((p) => p.kill()); await mock.close(); });
 
@@ -59,10 +61,10 @@ class Jar {
   async post(url, headers = {}) { return this.take(await fetch(url, { method: 'POST', redirect: 'manual', headers: { cookie: this.header(), 'sec-fetch-site': 'same-origin', ...headers } })); }
 }
 
-async function login(user = 'alice', ret = '/?repo=t/r&due=2026-12-31') {
+async function login(user = 'alice', ret = '/?repo=t/r&due=2026-12-31', base = APP) {
   await control({ nextUser: user, deny: false });
   const jar = new Jar();
-  const r1 = await jar.get(APP + '/api/auth/login?return=' + encodeURIComponent(ret));
+  const r1 = await jar.get(base + '/api/auth/login?return=' + encodeURIComponent(ret));
   assert.equal(r1.status, 303);
   const authorize = new URL(r1.headers.get('location'));
   const r2 = await fetch(authorize, { redirect: 'manual' });
@@ -74,7 +76,7 @@ const issues = (jar, extra = '', headers = {}) => jar.get(APP + '/api/github/iss
 
 test('로그인 전: 상태만 알려 주고 캐시하지 않는다', async () => {
   const r = await fetch(APP + '/api/auth/me');
-  assert.deepEqual(await r.json(), { enabled: true, loggedIn: false, expired: false });
+  assert.deepEqual(await r.json(), { enabled: true, loggedIn: false, expired: false, mode: 'oauth' });
   assert.equal(r.headers.get('cache-control'), 'no-store');
 });
 
@@ -96,7 +98,7 @@ test('로그인: PKCE S256 · state · read:org 권한만 · 정해진 콜백 �
   assert.ok(!/ghu_|ghr_/.test(sc), '쿠키에 토큰 평문 없음');
   const me = await jar.get(APP + '/api/auth/me');
   const text = await me.text();
-  assert.deepEqual(JSON.parse(text), { enabled: true, loggedIn: true, login: 'alice', avatar_url: 'https://avatars.githubusercontent.com/u/1?v=4' });
+  assert.deepEqual(JSON.parse(text), { enabled: true, loggedIn: true, login: 'alice', avatar_url: 'https://avatars.githubusercontent.com/u/1?v=4', mode: 'oauth' });
   assert.ok(!/ghu_|ghr_|token/i.test(text), '응답에 토큰 없음');
 });
 
@@ -297,6 +299,11 @@ test('조직 목록 · 조직 저장소: 로그인해야 하고, 공개 저장�
   assert.equal(o.headers.get('x-gitmetro-orgs'), 'all');
   const orgs = await o.json();
   assert.deepEqual(orgs.map((x) => x.login).sort(), ['acme', 'u-swagger']);
+  // 접근 제한이 걸려 /user/orgs에서 빠진 조직도, 공개 멤버십이면 함께 보여 준다
+  await control({ restrictedOrgs: ['acme'] });
+  const rr = await jar.get(APP + '/api/github/orgs');
+  assert.deepEqual((await rr.json()).map((x) => x.login).sort(), ['acme', 'u-swagger']);
+  await control({ restrictedOrgs: [] });
   assert.deepEqual(Object.keys(orgs[0]).sort(), ['avatar_url', 'login']);
   assert.equal((await jar.get(APP + '/api/github/org-repos?org=bad%2Fname&page=1')).status, 400);
   assert.equal((await jar.get(APP + '/api/github/org-repos?page=1')).status, 400);
@@ -305,4 +312,42 @@ test('조직 목록 · 조직 저장소: 로그인해야 하고, 공개 저장�
   const list = await r.json();
   assert.deepEqual(list.map((x) => x.full_name), ['acme/app']);
   assert.equal((await jar.get(APP + '/api/github/org-repos?org=acme&page=1', { 'sec-fetch-site': 'cross-site' })).status, 403);
+});
+
+
+test('GitHub App 방식: scope 없이 로그인, 설치한 계정 · 조직의 저장소(비공개 포함)를 보여 준다', async () => {
+  await control({ repo: { name: 'team/web', org: true, issues: [{ number: 1, title: 'A', state: 'open', state_reason: null, body: '', user: { login: 'x' }, assignees: [], labels: [] }], branches: [], private: true } });
+  await control({ installs: [
+    { id: 11, account: 'alice', type: 'user', selection: 'all', repos: ['t/r'] },
+    { id: 22, account: 'team', type: 'org', selection: 'selected', repos: ['team/web'], members: ['alice'] },
+    { id: 33, account: 'other', type: 'org', repos: ['t/secret'], members: ['bob'] },
+  ] });
+  const { jar, authorize } = await login('alice', '/', GHAPP);
+  assert.equal(authorize.searchParams.get('scope'), null, 'GitHub App은 scope를 보내지 않는다');
+  const me = await (await jar.get(GHAPP + '/api/auth/me')).json();
+  assert.equal(me.mode, 'app');
+  assert.equal(me.install_url, GH + '/apps/issuro-test/installations/new');
+  const ins = await (await jar.get(GHAPP + '/api/github/installs')).json();
+  assert.deepEqual(ins.map((x) => [x.id, x.account, x.type]), [[11, 'alice', 'user'], [22, 'team', 'org']]);
+  assert.deepEqual(Object.keys(ins[0]).sort(), ['account', 'avatar_url', 'id', 'selection', 'type']);
+  const rr = await jar.get(GHAPP + '/api/github/install-repos?id=22&page=1');
+  assert.equal(rr.status, 200);
+  const repos = await rr.json();
+  assert.deepEqual(repos.map((x) => [x.full_name, x.private]), [['team/web', true]]);
+  assert.equal((await jar.get(GHAPP + '/api/github/install-repos?id=33&page=1')).status, 404, '내가 속하지 않은 설치는 못 본다');
+  assert.equal((await jar.get(GHAPP + '/api/github/install-repos?id=abc&page=1')).status, 400);
+  // 설치된 비공개 저장소의 이슈도 사용자 토큰으로 읽힌다
+  const iss = await jar.get(GHAPP + '/api/github/issues?owner=team&repo=web&page=1');
+  assert.equal(iss.status, 200);
+  assert.equal((await iss.json()).length, 1);
+  // OAuth App 방식 서버에서는 설치 목록 주소가 없다
+  const { jar: j2 } = await login('alice');
+  assert.equal((await j2.get(APP + '/api/github/installs')).status, 404);
+  assert.equal((await (await j2.get(APP + '/api/auth/me')).json()).mode, 'oauth');
+  // OAuth App 토큰으로 설치 목록을 물으면(앱 방식으로 바꾼 직후) 세션을 끝내고 다시 로그인하게 한다
+  await control({ installsForbidden: true });
+  const old = await jar.get(GHAPP + '/api/github/installs');
+  assert.equal(old.status, 401);
+  assert.match(old.headers.get('set-cookie') || '', /Max-Age=0|Expires=Thu, 01 Jan 1970/i);
+  await control({ installsForbidden: false, installs: [] });
 });

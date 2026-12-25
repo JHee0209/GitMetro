@@ -1,11 +1,12 @@
 # 브라우저 테스트 (Playwright, Chromium). 실행: python3 tests/e2e.py
 # 3100: 로그인 켜진 Vercel 흉내 / 3101: 환경변수 없는 Vercel 흉내 / 3102: 정적 파일만 (로그인 서버 없음)
 import json, os, re, subprocess, sys, time, urllib.request
-from urllib.parse import urlparse, parse_qs
+from urllib.parse import urlparse, parse_qs, unquote
 from playwright.sync_api import sync_playwright
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 APP, NOENV, STATIC, GH = 'http://localhost:3100', 'http://localhost:3101', 'http://localhost:3102', 'http://127.0.0.1:3200'
+APPX = 'http://localhost:3103'  # GitHub App 방식
 OUT = os.environ.get('E2E_OUT', '/tmp/e2e-shots'); os.makedirs(OUT, exist_ok=True)
 results = []
 def check(name, ok, detail=''):
@@ -32,6 +33,8 @@ def spawn(cmd, env=None):
 spawn(['node', 'tests/mock-github.mjs'], {'MOCK_PORT': '3200'})
 spawn(['node', 'tools/dev-server.mjs'], {'PORT': '3100', 'GITHUB_CLIENT_ID': 'test-client-id', 'GITHUB_CLIENT_SECRET': 'test-client-secret',
       'SESSION_SECRET': 'e2e-session-secret-0123456789-abcdefghijk', 'APP_BASE_URL': APP, 'GITHUB_WEB_BASE_URL': GH, 'GITHUB_API_BASE_URL': GH})
+spawn(['node', 'tools/dev-server.mjs'], {'PORT': '3103', 'GITHUB_CLIENT_ID': 'test-client-id', 'GITHUB_CLIENT_SECRET': 'test-client-secret', 'GITHUB_APP_SLUG': 'issuro-e2e',
+      'SESSION_SECRET': 'e2e-session-secret-0123456789-abcdefghijk', 'APP_BASE_URL': APPX, 'GITHUB_WEB_BASE_URL': GH, 'GITHUB_API_BASE_URL': GH})
 spawn(['node', 'tools/dev-server.mjs'], {'PORT': '3101'})
 spawn([sys.executable, '-m', 'http.server', '3102', '--bind', '127.0.0.1'])
 time.sleep(1.5)
@@ -269,7 +272,7 @@ try:
     check('저장소 드롭다운: 내 저장소 목록 (비공개 제외)', any('t / r' in n for n in names) and not any('secret' in n for n in names), names)
     check('내 저장소 탭에는 조직 저장소가 섞이지 않음', not any('acme' in n for n in names), names)
     pg.click('.dd-src-b[data-src="org"]'); pg.wait_for_selector('.dd-org:has-text("u-swagger")', timeout=15000)
-    check('조직 저장소 탭: read:org로 비공개 멤버십 조직까지 자동으로', 'acme' in pg.inner_text('#dd-orgs') and 'u-swagger' in pg.inner_text('#dd-orgs') and pg.locator('.dd-relogin').count() == 0)
+    check('조직 저장소 탭: read:org로 비공개 멤버십 조직까지 자동으로', 'acme' in pg.inner_text('#dd-orgs') and 'u-swagger' in pg.inner_text('#dd-orgs') and pg.locator('.dd-relogin:not(.dd-help)').count() == 0 and pg.locator('.dd-help').count() == 1)
     pg.locator('.dd-org', has_text='acme').click(); pg.wait_for_selector('.dd-item', timeout=15000)
     check('조직을 누르면 그 조직 저장소 (공개만)', any('acme / app' in n.replace('\n',' ') for n in pg.locator('.dd-item .dd-name').all_inner_texts()) and pg.locator('.dd-item', has_text='hidden').count() == 0)
     olog = [x for x in mstate()['apiLog'] if x['kind'] in ('user-orgs-all', 'org-repos')]
@@ -319,6 +322,36 @@ try:
     check('일시적 요청 제한: 따로 안내 (약 30초)', '잠시 조회를 막았어요' in pg.text_content('#status') and '30초' in pg.text_content('#status'), pg.text_content('#status'))
     direct['force'] = None
     ctx.close()
+
+    # ===== GitHub App 방식 =====
+    ctl(repo={'name': 'acme/priv', 'org': True, 'issues': ISSUES[:6], 'branches': [], 'private': True})
+    ctl(installs=[{'id': 11, 'account': 'alice', 'type': 'user', 'selection': 'all', 'repos': ['t/r']},
+                  {'id': 22, 'account': 'acme', 'type': 'org', 'selection': 'selected', 'repos': ['acme/priv'], 'members': ['alice']},
+                  {'id': 33, 'account': 'other', 'type': 'org', 'repos': ['t/secret'], 'members': ['bob']}])
+    ctl(nextUser='alice')
+    ctx = setup_ctx(br); pg = watch(ctx.new_page())
+    pg.goto(APPX + '/api/auth/login?return=/'); pg.wait_for_selector('#dd-btn', state='visible', timeout=15000)
+    pg.click('#dd-btn'); pg.wait_for_selector('.dd-inst:has-text("acme") ~ .dd-item', timeout=15000)
+    txt = pg.inner_text('#dd-list')
+    groups = pg.locator('.dd-inst').all_inner_texts()
+    check('App 방식: 설치한 계정 · 조직별로 저장소가 묶여 나온다', len(groups) == 2 and 'alice' in groups[0] and 'acme' in groups[1] and pg.locator('.dd-item:has-text("priv")').count() == 1 and pg.locator('.dd-item').count() >= 2, groups)
+    check('App 방식: 내가 속하지 않은 설치는 안 보인다', 'other' not in txt and 'secret' not in txt)
+    check('App 방식: 비공개 저장소 표시', pg.locator('.dd-item:has-text("priv") .dd-private').count() == 1)
+    href = pg.get_attribute('.dd-app-foot .dd-install', 'href') or ''
+    check('App 방식: 「저장소 추가 · 다른 조직에 연결」은 GitHub 설치 화면으로', href == GH + '/apps/issuro-e2e/installations/new', href)
+    check('App 방식: 내 저장소/조직 저장소 탭은 숨김, 주소 직접 입력은 남김', not pg.is_visible('.dd-src') and pg.is_visible('#dd-manual'))
+    pg.screenshot(path=OUT + '/9-app-dropdown.png')
+    pg.click('.dd-item:has-text("priv")'); pg.click('#ticket .go-btn'); loaded(pg)
+    check('App 방식: 설치로 허용된 비공개 저장소 노선도', 'acme/priv' in unquote(pg.url) and pg.locator('#map-svg .st').count() > 0 and not pg.evaluate("document.getElementById('status').classList.contains('error')"), pg.url)
+    pg.goto(APPX + '/?installation_id=22&setup_action=update'); pg.wait_for_selector('#dd-btn', state='visible', timeout=15000)
+    check('App 방식: 설치 후 돌아오면 주소의 설치 정보는 지운다', 'installation_id' not in pg.url and 'setup_action' not in pg.url, pg.url)
+    pg.click('#dd-btn'); pg.wait_for_selector('.dd-inst', timeout=15000)
+    keys = pg.evaluate("Object.keys(sessionStorage).filter(k=>k.startsWith('issue-map:installs:')).length")
+    pg.evaluate('dropAccountLists()')
+    left = pg.evaluate("Object.keys(sessionStorage).filter(k=>k.startsWith('issue-map:installs:')).length")
+    check('App 방식: 설치 목록은 탭에만 두고 로그아웃 때 지운다', keys > 0 and left == 0, (keys, left))
+    ctx.close()
+    ctl(installs=[])
 
     # ===== 모바일 =====
     for label, base in [('비로그인', STATIC), ('로그인', APP)]:

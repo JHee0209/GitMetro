@@ -20,6 +20,9 @@ export function getConfig() {
   const clientSecret = (process.env.GITHUB_CLIENT_SECRET || '').trim();
   const sessionSecret = (process.env.SESSION_SECRET || '').trim();
   const base = parseBaseUrl(process.env.APP_BASE_URL || '');
+  // GitHub App 이름(주소에 쓰는 slug). 넣으면 GitHub App 방식(설치한 계정 · 조직의 저장소 목록), 비우면 OAuth App 방식
+  const appSlugRaw = (process.env.GITHUB_APP_SLUG || '').trim();
+  const appSlug = /^[a-z0-9][a-z0-9-]{0,99}$/.test(appSlugRaw) ? appSlugRaw : '';
   const missing = [];
   if (!clientId) missing.push('GITHUB_CLIENT_ID');
   if (!clientSecret) missing.push('GITHUB_CLIENT_SECRET');
@@ -34,6 +37,8 @@ export function getConfig() {
     baseOrigin: base ? base.origin : '',
     secure: base ? base.protocol === 'https:' : true,
     callbackUrl: base ? base.origin + '/api/auth/callback' : '',
+    appSlug,
+    installUrl: appSlug ? `${GITHUB_WEB}/apps/${appSlug}/installations/new` : '',
     githubWeb: GITHUB_WEB,
     githubApi: GITHUB_API,
   };

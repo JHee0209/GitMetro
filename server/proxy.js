@@ -1,7 +1,7 @@
 // 로그인 사용자의 GitHub 조회를 대신한다. 정해진 조회(이슈 · 브랜치 · 내 저장소 · 내 조직 · 조직 저장소)만 허용한다.
 import { getConfig, authActiveFor } from './config.js';
 import { json, notModified, methodNotAllowed, isSameOrigin } from './http.js';
-import { repoQuery, pageQuery, orgQuery, validEtag } from './validate.js';
+import { repoQuery, pageQuery, orgQuery, installQuery, validEtag } from './validate.js';
 import {
   readSession, sessionCookie, clearSessionCookie, hasSessionCookie,
   accessUsable, accessAlive, canRefresh,
@@ -17,6 +17,9 @@ const KINDS = {
   repos: { maxPage: 3, user: true, query: (p) => `affiliation=owner,collaborator,organization_member&sort=pushed&per_page=100&page=${p}` },
   // 내가 속한 조직. read:org 권한이 있으면 비공개 멤버십까지(/user/orgs), 예전 로그인처럼 권한이 없으면 공개 멤버십만(/users/{login}/orgs).
   orgs: { maxPage: 1, user: true, path: (q, s) => (hasOrgScope(s) ? '/user/orgs' : `/users/${encodeURIComponent(s.login)}/orgs`), query: (p) => `per_page=100&page=${p}` },
+  // GitHub App: 내가 볼 수 있는 설치(계정 · 조직)와 설치마다 허용된 저장소 (비공개 포함, 읽기 전용)
+  installs: { maxPage: 1, user: true, path: () => '/user/installations', query: (p) => `per_page=100&page=${p}` },
+  installrepos: { maxPage: 5, install: true, path: (q) => `/user/installations/${q.id}/repositories`, query: (p) => `per_page=100&page=${p}` },
   // 고른 조직의 공개 저장소 (최근 작업 순)
   orgrepos: { maxPage: 3, org: true, path: (q) => `/orgs/${encodeURIComponent(q.org)}/repos`, query: (p) => `type=public&sort=pushed&per_page=100&page=${p}` },
 };
@@ -58,6 +61,21 @@ const slimRepos = (list) => list
 const slimOrgs = (list) => list
   .filter((o) => typeof o?.login === 'string')
   .map((o) => ({ login: o.login, avatar_url: typeof o.avatar_url === 'string' ? o.avatar_url : '' }));
+// 설치: 계정 이름 · 종류 · 사진과 「전체 / 일부 저장소」만
+const slimInstalls = (data) => (Array.isArray(data?.installations) ? data.installations : [])
+  .filter((x) => Number.isInteger(x?.id) && typeof x?.account?.login === 'string' && !x.suspended_at)
+  .map((x) => ({ id: x.id, account: x.account.login, type: x.account.type === 'Organization' ? 'org' : 'user', avatar_url: typeof x.account.avatar_url === 'string' ? x.account.avatar_url : '', selection: x.repository_selection === 'all' ? 'all' : 'selected' }));
+// 설치 저장소: 비공개도 포함한다 (로그인한 사람이 실제로 볼 수 있는 것만 GitHub가 돌려준다)
+const slimInstallRepos = (data) => (Array.isArray(data?.repositories) ? data.repositories : [])
+  .filter((r) => typeof r?.full_name === 'string')
+  .map((r) => ({
+    full_name: r.full_name,
+    private: !!r.private,
+    description: typeof r.description === 'string' ? r.description.slice(0, 140) : '',
+    pushed_at: typeof r.pushed_at === 'string' ? r.pushed_at : null,
+    owner_type: r.owner?.type === 'Organization' ? 'org' : 'user',
+    archived: !!r.archived,
+  }));
 const slimBranches = (list) => list.map((b) => ({ name: b?.name })).filter((b) => typeof b.name === 'string');
 
 async function callGitHub(cfg, url, token, etag) {
@@ -93,7 +111,8 @@ export async function handleRepoList(request, kind) {
   if (!isSameOrigin(request)) return json({ code: 'forbidden_origin' }, 403);
 
   const url = new URL(request.url);
-  const q = spec.org ? orgQuery(url.searchParams, spec.maxPage) : spec.user ? pageQuery(url.searchParams, spec.maxPage) : repoQuery(url.searchParams, spec.maxPage);
+  if ((kind === 'installs' || kind === 'installrepos') && !cfg.appSlug) return json({ code: 'not_app', message: 'GitHub App 방식이 아니에요.' }, 404);
+  const q = spec.install ? installQuery(url.searchParams, spec.maxPage) : spec.org ? orgQuery(url.searchParams, spec.maxPage) : spec.user ? pageQuery(url.searchParams, spec.maxPage) : repoQuery(url.searchParams, spec.maxPage);
   if (!q) return json({ code: 'bad_request', message: '저장소 · 조직 이름이나 페이지 번호가 올바르지 않아요.' }, 400);
   const isRetry = request.headers.get('x-auth-retry') === '1';
 
@@ -138,7 +157,8 @@ export async function handleRepoList(request, kind) {
   const inm = request.headers.get('if-none-match');
   const etag = validEtag(inm) ? inm : null;
 
-  let gh = await callGitHub(cfg, target, s.at, etag);
+  // 조직 목록은 ETag를 쓰지 않는다 (두 곳의 결과를 합치므로)
+  let gh = await callGitHub(cfg, target, s.at, kind === 'orgs' ? null : etag);
   if (gh && gh.status === 401 && !refreshed) {
     const r = await refresh();
     if (r === 'ok') gh = await callGitHub(cfg, target, s.at, etag);
@@ -156,7 +176,24 @@ export async function handleRepoList(request, kind) {
   if (gh.status === 200) {
     let data;
     try { data = await gh.json(); } catch { data = null; }
+    if (kind === 'installs' || kind === 'installrepos') {
+      if (!data || typeof data !== 'object') return json({ code: 'upstream_error', message: 'GitHub 응답을 읽지 못했어요.' }, 502, headers);
+      return json(kind === 'installs' ? slimInstalls(data) : slimInstallRepos(data), 200, headers);
+    }
     if (!Array.isArray(data)) return json({ code: 'upstream_error', message: 'GitHub 응답을 읽지 못했어요.' }, 502, headers);
+    // 조직이 OAuth 앱 접근을 제한하면(새 조직은 기본으로 켜져 있음) /user/orgs에 그 조직이 빠진다.
+    // 공개로 표시한 멤버십은 제한과 상관없이 보이므로 함께 합친다.
+    if (kind === 'orgs' && hasOrgScope(s)) {
+      const pub = await callGitHub(cfg, `${cfg.githubApi}/users/${encodeURIComponent(s.login)}/orgs?per_page=100&page=1`, s.at, null);
+      if (pub && pub.status === 200) {
+        let extra = null;
+        try { extra = await pub.json(); } catch { /* 무시 */ }
+        if (Array.isArray(extra)) {
+          const seen = new Set(data.map((o) => String(o?.login).toLowerCase()));
+          for (const o of extra) if (o && typeof o.login === 'string' && !seen.has(o.login.toLowerCase())) { seen.add(o.login.toLowerCase()); data.push(o); }
+        }
+      }
+    }
     const slim = kind === 'issues' ? slimIssues : kind === 'repos' || kind === 'orgrepos' ? slimRepos : kind === 'orgs' ? slimOrgs : slimBranches;
     return json(slim(data), 200, headers);
   }
@@ -164,6 +201,8 @@ export async function handleRepoList(request, kind) {
     const remaining = gh.headers.get('x-ratelimit-remaining');
     const retryAfter = gh.headers.get('retry-after');
     const code = remaining === '0' ? 'rate_limited' : retryAfter !== null || gh.status === 429 ? 'secondary_rate_limited' : 'forbidden';
+    // GitHub App으로 바꾸기 전에 받은 OAuth App 토큰은 설치 목록을 못 읽는다 → 다시 로그인하게 한다
+    if (kind === 'installs' && code === 'forbidden') return expired(cfg);
     return json({ code }, gh.status, headers);
   }
   if (gh.status === 404) return json({ code: 'not_found' }, 404, headers);

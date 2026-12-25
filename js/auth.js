@@ -21,7 +21,7 @@ function loginLink(text,cls){const a=el('a',undefined,cls||'btn gh-login');a.hre
 // 로그인 기능이 있는 서버(Vercel)인지, 로그인했는지 확인한다.
 // 이 기능이 없는 곳(정적 파일만 올린 곳)에서는 한 번 확인한 뒤 하루 동안 다시 묻지 않는다.
 async function initAuth(force){
-  auth={available:false,loggedIn:false,login:'',avatar:'',expired:false};
+  auth={available:false,loggedIn:false,login:'',avatar:'',expired:false,mode:'oauth',installUrl:''};
   // 예시 페이지만 따로 올린 곳(포트폴리오 등)에서는 로그인 서버가 없으니 묻지 않는다
   if(window.GITMETRO_EXAMPLE)return;
   if(!force&&Date.now()<Number(store.get(NOAUTH)||0))return;
@@ -33,6 +33,8 @@ async function initAuth(force){
     const d=await r.json();
     if(!d||d.enabled!==true){store.set(NOAUTH,String(Date.now()+10*60e3));return}
     store.del(NOAUTH);auth.available=true;
+    // GitHub App 방식이면 설치 화면 주소를 받는다 (https://github.com/apps/<이름>/installations/new 모양만)
+    if(d.mode==='app'&&typeof d.install_url==='string'){try{const u=new URL(d.install_url);if(/^https?:$/.test(u.protocol)&&/^\/apps\/[a-z0-9-]+\/installations\/new$/.test(u.pathname)){auth.mode='app';auth.installUrl=u.href}}catch{}}
     if(d.loggedIn===true&&typeof d.login==='string'&&/^[A-Za-z0-9-]{1,39}$/.test(d.login)){auth.loggedIn=true;auth.login=d.login;auth.avatar=safeAvatar(d.avatar_url)}
     else auth.expired=d.expired===true;
   }catch{store.set(NOAUTH,String(Date.now()+5*60e3))}

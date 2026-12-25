@@ -38,6 +38,13 @@ export function orgQuery(searchParams, maxPage) {
   return p ? { org, page: p.page } : null;
 }
 
+export function installQuery(searchParams, maxPage) {
+  const raw = searchParams.get('id') || '';
+  if (!/^\d{1,12}$/.test(raw)) return null;
+  const p = pageQuery(searchParams, maxPage);
+  return p ? { id: Number(raw), page: p.page } : null;
+}
+
 export function validEtag(value) {
   return typeof value === 'string' && ETAG_RE.test(value);
 }
