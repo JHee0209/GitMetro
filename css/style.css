@@ -749,3 +749,12 @@ ol.brief-list li,.brief-list li.go{cursor:pointer}.brief-list li.go:hover span{c
 .pk-item .badge{width:20px;height:20px;font-size:8px;flex:none}
 .pk-empty{color:var(--muted);font-size:13.5px;padding:8px}
 @media(max-width:760px){.pk-grid{grid-template-columns:1fr}.pk-lab{width:100%}}
+
+/* 이슈 번호 앞 담당자 닉네임 */
+.chip .c-who{font-weight:500;color:var(--muted)}.chip:hover .c-who{color:#fff}
+.chip b{font-weight:700}
+.feed .top .c-who{font-size:12.5px;color:var(--muted);font-weight:500}
+.dcard .d-id{display:inline-flex;align-items:center;gap:6px}
+.dcard .d-id .badge{width:22px;height:22px;font-size:9px}
+.dcard .d-id .c-who{font-size:14px;color:var(--muted);font-weight:600}
+.loop-warn{margin:8px 0 4px;padding:8px 10px;border-radius:8px;background:#FFF4E5;color:#8A4B00;font-size:13px;line-height:1.5}

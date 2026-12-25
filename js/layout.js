@@ -2,7 +2,7 @@
 'use strict';
 const SLIM=new URLSearchParams(location.search).has('slim');
 const LAYOUT=(()=>{const v=new URLSearchParams(location.search).get('layout');return ['tabs','fold','brief'].includes(v)?v:''})();
-const SECS=[['sec-ranks','먼저 풀 이슈'],['person','노선 자세히'],['chain','담당자 이슈 전체 보기'],['sec-waits','누가 누구를 기다리나'],['check','이슈 정리 자세히']];
+const SECS=[['sec-ranks','먼저 풀 이슈'],['person','담당자 노선 순서'],['chain','이슈 전체 보기'],['sec-waits','누가 누구를 기다리나'],['check','이슈 정리 자세히']];
 let layoutTab='sec-ranks';
 function layoutSummary(id){
   // 접힌 상태에서 보여 줄 한 줄 요약 (이미 그려진 화면에서 읽는다)
