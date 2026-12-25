@@ -231,10 +231,8 @@ function renderPerson(focus){
     const grid=el('div',undefined,'nx-list');
     for(const i of cand){
       const p=ph.get(i.number),ul=opensAfter(i.number,next,m),it=el('button',undefined,'nx-item');it.type='button';
-      const t=el('span');t.append(el('b',code(i)),bare(i));
-      const why=(p==='work'?'진행 중이에요 ('+workWhy(i)+'). ':p==='mock'?'선행이 안 끝났지만 계약이 있어 목으로 시작할 수 있어요. ':'')+
-        (ul.length?'끝내면 '+ul.map(code).join(', ')+'을(를) 바로 시작할 수 있어요.':reach(i.number)?'끝내면 '+reach(i.number)+'개 이슈의 남은 선행이 줄어요.':'다른 이슈를 막고 있지는 않아요.');
-      t.append(el('small',why));
+      const t=el('span',undefined,'nx-t');const idt=el('span',undefined,'nx-id');idt.append(el('span',nickOf(person),'c-who'),el('b',code(i)));
+      t.append(idt,el('span',bare(i),'nx-nm'),paint(el('span',states[p],'pill '+p),person));
       it.append(station(i,person,p,false),t);it.onclick=()=>selectPerson(person,i.number,false);grid.append(it);
     }
     nx.append(grid);

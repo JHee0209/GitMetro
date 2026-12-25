@@ -758,3 +758,9 @@ ol.brief-list li,.brief-list li.go{cursor:pointer}.brief-list li.go:hover span{c
 .dcard .d-id .badge{width:22px;height:22px;font-size:9px}
 .dcard .d-id .c-who{font-size:14px;color:var(--muted);font-weight:600}
 .loop-warn{margin:8px 0 4px;padding:8px 10px;border-radius:8px;background:#FFF4E5;color:#8A4B00;font-size:13px;line-height:1.5}
+
+/* 다음에 할 일: 이슈 카드와 같은 모양 */
+.nx-t{display:flex;flex-direction:column;align-items:flex-start;gap:3px;min-width:0}
+.nx-id{display:inline-flex;gap:6px;align-items:baseline}.nx-id .c-who{font-size:13px;color:var(--muted);font-weight:600}
+.nx-nm{font-size:14.5px;font-weight:600;color:var(--ink)}
+.nx-t .pill{margin:3px 0 0}
