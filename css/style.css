@@ -815,12 +815,10 @@ ol.brief-list li,.brief-list li.go{cursor:pointer}.brief-list li.go:hover span{c
 
 /* 화면 크기별로 다른 문구 */
 .on-mob{display:none}
-.gh-merit{margin:8px 2px 0;text-align:center;font-size:13px;color:#7A7A8C;line-height:1.5}
 @media(max-width:760px){
   .on-web{display:none}.on-mob{display:inline}
   .h-sub{font-size:15px}
   .h-foot{display:none}
-  .gh-merit{font-size:12.5px;margin-top:6px}
   .h-map{min-height:200px;margin-top:6px}
   .map-tip{padding:6px 12px 7px;border-radius:12px}.mt-state{font-size:12px}.map-tip b{font-size:15px}
 }
@@ -829,10 +827,8 @@ ol.brief-list li,.brief-list li.go{cursor:pointer}.brief-list li.go:hover span{c
 /* 저장소 주소 칸 아이콘: 보라색 링크 */
 .ico-link,.field .ico-link,.dd-btn .ico-link{color:#5035F5}
 /* 로그인 장점 · 고급 설정 글씨를 조금 더 크게 */
-.gh-merit{font-size:clamp(14.5px,1.9vh,16px);color:#5C5C6E;margin-top:10px}
 .adv{font-size:clamp(14px,1.8vh,15.5px);color:#5C5C6E}
 .h-extra{margin-top:clamp(8px,1.6vh,16px)}
-@media(max-width:760px){.gh-merit{font-size:13.5px}.adv{font-size:14px}}
 
 /* 로그인을 쓸 수 있는 곳: 주소 입력 없이 GitHub 로그인 하나만 */
 .login-only .row1,.login-only .or,.login-only #setup-error{display:none}
@@ -847,3 +843,28 @@ ol.brief-list li,.brief-list li.go{cursor:pointer}.brief-list li.go:hover span{c
 .map-tip b{font-size:19px}
 .map-tip.is-xfer .mt-state{font-size:13px}
 @media(max-width:760px){.map-tip{padding:5px 11px 6px;border-radius:11px}.mt-state{font-size:11.5px}.map-tip b{font-size:14px}}
+
+@media(max-width:760px){.adv{font-size:14px}}
+
+/* 로그인 전 승차권: 로그인 후 승차권과 같은 모양, 아직 발급 전 */
+.login-only.h-card{background:none;border:0;box-shadow:none;padding:0}
+.h-stage:has(.login-only:not([hidden])){max-width:860px}
+.lo-pass{min-height:clamp(200px,27vh,248px)}
+.lo-pass .t-main{justify-content:center;gap:clamp(12px,2vh,18px)}
+.lo-head{display:flex;align-items:center;gap:14px;padding-bottom:clamp(10px,1.6vh,14px);border-bottom:1.5px dashed #E1DCF3}
+.lo-av{flex:none;width:clamp(40px,5.6vh,52px);height:clamp(40px,5.6vh,52px);border-radius:50%;background:#EEE9FF;display:grid;place-items:center;color:#4A2BF3}
+.lo-av-ico{width:55%;height:55%}
+.lo-txt{display:flex;flex-direction:column;gap:2px;min-width:0}
+.lo-txt b{font-size:clamp(18px,2.4vh,22px);font-weight:800;letter-spacing:-.02em;color:var(--ink)}
+.lo-txt small{font-size:14px;color:#6B6B7E}
+.login-only .lo-btn{margin:0}
+.lo-route{list-style:none;display:flex;justify-content:space-between;position:relative;margin:0;padding:0 4px}
+.lo-route::before{content:"";position:absolute;left:16.67%;right:16.67%;top:7px;height:3px;border-radius:2px;background:linear-gradient(90deg,#4A2BF3 0 25%,#DCD5FA 25%)}
+.lo-route li{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;flex:1;font-size:13px;font-weight:600;color:#8A8A9C}
+.lo-route i{width:17px;height:17px;border-radius:50%;background:#fff;border:3.5px solid #DCD5FA;box-sizing:border-box}
+.lo-route li.on{color:#4A2BF3}.lo-route li.on i{border-color:#4A2BF3;box-shadow:0 0 0 4px #EEE9FF}
+@media(max-width:760px){
+  .lo-pass .t-main{gap:12px}
+  .lo-txt small{font-size:13px}
+  .lo-route li{font-size:12px}
+}
