@@ -1,0 +1,142 @@
+// 로그인 사용자의 GitHub 조회를 대신한다. 정해진 두 가지 조회(이슈 · 브랜치)만 허용한다.
+import { getConfig, authActiveFor } from './config.js';
+import { json, notModified, methodNotAllowed, isSameOrigin } from './http.js';
+import { repoQuery, validEtag } from './validate.js';
+import {
+  readSession, sessionCookie, clearSessionCookie, hasSessionCookie,
+  accessUsable, accessAlive, canRefresh,
+} from './session.js';
+import { refreshTokens, tokenFields, apiHeaders } from './github.js';
+
+const KINDS = {
+  issues: { maxPage: 20, query: (p) => `state=all&per_page=100&page=${p}` },
+  branches: { maxPage: 3, query: (p) => `per_page=100&page=${p}` },
+};
+const PASS_HEADERS = ['etag', 'x-ratelimit-limit', 'x-ratelimit-remaining', 'x-ratelimit-reset', 'x-ratelimit-used', 'x-ratelimit-resource', 'retry-after'];
+const BODY_LIMIT = 30000;
+
+function passHeaders(res) {
+  const out = { Vary: 'Cookie' };
+  for (const k of PASS_HEADERS) { const v = res.headers.get(k); if (v !== null) out[k] = v; }
+  return out;
+}
+
+// 화면에 필요한 값만 보낸다 (전송량 절약).
+function slimIssues(list) {
+  return list.map((i) => ({
+    number: i.number,
+    title: typeof i.title === 'string' ? i.title : '',
+    state: i.state,
+    state_reason: i.state_reason ?? null,
+    body: typeof i.body === 'string' ? i.body.slice(0, BODY_LIMIT) : '',
+    assignees: (i.assignees || []).map((a) => ({ login: a?.login, avatar_url: a?.avatar_url })).filter((a) => typeof a.login === 'string'),
+    labels: (i.labels || []).map((l) => (typeof l === 'string' ? l : l?.name)).filter((n) => typeof n === 'string'),
+    ...(i.pull_request ? { pull_request: true } : {}),
+    ...(i.draft ? { draft: true } : {}),
+  }));
+}
+const slimBranches = (list) => list.map((b) => ({ name: b?.name })).filter((b) => typeof b.name === 'string');
+
+async function callGitHub(cfg, url, token, etag) {
+  try {
+    return await fetch(url, {
+      headers: apiHeaders(token, etag ? { 'If-None-Match': etag } : {}),
+      signal: AbortSignal.timeout(15000),
+    });
+  } catch {
+    return null;
+  }
+}
+
+const expired = (cfg) => json(
+  { code: 'session_expired', message: 'GitHub 로그인이 만료됐어요. 다시 로그인해 주세요.' },
+  401, { 'Set-Cookie': clearSessionCookie(cfg), Vary: 'Cookie' },
+);
+// 다른 요청이 먼저 토큰을 갱신했을 수 있다. 브라우저가 새 쿠키로 한 번만 다시 시도하게 한다.
+const retryWithNewCookie = () => json(
+  { code: 'auth_retry', message: '로그인 정보를 새로 고치는 중이에요. 다시 시도해 주세요.' },
+  409, { Vary: 'Cookie' },
+);
+const refreshUnavailable = () => json(
+  { code: 'refresh_unavailable', message: 'GitHub 로그인 갱신에 잠시 실패했어요. 잠시 뒤 다시 시도해 주세요.' },
+  502, { Vary: 'Cookie' },
+);
+
+export async function handleRepoList(request, kind) {
+  const spec = KINDS[kind];
+  const cfg = getConfig();
+  if (request.method !== 'GET') return methodNotAllowed('GET');
+  if (!authActiveFor(request, cfg)) return json({ code: 'auth_disabled', message: '이 주소에서는 GitHub 로그인을 쓸 수 없어요.' }, 404);
+  if (!isSameOrigin(request)) return json({ code: 'forbidden_origin' }, 403);
+
+  const url = new URL(request.url);
+  const q = repoQuery(url.searchParams, spec.maxPage);
+  if (!q) return json({ code: 'bad_request', message: '저장소 이름이나 페이지 번호가 올바르지 않아요.' }, 400);
+  const isRetry = request.headers.get('x-auth-retry') === '1';
+
+  let s = await readSession(request, cfg);
+  if (!s) {
+    return hasSessionCookie(request, cfg) ? expired(cfg) : json({ code: 'login_required', message: 'GitHub 로그인이 필요해요.' }, 401, { Vary: 'Cookie' });
+  }
+
+  const cookies = [];
+  let refreshed = false;
+
+  // 갱신: 성공하면 새 토큰으로 바꾸고, 실패하면 무엇을 할지 돌려준다.
+  async function refresh() {
+    if (!canRefresh(s)) return 'expired';
+    const r = await refreshTokens(cfg, s.rt);
+    if (r.ok) {
+      s = { ...s, ...tokenFields(r.data) };
+      cookies.length = 0;
+      cookies.push(await sessionCookie(cfg, s));
+      refreshed = true;
+      return 'ok';
+    }
+    if (r.network) return 'network';
+    return 'rejected';
+  }
+
+  if (!accessUsable(s)) {
+    const r = await refresh();
+    if (r === 'network') { if (!accessAlive(s)) return refreshUnavailable(); }
+    else if (r === 'expired') { if (!accessAlive(s)) return expired(cfg); }
+    else if (r === 'rejected') {
+      // 아직 예전 Access Token이 살아 있으면 그대로 쓴다. 아니면 새 쿠키로 한 번 더 시도하게 한다.
+      if (!accessAlive(s)) return isRetry ? expired(cfg) : retryWithNewCookie();
+    }
+  }
+
+  const target = `${cfg.githubApi}/repos/${encodeURIComponent(q.owner)}/${encodeURIComponent(q.repo)}/${kind}?${spec.query(q.page)}`;
+  const inm = request.headers.get('if-none-match');
+  const etag = validEtag(inm) ? inm : null;
+
+  let gh = await callGitHub(cfg, target, s.at, etag);
+  if (gh && gh.status === 401 && !refreshed) {
+    const r = await refresh();
+    if (r === 'ok') gh = await callGitHub(cfg, target, s.at, etag);
+    else if (r === 'network') return refreshUnavailable();
+    else if (r === 'rejected') return isRetry ? expired(cfg) : retryWithNewCookie();
+    else return expired(cfg);
+  }
+  if (!gh) return json({ code: 'upstream_unreachable', message: 'GitHub에 연결하지 못했어요. 잠시 뒤 다시 시도해 주세요.' }, 502, { 'Set-Cookie': cookies, Vary: 'Cookie' });
+
+  const headers = { ...passHeaders(gh), 'Set-Cookie': cookies };
+  if (gh.status === 401) return expired(cfg);
+  if (gh.status === 304) return notModified(headers);
+  if (gh.status === 200) {
+    let data;
+    try { data = await gh.json(); } catch { data = null; }
+    if (!Array.isArray(data)) return json({ code: 'upstream_error', message: 'GitHub 응답을 읽지 못했어요.' }, 502, headers);
+    return json(kind === 'issues' ? slimIssues(data) : slimBranches(data), 200, headers);
+  }
+  if (gh.status === 403 || gh.status === 429) {
+    const remaining = gh.headers.get('x-ratelimit-remaining');
+    const retryAfter = gh.headers.get('retry-after');
+    const code = remaining === '0' ? 'rate_limited' : retryAfter !== null || gh.status === 429 ? 'secondary_rate_limited' : 'forbidden';
+    return json({ code }, gh.status, headers);
+  }
+  if (gh.status === 404) return json({ code: 'not_found' }, 404, headers);
+  if (gh.status === 410) return json({ code: 'gone' }, 410, headers);
+  return json({ code: 'upstream_error', status: gh.status }, 502, headers);
+}

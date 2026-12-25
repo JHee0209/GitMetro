@@ -3,6 +3,7 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="stylesheet" href="css/style.css">
 <script defer src="js/common.js"></script>
+<script defer src="js/auth.js"></script>
 <script defer src="js/deps.js"></script>
 <script defer src="js/github.js"></script>
 <script defer src="js/render.js"></script>
@@ -23,16 +24,17 @@
     </svg>
     <h1>이슈 노선도</h1>
     <p class="lede">팀 프로젝트의 GitHub 이슈를 지하철 노선도처럼 보여줘요. 누가 무엇을 맡았고, 어떤 이슈가 막혀 있고, 다음에 무엇을 하면 되는지 한눈에 볼 수 있어요.</p>
+    <div class="setup-auth" id="setup-auth" hidden></div>
     <form id="setup-form" class="form" novalidate>
       <label for="repo-input">GitHub 저장소</label>
       <input type="text" id="repo-input" placeholder="owner/repo 또는 github.com 주소" autocomplete="off" spellcheck="false" required>
       <label for="due-input">마감일 <small class="opt">선택</small></label>
       <input type="date" id="due-input">
       <details id="token-box">
-        <summary>비공개 저장소를 보거나 조회가 자주 막힐 때</summary>
+        <summary>고급 설정: 개인 토큰 (비공개 저장소)</summary>
         <label for="token-input">GitHub 토큰 <small class="opt">선택</small></label>
         <input type="password" id="token-input" placeholder="github_pat_… 또는 ghp_…" autocomplete="off" spellcheck="false">
-        <span class="hint">공개 저장소는 토큰 없이 시간당 60번 조회할 수 있어요. Issues 읽기 권한만 있는 토큰을 넣으면 비공개 저장소도 보이고 시간당 5,000번까지 조회돼요. 토큰은 이 브라우저에만 보관하고 api.github.com에만 보내요.</span>
+        <span class="hint">비공개 저장소를 볼 때만 필요해요. 공개 저장소는 위의 GitHub 로그인만으로 충분해요. Issues 읽기 권한만 있는 토큰을 넣으면 비공개 저장소도 볼 수 있어요. 토큰은 이 브라우저에만 보관하고 api.github.com에만 보내요. 개인 토큰을 저장하면 GitHub 로그인 대신 개인 토큰으로 불러와요.</span>
         <label class="check"><input type="checkbox" id="remember"> 이 브라우저에 토큰 기억하기</label>
         <p id="token-saved" class="hint" hidden>저장된 토큰이 있어요. <button type="button" class="btn" id="token-clear">토큰 지우기</button></p>
       </details>
@@ -48,7 +50,7 @@
 <header class="bar"><div class="wrap">
   <a class="brand" href="?change=1" id="brand"><svg viewBox="0 0 26 26" aria-hidden="true"><path d="M2 8h9l4 5h9" stroke="#0052A4" stroke-width="3.5" fill="none" stroke-linecap="round"/><path d="M2 18h9l4-5" stroke="#00A84D" stroke-width="3.5" fill="none" stroke-linecap="round"/><circle cx="14" cy="13" r="4.5" fill="#fff" stroke="#17202B" stroke-width="3"/></svg>이슈 노선도</a>
   <div class="where"><a id="repo-link" href="#" target="_blank" rel="noopener"></a><span id="dday-wrap" hidden><span id="due-text"></span> 마감 <span class="dday" id="dday"></span></span></div>
-  <div class="actions"><button class="btn" type="button" data-guide>이슈 만드는 법</button><button class="btn" id="share" type="button">링크 복사</button><button class="btn" id="change" type="button">저장소 바꾸기</button><button class="btn solid" id="refresh" type="button">GitHub에서 업데이트</button></div>
+  <div class="actions"><span class="auth-slot" id="auth-slot"></span><button class="btn" type="button" data-guide>이슈 만드는 법</button><button class="btn" id="share" type="button">링크 복사</button><button class="btn" id="change" type="button">저장소 바꾸기</button><button class="btn solid" id="refresh" type="button">GitHub에서 업데이트</button></div>
 </div></header>
 <main class="wrap">
   <section class="hero">
@@ -56,6 +58,7 @@
     <dl class="totals" id="totals"></dl>
     <p id="lede" class="lede"></p>
     <p id="status" class="status" role="status"></p>
+    <div class="rate" id="rate" aria-live="polite"></div>
     <ul class="legend" id="legend"></ul>
     <p class="tap">이름을 누르면 그 사람의 남은 이슈와 선행 이슈를 자세히 볼 수 있어요.</p>
     <div class="lines" id="lines"></div>
@@ -130,4 +133,5 @@
   <p class="hint">브랜치나 PR 없이 작업할 때만 <code>in progress</code> 라벨을 붙이면 돼요. 저장소에 이슈 양식을 넣어 두고 싶으면 <a href="https://github.com/JHee0209/github_issue_route/blob/main/templates/task.md" target="_blank" rel="noopener">templates/task.md</a>를 내 저장소의 <code>.github/ISSUE_TEMPLATE/task.md</code>로 복사하세요.</p>
 </div></dialog>
 <div class="tip" id="tip" role="tooltip" hidden></div>
+<div class="auth-notice" id="auth-notice" role="status" hidden></div>
 </body></html>

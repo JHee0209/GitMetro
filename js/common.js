@@ -4,9 +4,12 @@
 const $=id=>document.getElementById(id),el=(tag,txt,cls)=>{const x=document.createElement(tag);if(txt!==undefined)x.textContent=txt;if(cls)x.className=cls;return x};
 const safe=s=>({get(k){try{return s().getItem(k)}catch{return null}},set(k,v){try{s().setItem(k,v);return true}catch{return false}},del(k){try{s().removeItem(k)}catch{}}});
 const store=safe(()=>localStorage),session=safe(()=>sessionStorage);
-const CACHE='issue-map:v1:',RETRY='issue-map:retry',RECENT='issue-map:recent',TOKEN='issue-map:token',MAX_PAGES=20;
+const CACHE='issue-map:v2:',OLD_CACHE='issue-map:v1:',RETRY='issue-map:retry:',RECENT='issue-map:recent',TOKEN='issue-map:token',MAX_PAGES=20;
+const AUTHPREF='issue-map:authpref',NOAUTH='issue-map:noauth',RATE='issue-map:rate:';
 const COLORS=['#0052A4','#00A84D','#EF7C1C','#00A5DE','#996CAC','#CD7C2F','#747F00','#E6186C','#D4003B','#2E7D84','#5B4BB5','#8A6E00'];
-let repo='',due='',list=[],loading=false,last='',retryAt=0,failures=0,capped=false,rateLeft=null,selected,people=[],palette={'?':'#8E969F'};
+let repo='',due='',list=[],loading=false,last='',retryAt=0,failures=0,capped=false,lastFetchAt=0,selected,people=[],palette={'?':'#8E969F'};
+// GitHub 로그인 상태. 토큰은 서버의 암호화 쿠키에만 있고, 여기에는 아이디와 프로필 사진만 둔다.
+let auth={available:false,loggedIn:false,login:'',avatar:'',expired:false};
 const avatars=new Map();let MAP=new Map();
 
 // ---------- 저장소 · 토큰 ----------
@@ -16,7 +19,19 @@ function parseRepo(text){
   return m?m[1]+'/'+m[2].replace(/\.git$/i,''):'';
 }
 const getToken=()=>session.get(TOKEN)||store.get(TOKEN)||'';
-function headers(){const h={Accept:'application/vnd.github+json'},t=getToken();if(t)h.Authorization='Bearer '+t;return h}
+// 지금 쓰는 인증 방식: 'oauth'(GitHub 로그인) · 'token'(개인 토큰) · 'none'(로그인 안 함)
+// 둘 다 있으면 사용자가 마지막으로 고른 쪽을 쓴다. GitHub 로그아웃 뒤에는 개인 토큰을 저절로 쓰지 않는다.
+function authMode(){
+  const pref=store.get(AUTHPREF),tok=getToken();
+  if(pref==='token')return tok?'token':'none';
+  if(pref==='oauth'||pref==='none')return auth.loggedIn?'oauth':'none';
+  if(tok)return 'token';
+  return auth.loggedIn?'oauth':'none';
+}
+// 캐시 · 조회 한도 · 대기 시간을 사람(인증 방식)별로 따로 보관하기 위한 이름
+function identity(){const m=authMode();return m==='oauth'?'oauth:'+auth.login.toLowerCase():m==='token'?'token':'anon'}
+function headers(){const h={Accept:'application/vnd.github+json'},t=getToken();if(t&&authMode()==='token')h.Authorization='Bearer '+t;return h}
+function dropCaches(prefix){try{for(const k of Object.keys(localStorage))if(k.startsWith(CACHE+prefix)||k.startsWith(RATE+prefix)||k.startsWith(RETRY+prefix))localStorage.removeItem(k)}catch{}}
 const api=()=>'https://api.github.com/repos/'+repo+'/issues';
 const issueUrl=n=>'https://github.com/'+repo+'/issues/'+n;
 function recent(){try{const r=JSON.parse(store.get(RECENT)||'[]');return Array.isArray(r)?r.filter(x=>typeof x==='string'):[]}catch{return []}}
