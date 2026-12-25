@@ -189,7 +189,7 @@ function selectPerson(k,focus,scroll=true){
   person=k;renderPerson(focus);
   if(scroll&&!focus)$('person').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});
 }
-function markRows(){for(const r of document.querySelectorAll('.line-row'))r.classList.toggle('on',r.dataset.k===person)}
+function markRows(){for(const r of document.querySelectorAll('.line-row')){const on=r.dataset.k===person;r.classList.toggle('on',on);r.querySelector('.who').setAttribute('aria-pressed',String(on))}}
 function feedCard(n,m){
   const d=m.get(n);
   if(!d){const a=paint(el('a',undefined,'feed missing'),'?');a.href=issueUrl(n);a.target='_blank';a.rel='noopener';
@@ -395,10 +395,6 @@ function render(){
     const w=el('button',undefined,'who');w.type='button';const nm=el('span',undefined,'who-text');nm.append(el('strong',who(k)));
     if(me&&k.toLowerCase()===me)nm.append(el('span','나','me-tag'));
     w.append(badge(k),nm);w.onclick=()=>selectPerson(k);row.dataset.k=k;
-    // 이름뿐 아니라 줄 어디를 눌러도(역 제외) 그 사람의 노선을 연다. 마우스를 올렸을 때 강조도 줄 전체에서
-    const on=()=>{lines.classList.add('focus');row.classList.add('hl')},off=()=>{lines.classList.remove('focus');row.classList.remove('hl')};
-    row.onmouseenter=on;row.onmouseleave=off;w.onfocus=on;w.onblur=off;
-    row.onclick=e=>{if(e.target.closest('.st,.stn,a,button'))return;selectPerson(k)};
     const track=el('div',undefined,'track');
     row._ordered=mine.filter(i=>i.state==='open'||completed(i)).map(i=>[i,phase(i,m)]).sort((a,b)=>ORDER.indexOf(a[1])-ORDER.indexOf(b[1])||a[0].number-b[0].number);
     row._k=k;row._hub=hub;row._hubN=hub?reach(hub):0;

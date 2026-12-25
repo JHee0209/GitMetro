@@ -100,7 +100,7 @@ function showWait(){
   clearInterval(waitTimer);
   const tick=()=>{
     const left=retryAt-Date.now();
-    if(left<=0){clearInterval(waitTimer);waitKind='';setStatus('다시 불러올 수 있어요. 「GitHub에서 업데이트」를 눌러 주세요.'+(last?' 지금 보이는 건 '+last+'에 불러온 내용이에요.':''));renderRate();return}
+    if(left<=0){clearInterval(waitTimer);waitKind='';setStatus('다시 불러올 수 있어요. 「업데이트」를 눌러 주세요.'+(last?' 지금 보이는 건 '+last+'에 불러온 내용이에요.':''));renderRate();return}
     const tail=last?' 지금 보이는 건 '+last+'에 불러온 내용이에요.':'';
     if(waitKind==='primary')setStatus('GitHub 조회 한도를 다 썼어요. '+timeKo(retryAt)+'에 초기화돼요 (약 '+waitKo(left)+' 남음).'+tail,true);
     else setStatus('요청이 한꺼번에 몰려 GitHub가 잠시 조회를 막았어요. 약 '+waitKo(left)+' 뒤에 다시 불러올 수 있어요.'+tail,true);
@@ -158,5 +158,5 @@ async function refresh(manual){
       if(e instanceof GhError&&e.kind==='session'){auth.loggedIn=false;auth.expired=true;store.set(AUTHPREF,'none');renderAuth()}
       setStatus('불러오지 못했어요. '+(e instanceof GhError?e.message:e instanceof TypeError?'인터넷 연결을 확인해 주세요.':'잠시 뒤 다시 시도해 주세요.')+(last?' 지금 보이는 건 '+last+'에 불러온 내용이에요.':''),true);
     }
-  }finally{loading=false;$('refresh').disabled=false;$('refresh').classList.remove('spin');$('refresh').querySelector('span').textContent='GitHub에서 업데이트';renderRate()}
+  }finally{loading=false;$('refresh').disabled=false;$('refresh').classList.remove('spin');$('refresh').querySelector('span').textContent='업데이트';renderRate()}
 }

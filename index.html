@@ -113,7 +113,7 @@
         <a id="repo-link" class="crumb" href="#" target="_blank" rel="noopener"></a>
         <div class="proj-title"><h1 id="title">노선도</h1><span class="due-box"><button type="button" class="due-btn" id="due-btn" aria-haspopup="true" aria-expanded="false"></button><div class="due-pop" id="due-pop" hidden><label for="due-edit">프로젝트 마감일</label><input type="date" id="due-edit"><div class="due-acts"><button type="button" class="btn solid" id="due-save">저장</button><button type="button" class="btn" id="due-clear">마감일 지우기</button></div></div></span></div>
       </div>
-      <div class="proj-r"><button class="btn" id="change" type="button"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h14l-3-3M20 16H6l3 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>저장소 바꾸기</span></button><button class="btn solid" id="refresh" type="button"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.3-4.7L4 8M4 4v4h4M4 13a8 8 0 0 0 14.3 4.7L20 16M20 20v-4h-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>GitHub에서 업데이트</span></button></div>
+      <div class="proj-side"><div class="proj-r"><button class="btn" id="change" type="button"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h14l-3-3M20 16H6l3 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>저장소 바꾸기</span></button><button class="btn solid" id="refresh" type="button" title="GitHub에서 새로 불러오기"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.3-4.7L4 8M4 4v4h4M4 13a8 8 0 0 0 14.3 4.7L20 16M20 20v-4h-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>업데이트</span></button></div><p id="status" class="status" role="status"></p></div>
     </div>
     <dl class="totals" id="totals"></dl>
     <p id="lede" class="lede"></p>
@@ -122,7 +122,7 @@
       <p class="tap">이름을 누르면 그 사람의 노선을 자세히 볼 수 있어요. 역에 마우스를 올리거나 누르면 이슈 정보를 보여줘요.</p>
       <div class="lines" id="lines"></div>
     </div>
-    <div class="meta"><p id="status" class="status" role="status"></p><div class="rate" id="rate" aria-live="polite"></div></div>
+    <div class="meta"><div class="rate" id="rate" aria-live="polite"></div></div>
     <div class="notice" id="notice" hidden><span class="xfer" aria-hidden="true"></span><p id="notice-text"></p></div>
     <div class="check" id="check" hidden></div>
   </section>

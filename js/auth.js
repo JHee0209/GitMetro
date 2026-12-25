@@ -57,11 +57,11 @@ async function logout(){
   if(id.startsWith('oauth:'))dropCaches(id);
   dropAccountLists();
   renderAuth();renderRate();
-  if($('status')&&!$('dash').hidden)setStatus('로그아웃했어요. 지금 보이는 내용은 그대로 두었어요.'+(getToken()?' 저장된 개인 토큰은 쓰지 않아요. 쓰려면 위 안내에서 「저장된 개인 토큰 쓰기」를 눌러 주세요.':''));
+  if($('status')&&!$('dash').hidden)setStatus('로그아웃했어요. 지금 보이는 내용은 그대로 두었어요.'+(getToken()?' 저장된 개인 토큰은 쓰지 않아요. 쓰려면 노선도 아래 안내에서 「저장된 개인 토큰 쓰기」를 눌러 주세요.':''));
 }
 function useMode(mode){
   store.set(AUTHPREF,mode);renderAuth();renderRate();
-  if(!$('dash').hidden)setStatus((mode==='token'?'개인 토큰으로':mode==='oauth'?'GitHub 로그인으로':'로그인 없이')+' 불러오도록 바꿨어요. 「GitHub에서 업데이트」를 누르면 바뀐 방식으로 불러와요.');
+  if(!$('dash').hidden)setStatus((mode==='token'?'개인 토큰으로':mode==='oauth'?'GitHub 로그인으로':'로그인 없이')+' 불러오도록 바꿨어요. 「업데이트」를 누르면 바뀐 방식으로 불러와요.');
 }
 function clearToken(){
   store.del(TOKEN);session.del(TOKEN);dropCaches('token');
@@ -83,7 +83,7 @@ function authBox(){
     const av=el('span',undefined,'pf-av'),ini=()=>{av.replaceChildren(el('span',auth.login.slice(0,2).toUpperCase(),'pf-ini'))};
     if(auth.avatar){const img=new Image();img.alt='';img.src=auth.avatar+(auth.avatar.includes('?')?'&':'?')+'s=88';img.width=44;img.height=44;img.onerror=ini;av.append(img)}else ini();
     btn.classList.add('is-avatar');btn.append(av,el('span','@'+auth.login,'who-name'));btn.setAttribute('aria-label','@'+auth.login+' 로그인 메뉴');btn.title='@'+auth.login;
-    menu.append(el('p','@'+auth.login,'menu-user'),el('p','GitHub 로그인으로 조회하고 있어요.','menu-head'),el('p','공개 저장소만 볼 수 있어요. 비공개 저장소는 개인 토큰을 써 주세요.','menu-sub'));
+    menu.append(el('p','@'+auth.login,'menu-user'),el('p','GitHub 로그인으로 조회하고 있어요.','menu-head'),el('p',auth.mode==='app'?'연결한 저장소는 비공개도 읽기 전용으로 볼 수 있어요.':'공개 저장소만 볼 수 있어요. 비공개 저장소는 개인 토큰을 써 주세요.','menu-sub'));
     if(getToken())menu.append(menuButton('저장된 개인 토큰 쓰기',()=>useMode('token')));
     menu.append(menuButton('로그아웃',logout,'menu-item danger'));
   }else{
@@ -124,6 +124,9 @@ function renderRate(){
   if(r&&!r.stale)parts.push('남은 GitHub 조회 '+fmt(r.remaining)+(r.limit?' / '+fmt(r.limit):'')+'회'+(r.reset?' · '+timeKo(r.reset)+' 초기화 예정':''));
   for(const p of document.querySelectorAll('[data-rate]'))p.textContent=parts[0]||'남은 조회 횟수는 GitHub에서 불러오면 표시돼요.';
   const box=$('rate');if(!box)return;box.replaceChildren();
+  const low=r&&!r.stale&&r.limit&&r.remaining<=Math.max(5,Math.floor(r.limit*0.1));
+  // 로그인 · 개인 토큰이면 남은 횟수는 프로필 메뉴에 있다. 여기서는 얼마 남지 않았을 때만 알린다
+  if(mode!=='none'&&!low)return;
   const line=el('p',undefined,'rate-line');
   if(mode==='oauth')line.append(el('b','@'+auth.login));else if(mode==='token')line.append(el('b','개인 토큰'));
   if(r&&!r.stale){
@@ -131,7 +134,7 @@ function renderRate(){
     if(r.reset)line.append(el('span',timeKo(r.reset)+' 초기화 예정','muted'));
   }else line.append(el('span',r&&r.stale?'조회 한도가 초기화됐어요. 다음에 불러올 때 남은 횟수를 다시 보여줘요.':'남은 조회 횟수는 GitHub에서 불러오면 표시돼요.','muted'));
   box.append(line);
-  if(r&&!r.stale&&r.limit&&r.remaining<=Math.max(5,Math.floor(r.limit*0.1)))
+  if(low)
     box.append(el('p','조회 한도가 얼마 남지 않았어요. '+(r.reset?timeKo(r.reset)+'에 다시 채워져요.':''),'rate-warn'));
   if(mode==='none'){
     const p=el('p',undefined,'rate-note');
