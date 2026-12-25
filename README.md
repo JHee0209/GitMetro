@@ -67,7 +67,7 @@ Blocked by #12, #15
 
 ## 진행 상태는 저절로 바뀌어요
 
-라벨을 따로 붙이지 않아도 「GitHub에서 업데이트」를 누르면 아래 흔적을 보고 진행 중으로 표시해요.
+라벨을 따로 붙이지 않아도 「업데이트」를 누르면 아래 흔적을 보고 진행 중으로 표시해요.
 
 - **이슈 번호가 들어간 브랜치:** 이슈 화면의 Development → 「Create a branch」로 만든 `12-로그인-화면` 같은 브랜치, 또는 `feat/12-login`처럼 이슈 번호를 넣은 브랜치
 - **`Closes #12`가 적힌 열린 PR** (`Fixes`, `Resolves`도 돼요). PR이 기본 브랜치에 머지되면 GitHub가 이슈를 완료로 닫아 줘요.
@@ -101,8 +101,8 @@ GitHub는 로그인하지 않은 조회를 **공인 IP마다** 시간당 60번�
   - **GitHub App 방식 (`GITHUB_APP_SLUG`가 있을 때, 권장):** IssuRO를 설치한 내 계정 · 조직의 저장소가 계정별로 묶여서 바로 나와요. 설치할 때 고른 저장소만, **비공개 저장소도 읽기 전용으로** 읽어요. 목록에 없는 저장소는 「저장소 추가 · 다른 조직에 연결」에서 GitHub 설치 화면으로 가서 고르면 돼요. 조직 관리자가 아니어도 설치를 요청할 수 있어요. 공개 저장소 주소를 직접 넣는 칸도 그대로 있어요.
   - **OAuth App 방식 (`GITHUB_APP_SLUG`가 없을 때):** 권한은 **`read:org`(조직 멤버십 읽기)** 하나만 요청해요. 내가 속한 조직 목록을 읽는 데만 쓰고, 저장소 · 이슈 · PR은 공개 정보만 읽어요. 조직이 OAuth App 접근 제한을 켜 두면(새 조직은 기본으로 켜짐) 조직 관리자가 승인해야 그 조직이 보여요.
   - 어느 방식이든 아무것도 바꿀 수 없어요.
-- 화면 위쪽에 마지막 GitHub 응답 기준의 남은 조회 횟수와 초기화 시각(한국 시간)을 보여줘요.
-- 노선도를 열면 이 브라우저에 저장해 둔 결과를 먼저 보여줘요. 마지막으로 불러온 지 30분이 지났을 때만 자동으로 GitHub에서 다시 불러오고, 그 전에는 「GitHub에서 업데이트」를 눌러야 새로 불러와요. 열어 둔 동안 저절로 다시 불러오지는 않아요.
+- 마지막 GitHub 응답 기준의 남은 조회 횟수와 초기화 시각(한국 시간)은 프로필 메뉴에 있어요. 로그인하지 않았거나 한도가 얼마 남지 않았을 때는 노선도 아래에도 보여줘요.
+- 노선도를 열면 이 브라우저에 저장해 둔 결과를 먼저 보여줘요. 마지막으로 불러온 지 30분이 지났을 때만 자동으로 GitHub에서 다시 불러오고, 그 전에는 「업데이트」를 눌러야 새로 불러와요. 열어 둔 동안 저절로 다시 불러오지는 않아요.
 - 같은 저장소를 30초 안에 다시 불러오지 않고, 바뀐 게 없으면 GitHub에 `If-None-Match`로 물어봐요. 로그인 · 개인 토큰 상태에서 304 응답은 조회 한도를 쓰지 않아요.
 - 로그인 기능은 이 사이트 서버(Vercel Functions)가 있을 때만 보여요. 서버 없이 정적 파일만 올린 곳에서는 로그인 없이 동작하고, 첫 화면에 저장소 주소 입력 칸과 개인 토큰 설정이 나와요. 로그인 서버가 있는지는 처음 한 번만 확인하고(`/api/auth/me`), 없으면 하루 동안 다시 묻지 않아요.
 - 로그인하면 노선도 화면 오른쪽 위에 프로필 사진이 보여요. 사진을 누르면 아이디 · 조회 방식 · 남은 조회 횟수 · 로그아웃 메뉴가 열려요.
@@ -206,7 +206,7 @@ $b = New-Object byte[] 32; [Security.Cryptography.RandomNumberGenerator]::Create
    - **Setup URL:** 서비스 주소 + `/` , **Redirect on update:** 켬 (저장소를 고르고 나면 IssuRO로 돌아와요)
    - **Webhook → Active:** 끔
    - **Repository permissions:** **Contents**, **Issues**, **Pull requests**를 **Read-only**로 (Metadata는 자동으로 Read-only). Organization · Account permissions는 하나도 안 켜요
-   - **Where can this GitHub App be installed?:** Any account (다른 조직에도 설치할 수 있게)
+   - **Where can this GitHub App be installed?:** Any account. 로그인할 때 조직을 고르는 화면이 안 나오고 내 저장소만 보이면 앱이 비공개인 거예요. 앱 설정 → **Advanced** → **Make public**을 눌러요 (저장소나 코드가 공개되지는 않아요)
 3. 만든 뒤 화면의 **Client ID**(`Iv…`)를 복사하고, **Generate a new client secret**으로 Client Secret을 만들어 바로 복사해요. **Private key는 만들 필요 없어요** (IssuRO는 사용자 토큰만 써요).
 4. 앱 화면 주소 `https://github.com/apps/<slug>`에서 `<slug>`를 확인해요.
 5. Vercel 환경변수: `GITHUB_CLIENT_ID` · `GITHUB_CLIENT_SECRET`을 GitHub App 값으로 바꾸고 `GITHUB_APP_SLUG=<slug>`를 추가한 뒤 **Redeploy**.

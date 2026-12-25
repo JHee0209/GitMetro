@@ -82,14 +82,14 @@ function saveDue(){if(!repo||repo==='example/gitmetro')return;if(due)store.set(D
   if(!repo||q.has('change')){showSetup();return}
   $('setup').hidden=true;$('dash').hidden=false;
   const name=repo.split('/')[1];document.title=name+' 노선도 | IssuRO';$('title').textContent=name+' 노선도';
-  const a=$('repo-link');a.href='https://github.com/'+repo+'/issues';a.textContent=repo.replace('/',' / ');a.title='GitHub에서 이슈 보기';
+  const a=$('repo-link');a.href='https://github.com/'+repo;a.replaceChildren(el('span',repo.replace('/',' / '),'crumb-repo'),el('span','저장소 바로가기','crumb-go'));a.title='GitHub에서 저장소 열기 (새 창)';
   if(!due){const d=store.get(DUEKEY+repo.toLowerCase())||'';if(/^\d{4}-\d{2}-\d{2}$/.test(d)){due=d;const u=new URLSearchParams(location.search);u.set('due',d);history.replaceState(null,'',location.pathname+'?'+u.toString())}}
   else saveDue();
   updateDeadline();renderRate();
   const cached=readCache();
   if(cached){
     list=assemble(cached.pages,cached.branches||[]);last=cached.last||'';capped=!!cached.capped;render();
-    setStatus(last+'에 불러온 내용이에요. 최신으로 보려면 「GitHub에서 업데이트」를 눌러 주세요.');
+    setStatus(last+'에 불러온 내용이에요. 최신으로 보려면 「업데이트」를 눌러 주세요.');
     if(!(Date.now()-cached.at<30*60000))refresh();
   }else{render();refresh()}
 })();
